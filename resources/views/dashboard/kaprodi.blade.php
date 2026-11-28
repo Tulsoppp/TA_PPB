@@ -1,108 +1,151 @@
 @extends('layouts.app', ['title' => 'Portal Kaprodi — SIAKAD KRS UTM'])
 
 @section('content')
-<div class="space-y-8">
+<div class="space-y-8 animate-view">
 
-    <!-- 1. TOP STAT CARDS (Matching reference.webp 3-Card Row) -->
+    <!-- HERO LUXURY ICE BANNER -->
+    <div class="hero-ice-gradient rounded-3xl p-6 sm:p-8 text-white shadow-ice relative overflow-hidden">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="space-y-2">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-[#ABD2FA] text-xs font-bold border border-white/20">
+                    <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                    <span>Koordinator Program Studi S1 Teknik Informatika</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                    {{ $user->name }}
+                </h1>
+                <p class="text-xs sm:text-sm text-[#ABD2FA]/90">
+                    NIP. {{ $user->identifier }} • Manajemen Kuota, Masa KRS, Distribusi Ruang & Validasi MBKM
+                </p>
+                <div class="flex flex-wrap gap-2 pt-1 text-xs">
+                    <span class="px-2.5 py-1 rounded-xl {{ $isKrsOpen ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30' : 'bg-amber-500/20 text-amber-200 border border-amber-400/30' }}">
+                        Masa Pengisian KRS: <strong>{{ $isKrsOpen ? 'DIBUKA' : 'DITUTUP' }}</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-xl bg-amber-400/20 text-amber-200 border border-amber-300/30">
+                        Antrean Kuota: <strong>{{ $stats['pending_quota_requests'] }}</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-xl bg-[#ABD2FA]/20 text-[#ABD2FA] border border-[#ABD2FA]/30">
+                        Total Kelas: <strong>{{ $stats['total_courses'] }}</strong>
+                    </span>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="button" onclick="switchKaprodiTab('quota')" class="btn-ice-primary px-5 py-3 rounded-2xl text-white font-extrabold text-xs shadow-ice transition flex items-center gap-2">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i>
+                    <span>Evaluasi Permintaan Kuota Penuh</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. TOP STAT CARDS (Glassmorphism) -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
         
-        <!-- Card 1: Masa KRS Switcher Card (Purple Theme) -->
-        <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition space-y-4">
+        <!-- Card 1: Masa KRS Switcher Card -->
+        <div class="glass-card rounded-3xl p-5 shadow-card-light dark:shadow-card-dark hover:shadow-ice-sm transition space-y-4">
             <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 font-bold text-slate-800 text-sm">
-                    <x-icon name="key" class="w-5 h-5 text-purple-600" />
+                <div class="flex items-center gap-2 font-bold text-[#091540] dark:text-white text-sm">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#1E3F96] to-[#7692FF] flex items-center justify-center text-white">
+                        <i data-lucide="key" class="w-4 h-4 text-[#ABD2FA]"></i>
+                    </div>
                     <span>Masa Pengisian KRS</span>
                 </div>
-                <x-icon name="chevron-right" class="w-4 h-4 text-slate-300" />
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
             </div>
 
             <div>
-                <div class="text-[11px] font-semibold text-slate-400">Otoritas Buka/Tutup Kaprodi</div>
+                <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-400 dark:text-slate-400">Otoritas Buka/Tutup Kaprodi</div>
                 <div class="mt-1 flex items-center justify-between">
-                    <span class="text-xl font-black {{ $isKrsOpen ? 'text-emerald-600' : 'text-amber-600' }}">
+                    <span class="text-lg font-black {{ $isKrsOpen ? 'text-emerald-500 dark:text-emerald-400' : 'text-amber-500 dark:text-amber-400' }}">
                         {{ $isKrsOpen ? 'RESMI DIBUKA' : 'DITUTUP' }}
                     </span>
                     <button 
                         type="button" 
                         onclick="toggleMasaKrs()"
-                        class="px-3 py-1 rounded-xl text-xs font-bold transition {{ $isKrsOpen ? 'bg-amber-100 text-amber-900 hover:bg-amber-200' : 'bg-emerald-100 text-emerald-900 hover:bg-emerald-200' }}"
+                        class="px-3 py-1 rounded-xl text-xs font-bold transition {{ $isKrsOpen ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 hover:bg-amber-200' : 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 hover:bg-emerald-200' }}"
                     >
                         {{ $isKrsOpen ? 'Tutup Masa KRS' : 'Buka Masa KRS' }}
                     </button>
                 </div>
             </div>
 
-            <div class="pt-2 border-t border-slate-100 text-xs text-slate-500">
+            <div class="pt-2 border-t border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 text-xs text-slate-600 dark:text-slate-400 dark:text-slate-400">
                 <span>Semester Gasal 2026/2027 • Tervalidasi Sistem</span>
             </div>
         </div>
 
-        <!-- Card 2: Quota Requests Pending Evaluation (Orange Theme) -->
-        <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition space-y-4">
+        <!-- Card 2: Quota Requests Pending Evaluation -->
+        <div class="glass-card rounded-3xl p-5 shadow-card-light dark:shadow-card-dark hover:shadow-ice-sm transition space-y-4">
             <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 font-bold text-slate-800 text-sm">
-                    <x-icon name="chat-bubble" class="w-5 h-5 text-orange-500" />
+                <div class="flex items-center gap-2 font-bold text-[#091540] dark:text-white text-sm">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#1E3F96] to-amber-400 flex items-center justify-center text-white">
+                        <i data-lucide="message-square" class="w-4 h-4 text-[#ABD2FA]"></i>
+                    </div>
                     <span>Permintaan Kuota SIAKAD</span>
                 </div>
-                <x-icon name="chevron-right" class="w-4 h-4 text-slate-300" />
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
             </div>
 
             <div>
-                <div class="text-[11px] font-semibold text-slate-400">Antrean Evaluasi Kaprodi</div>
-                <div class="text-3xl font-extrabold text-amber-600 mt-0.5 tracking-tight">
+                <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-400 dark:text-slate-400">Antrean Evaluasi Kaprodi</div>
+                <div class="text-3xl font-extrabold text-amber-500 dark:text-amber-400 mt-0.5 tracking-tight">
                     {{ $stats['pending_quota_requests'] }} <span class="text-sm font-semibold text-slate-400">Pengajuan</span>
                 </div>
             </div>
 
-            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+            <div class="pt-2 border-t border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
                 <span class="font-medium">Terselesaikan</span>
-                <span class="font-bold text-emerald-600">{{ $stats['resolved_quota_requests'] }} Pengajuan</span>
+                <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ $stats['resolved_quota_requests'] }} Pengajuan</span>
             </div>
         </div>
 
-        <!-- Card 3: MBKM Validation (Purple Theme) -->
-        <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition space-y-4">
+        <!-- Card 3: MBKM Validation -->
+        <div class="glass-card rounded-3xl p-5 shadow-card-light dark:shadow-card-dark hover:shadow-ice-sm transition space-y-4">
             <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 font-bold text-slate-800 text-sm">
-                    <x-icon name="sparkles" class="w-5 h-5 text-purple-600" />
+                <div class="flex items-center gap-2 font-bold text-[#091540] dark:text-white text-sm">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#1E3F96] to-[#ABD2FA] flex items-center justify-center text-white">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-[#ABD2FA]"></i>
+                    </div>
                     <span>Validasi Berkas MBKM</span>
                 </div>
-                <x-icon name="chevron-right" class="w-4 h-4 text-slate-300" />
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
             </div>
 
             <div>
-                <div class="text-[11px] font-semibold text-slate-400">Pengajuan Konversi 20 SKS</div>
-                <div class="text-3xl font-extrabold text-purple-700 mt-0.5 tracking-tight">
+                <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-400 dark:text-slate-400">Pengajuan Konversi 20 SKS</div>
+                <div class="text-3xl font-extrabold text-[#1E3F96] dark:text-[#ABD2FA] mt-0.5 tracking-tight">
                     {{ $stats['pending_mbkm'] }} <span class="text-sm font-semibold text-slate-400">Berkas</span>
                 </div>
             </div>
 
-            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+            <div class="pt-2 border-t border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
                 <span class="font-medium">MBKM Disetujui</span>
-                <span class="font-bold text-emerald-700">{{ $stats['approved_mbkm'] }} Mahasiswa</span>
+                <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ $stats['approved_mbkm'] }} Mahasiswa</span>
             </div>
         </div>
 
-        <!-- Card 4: Total Courses & Full Classes (Blue Theme) -->
-        <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition space-y-4">
+        <!-- Card 4: Total Courses & Full Classes -->
+        <div class="glass-card rounded-3xl p-5 shadow-card-light dark:shadow-card-dark hover:shadow-ice-sm transition space-y-4">
             <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 font-bold text-slate-800 text-sm">
-                    <x-icon name="book-open" class="w-5 h-5 text-blue-600" />
+                <div class="flex items-center gap-2 font-bold text-[#091540] dark:text-white text-sm">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#1E3F96] to-[#638BFF] flex items-center justify-center text-white">
+                        <i data-lucide="book-open" class="w-4 h-4 text-[#ABD2FA]"></i>
+                    </div>
                     <span>Katalog Kelas & Kuota</span>
                 </div>
-                <x-icon name="chevron-right" class="w-4 h-4 text-slate-300" />
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
             </div>
 
             <div>
-                <div class="text-[11px] font-semibold text-slate-400">Total Rombel Kelas Aktif</div>
-                <div class="text-3xl font-extrabold text-slate-900 mt-0.5 tracking-tight">
+                <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-400 dark:text-slate-400">Total Rombel Kelas Aktif</div>
+                <div class="text-3xl font-extrabold text-[#091540] dark:text-white mt-0.5 tracking-tight">
                     {{ $stats['total_courses'] }} <span class="text-sm font-semibold text-slate-400">Kelas</span>
                 </div>
             </div>
 
-            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
-                <span class="font-medium">Kelas Berstatus Penuh</span>
-                <span class="font-extrabold text-rose-600">{{ $stats['full_classes'] }} Kelas</span>
+            <div class="pt-2 border-t border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                <span class="font-medium">Kelas Penuh (40/40)</span>
+                <span class="font-bold text-rose-500 dark:text-rose-400">{{ $stats['full_classes'] }} Kelas</span>
             </div>
         </div>
 
@@ -110,11 +153,11 @@
 
     <!-- 2. TAB 1: EVALUASI PERMINTAAN KUOTA PENUH (BPMN: Kaprodi Mengevaluasi Pengajuan -> Kuota Kelas Ditambah?) -->
     <div id="kpView_quota" class="kp-view space-y-6">
-        <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-5">
+        <div class="glass-card rounded-3xl shadow-card-light dark:shadow-card-dark border border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 p-6 space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h3 class="text-base font-extrabold text-slate-900">Evaluasi Permintaan Kuota Penuh (Otomasi SIAKAD To-Be)</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Sesuai Subbab 3.5.1 LAPORAN_TA: Peminat valid &lt; 10 mhs -> Tambah kuota (+15 kursi); Peminat &gt;= 10 mhs -> Buka kelas paralel baru.</p>
+                    <h3 class="text-base font-extrabold text-[#091540] dark:text-white">Evaluasi Permintaan Kuota Penuh (Otomasi SIAKAD To-Be)</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Sesuai Subbab 3.5.1 LAPORAN_TA: Peminat valid &lt; 10 mhs -> Tambah kuota (+15 kursi); Peminat &gt;= 10 mhs -> Buka kelas paralel baru.</p>
                 </div>
                 <span class="text-xs font-bold px-3 py-1.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
                     Otoritas Kaprodi S1 TI
@@ -126,24 +169,24 @@
                     @php
                         $isPending = $qr->kaprodi_decision === 'pending';
                     @endphp
-                    <div class="p-5 rounded-2xl border {{ $isPending ? 'border-amber-200 bg-amber-50/30' : 'border-slate-100 bg-slate-50/50' }} space-y-3 text-xs">
+                    <div class="p-5 rounded-2xl border {{ $isPending ? 'border-amber-300/50 bg-amber-500/10 dark:bg-amber-500/10' : 'border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 bg-white/70 dark:bg-[#0E1A3B]/70' }} space-y-3 text-xs">
                         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-900">{{ $qr->request_number }}</span>
+                                    <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950/60 text-blue-900 dark:text-[#ABD2FA] border border-blue-200 dark:border-blue-700/40">{{ $qr->request_number }}</span>
                                     <span class="text-slate-400">•</span>
-                                    <span class="font-bold text-slate-700">{{ $qr->user->name }} (NIM: {{ $qr->user->identifier }} • Kelas {{ $qr->user->kelas }})</span>
+                                    <span class="font-bold text-slate-700 dark:text-slate-200">{{ $qr->user->name }} (NIM: {{ $qr->user->identifier }} • <span class="text-[#1E3F96] dark:text-[#ABD2FA]">Kelas {{ $qr->user->kelas }}</span>)</span>
                                 </div>
-                                <h4 class="font-extrabold text-slate-900 text-sm mt-1">
-                                    {{ $qr->course->name }} ({{ $qr->course->code }}) — Kelas {{ $qr->course->kelas }}
+                                <h4 class="font-extrabold text-[#091540] dark:text-white text-sm mt-1">
+                                    {{ $qr->course->name }} (<span class="font-mono text-[#1E3F96] dark:text-[#ABD2FA] font-bold">{{ $qr->course->code }}</span>) — <span class="px-2 py-0.5 rounded bg-[#D6E9FD]/80 dark:bg-[#1E3F96]/40 text-[#091540] dark:text-[#ABD2FA] font-black text-[10px]">Kelas {{ $qr->course->kelas }}</span>
                                 </h4>
-                                <div class="text-[11px] text-slate-500 mt-0.5">
-                                    Kapasitas Saat Ini: <strong class="text-rose-600 font-mono">{{ $qr->course->enrolled }}/{{ $qr->course->quota }} Kursi</strong> • Jadwal: {{ $qr->course->schedule }} ({{ $qr->course->room }})
+                                <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                                    Kapasitas Saat Ini: <strong class="text-rose-600 dark:text-rose-400 font-mono">{{ $qr->course->enrolled }}/{{ $qr->course->quota }} Kursi</strong> • Jadwal: <span class="text-slate-700 dark:text-slate-300">{{ $qr->course->schedule }} ({{ $qr->course->room }})</span>
                                 </div>
                             </div>
 
                             <div class="flex sm:flex-col items-center sm:items-end justify-between gap-1.5">
-                                <span class="px-3 py-1 rounded-full font-extrabold text-[10px] border {{ $isPending ? 'bg-amber-100 text-amber-900 border-amber-300' : ($qr->kaprodi_decision === 'rejected' ? 'bg-rose-100 text-rose-900 border-rose-300' : 'bg-emerald-100 text-emerald-900 border-emerald-300') }}">
+                                <span class="px-3 py-1 rounded-full font-extrabold text-[10px] border {{ $isPending ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-700' : ($qr->kaprodi_decision === 'rejected' ? 'bg-rose-100 dark:bg-rose-950/50 text-rose-900 dark:text-rose-300 border-rose-300 dark:border-rose-700' : 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700') }}">
                                     {{ $isPending ? 'Menunggu Evaluasi Kaprodi' : ($qr->kaprodi_decision === 'rejected' ? 'Ditolak' : 'Disetujui & Kuota Diperbarui') }}
                                 </span>
                                 <span class="text-[10px] font-mono text-slate-400">{{ $qr->created_at->diffForHumans() }}</span>
@@ -151,20 +194,20 @@
                         </div>
 
                         <!-- System Validation Detail -->
-                        <div class="p-3 rounded-xl bg-sky-50/80 border border-sky-200 text-sky-950 text-[11px] flex items-center justify-between gap-2">
+                        <div class="p-3 rounded-xl bg-sky-50 dark:bg-[#10245B]/60 border border-sky-200 dark:border-[#ABD2FA]/25 text-sky-900 dark:text-[#ABD2FA] text-[11px] flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
                                 <x-icon name="check-badge" class="w-4 h-4 text-sky-600 shrink-0" />
                                 <span>{{ $qr->system_validation_note ?? 'Lolos Validasi Otomatis: Mahasiswa aktif Semester 5 & membutuhkan mata kuliah ini.' }}</span>
                             </div>
-                            <span class="font-bold text-sky-800 shrink-0 font-mono bg-white px-2 py-0.5 rounded border border-sky-200">
+                            <span class="font-bold text-sky-800 dark:text-white shrink-0 font-mono bg-white dark:bg-[#091540] px-2 py-0.5 rounded border border-sky-200 dark:border-[#ABD2FA]/30">
                                 Akumulasi Peminat: {{ $qr->system_peminat_count }} Mhs
                             </span>
                         </div>
 
-                        <p class="text-slate-600 italic">"{{ $qr->notes }}"</p>
+                        <p class="text-slate-600 dark:text-slate-300 italic">"{{ $qr->notes }}"</p>
 
                         @if($qr->kaprodi_response_note)
-                            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px]">
+                            <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-500/30 text-emerald-900 dark:text-emerald-200 text-[11px]">
                                 <strong>Catatan Tindak Lanjut Kaprodi:</strong> {{ $qr->kaprodi_response_note }}
                             </div>
                         @endif
@@ -213,10 +256,10 @@
 
     <!-- 3. TAB 2: VALIDASI JALUR MBKM (BPMN: Kaprodi Memvalidasi Konversi MBKM & Menginput ke KRS) -->
     <div id="kpView_mbkm" class="kp-view hidden space-y-6">
-        <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-5">
+        <div class="glass-card rounded-3xl shadow-card-light dark:shadow-card-dark border border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 p-6 space-y-5">
             <div>
-                <h3 class="text-base font-extrabold text-slate-900">Validasi Berkas & Konversi 20 SKS MBKM</h3>
-                <p class="text-xs text-slate-500 mt-0.5">BPMN Gateway "Konversi Disetujui?": Kaprodi memeriksa berkas MBKM mahasiswa. Jika setuju -> paket 20 SKS otomatis masuk ke KRS mahasiswa; jika tolak -> mahasiswa memperbaiki berkas.</p>
+                <h3 class="text-base font-extrabold text-[#091540] dark:text-white">Validasi Berkas & Konversi 20 SKS MBKM</h3>
+                <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">BPMN Gateway "Konversi Disetujui?": Kaprodi memeriksa berkas MBKM mahasiswa. Jika setuju -> paket 20 SKS otomatis masuk ke KRS mahasiswa; jika tolak -> mahasiswa memperbaiki berkas.</p>
             </div>
 
             <div class="space-y-4">
@@ -224,44 +267,44 @@
                     @php
                         $isPending = $mb->status === 'pending';
                     @endphp
-                    <div class="p-5 rounded-2xl border {{ $isPending ? 'border-purple-200 bg-purple-50/30' : 'border-slate-100 bg-slate-50/50' }} space-y-3 text-xs">
+                    <div class="p-5 rounded-2xl border {{ $isPending ? 'border-purple-300/50 bg-purple-500/10 dark:bg-purple-950/20' : 'border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 bg-white/70 dark:bg-[#0E1A3B]/70' }} space-y-3 text-xs">
                         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                             <div>
-                                <span class="font-bold text-slate-700">{{ $mb->user->name }} (NIM: {{ $mb->user->identifier }} • Kelas {{ $mb->user->kelas }})</span>
-                                <h4 class="font-extrabold text-slate-900 text-sm mt-0.5">
+                                <span class="font-bold text-slate-700 dark:text-slate-200">{{ $mb->user->name }} (NIM: {{ $mb->user->identifier }} • <span class="text-[#1E3F96] dark:text-[#ABD2FA]">Kelas {{ $mb->user->kelas }}</span>)</span>
+                                <h4 class="font-extrabold text-[#091540] dark:text-white text-sm mt-0.5">
                                     {{ $mb->program_name }} — {{ $mb->mitra }}
                                 </h4>
-                                <div class="text-[11px] text-slate-500 mt-0.5">
-                                    Posisi: <strong>{{ $mb->role_position }}</strong> • Durasi: {{ $mb->duration }}
+                                <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                                    Posisi: <strong class="text-[#091540] dark:text-white">{{ $mb->role_position }}</strong> • Durasi: {{ $mb->duration }}
                                 </div>
                             </div>
-                            <span class="px-3 py-1 rounded-full font-extrabold text-[10px] border {{ $mb->status === 'approved' ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : ($mb->status === 'rejected' ? 'bg-rose-100 text-rose-900 border-rose-300' : 'bg-purple-100 text-purple-900 border-purple-300') }}">
+                            <span class="px-3 py-1 rounded-full font-extrabold text-[10px] border {{ $mb->status === 'approved' ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700' : ($mb->status === 'rejected' ? 'bg-rose-100 dark:bg-rose-950/50 text-rose-900 dark:text-rose-300 border-rose-300 dark:border-rose-700' : 'bg-purple-100 dark:bg-purple-950/50 text-purple-900 dark:text-purple-300 border-purple-300 dark:border-purple-700') }}">
                                 {{ $mb->status === 'approved' ? 'Disahkan (20 SKS Diinput ke KRS)' : ($mb->status === 'rejected' ? 'Perlu Perbaikan' : 'Menunggu Validasi Kaprodi') }}
                             </span>
                         </div>
 
-                        <div class="p-3 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between">
-                            <div class="flex items-center gap-2 text-slate-700">
-                                <x-icon name="document-text" class="w-4 h-4 text-purple-600" />
-                                <span>Lampiran Surat Penerimaan: <strong class="font-mono">{{ $mb->acceptance_letter_path }}</strong></span>
+                        <div class="p-3 rounded-xl bg-white/80 dark:bg-[#0E1A3B] border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 flex items-center justify-between">
+                            <div class="flex items-center gap-2 text-slate-700 dark:text-slate-200">
+                                <x-icon name="document-text" class="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                                <span>Lampiran Surat Penerimaan: <strong class="font-mono text-[#1E3F96] dark:text-[#ABD2FA]">{{ $mb->acceptance_letter_path }}</strong></span>
                             </div>
-                            <span class="text-[10px] text-emerald-600 font-bold">Terverifikasi Otentik</span>
+                            <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-extrabold bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-700/40">Terverifikasi Otentik</span>
                         </div>
 
                         <!-- 20 SKS Conversion Package Preview -->
                         <div class="space-y-1">
-                            <div class="font-bold text-slate-700 text-[11px]">Rancangan 5 Mata Kuliah Ekivalensi / Konversi (20 SKS):</div>
+                            <div class="font-bold text-slate-700 dark:text-slate-200 text-[11px]">Rancangan 5 Mata Kuliah Ekivalensi / Konversi (20 SKS):</div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
-                                <div class="p-2 rounded-lg bg-slate-100/80">MBKM501 • Praktik Industri Telekomunikasi & Awan (4 SKS)</div>
-                                <div class="p-2 rounded-lg bg-slate-100/80">MBKM502 • Proyek RPL Industri (6 SKS)</div>
-                                <div class="p-2 rounded-lg bg-slate-100/80">MBKM503 • Analisis & Arsitektur Sistem Terapan (4 SKS)</div>
-                                <div class="p-2 rounded-lg bg-slate-100/80">MBKM504 • Komunikasi Profesional & Budaya Kerja (3 SKS)</div>
-                                <div class="p-2 rounded-lg bg-slate-100/80 col-span-2">MBKM505 • Etika Profesi & Tata Kelola Digital (3 SKS)</div>
+                                <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-[#10245B]/60 text-slate-800 dark:text-[#ABD2FA] border border-[#ABD2FA]/25 font-medium">MBKM501 • Praktik Industri Telekomunikasi & Awan (4 SKS)</div>
+                                <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-[#10245B]/60 text-slate-800 dark:text-[#ABD2FA] border border-[#ABD2FA]/25 font-medium">MBKM502 • Proyek RPL Industri (6 SKS)</div>
+                                <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-[#10245B]/60 text-slate-800 dark:text-[#ABD2FA] border border-[#ABD2FA]/25 font-medium">MBKM503 • Analisis & Arsitektur Sistem Terapan (4 SKS)</div>
+                                <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-[#10245B]/60 text-slate-800 dark:text-[#ABD2FA] border border-[#ABD2FA]/25 font-medium">MBKM504 • Komunikasi Profesional & Budaya Kerja (3 SKS)</div>
+                                <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-[#10245B]/60 text-slate-800 dark:text-[#ABD2FA] border border-[#ABD2FA]/25 font-medium col-span-2">MBKM505 • Etika Profesi & Tata Kelola Digital (3 SKS)</div>
                             </div>
                         </div>
 
                         @if($mb->rejection_note)
-                            <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-[11px]">
+                            <div class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/40 text-rose-900 dark:text-rose-200 text-[11px]">
                                 <strong>Catatan Perbaikan:</strong> {{ $mb->rejection_note }}
                             </div>
                         @endif
@@ -299,10 +342,10 @@
     <div id="kpView_krs_management" class="kp-view hidden space-y-6">
         
         <!-- Top Action Card: Toggle Masa KRS -->
-        <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="glass-card rounded-3xl shadow-card-light dark:shadow-card-dark border border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-                <h3 class="text-base font-extrabold text-slate-900">Kendali Pembukaan Masa Pengisian KRS</h3>
-                <p class="text-xs text-slate-500 mt-0.5">BPMN Gateway "Masa KRS Sudah Dibuka?": Jika belum -> Kaprodi masukkan jadwal/kuota lalu buka; jika sudah -> mahasiswa dapat login dan mengisi KRS.</p>
+                <h3 class="text-base font-extrabold text-[#091540] dark:text-white">Kendali Pembukaan Masa Pengisian KRS</h3>
+                <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">BPMN Gateway "Masa KRS Sudah Dibuka?": Jika belum -> Kaprodi masukkan jadwal/kuota lalu buka; jika sudah -> mahasiswa dapat login dan mengisi KRS.</p>
             </div>
             <button 
                 type="button" 
@@ -315,46 +358,46 @@
         </div>
 
         <!-- Add Course Form -->
-        <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-5">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="glass-card rounded-3xl shadow-card-light dark:shadow-card-dark border border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 p-6 space-y-5">
+            <div class="flex items-center justify-between pb-3 border-b border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15">
                 <div>
-                    <h3 class="text-base font-extrabold text-slate-900">Sub-process: Memasukkan Mata Kuliah</h3>
-                    <p class="text-xs text-slate-500">Menambah mata kuliah beserta jadwal, ruang, dan kuotanya ke basis data SIAKAD</p>
+                    <h3 class="text-base font-extrabold text-[#091540] dark:text-white">Sub-process: Memasukkan Mata Kuliah</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-400">Menambah mata kuliah beserta jadwal, ruang, dan kuotanya ke basis data SIAKAD</p>
                 </div>
             </div>
 
             <form onsubmit="handleStoreCourse(event)" class="space-y-4 text-xs">
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">ID Unik MK</label>
-                        <input type="text" id="addMkId" required placeholder="Contoh: MK10" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-mono bg-slate-50/50" />
+                        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">ID Unik MK</label>
+                        <input type="text" id="addMkId" required placeholder="Contoh: MK10" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 font-mono bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Kode Mata Kuliah</label>
-                        <input type="text" id="addMkCode" required placeholder="Contoh: IF24510" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-mono bg-slate-50/50" />
+                        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Kode Mata Kuliah</label>
+                        <input type="text" id="addMkCode" required placeholder="Contoh: IF24510" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 font-mono bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="block font-bold text-slate-700 mb-1">Nama Mata Kuliah</label>
-                        <input type="text" id="addMkName" required placeholder="Contoh: Pemrograman Internet of Things" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50" />
+                        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Mata Kuliah</label>
+                        <input type="text" id="addMkName" required placeholder="Contoh: Pemrograman Internet of Things" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Bobot SKS</label>
-                        <input type="number" id="addMkSks" required min="1" max="6" value="3" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50" />
+                        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Bobot SKS</label>
+                        <input type="number" id="addMkSks" required min="1" max="6" value="3" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Rombel Kelas</label>
-                        <input type="text" id="addMkKelas" required value="IF 7B" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50" />
+                        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Rombel Kelas</label>
+                        <input type="text" id="addMkKelas" required value="IF 7B" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Kapasitas Kursi (Kuota)</label>
-                        <input type="number" id="addMkQuota" required min="10" max="100" value="40" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50" />
+                        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Kapasitas Kursi (Kuota)</label>
+                        <input type="number" id="addMkQuota" required min="10" max="100" value="40" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Sifat Mata Kuliah</label>
-                        <select id="addMkMandatory" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50">
+                        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Sifat Mata Kuliah</label>
+                        <select id="addMkMandatory" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white">
                             <option value="1">Wajib</option>
                             <option value="0">Pilihan</option>
                         </select>
@@ -363,8 +406,8 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Hari</label>
-                        <select id="addMkDay" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50">
+                        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Hari</label>
+                        <select id="addMkDay" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white">
                             <option value="Senin">Senin</option>
                             <option value="Selasa">Selasa</option>
                             <option value="Rabu">Rabu</option>
@@ -373,20 +416,20 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Jam Mulai - Selesai</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jam Mulai - Selesai</label>
                         <div class="flex items-center gap-1">
-                            <input type="text" id="addMkStart" value="09:30" class="w-1/2 px-2 py-2 rounded-xl border border-slate-200 text-center font-mono" />
-                            <span>-</span>
-                            <input type="text" id="addMkEnd" value="12:00" class="w-1/2 px-2 py-2 rounded-xl border border-slate-200 text-center font-mono" />
+                            <input type="text" id="addMkStart" value="09:30" class="w-1/2 px-2 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 text-center font-mono bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
+                            <span class="text-slate-400">-</span>
+                            <input type="text" id="addMkEnd" value="12:00" class="w-1/2 px-2 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 text-center font-mono bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
                         </div>
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Ruangan / Laboratorium</label>
-                        <input type="text" id="addMkRoom" required value="Lab Rekayasa Perangkat Lunak" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50" />
+                        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Ruangan / Laboratorium</label>
+                        <input type="text" id="addMkRoom" required value="Lab Rekayasa Perangkat Lunak" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Dosen Pengampu</label>
-                        <input type="text" id="addMkLecturer" required value="Dr. Arik Kurniawati, S.Kom., M.T." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50" />
+                        <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Dosen Pengampu</label>
+                        <input type="text" id="addMkLecturer" required value="Dr. Arik Kurniawati, S.Kom., M.T." class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
                     </div>
                 </div>
 
@@ -400,14 +443,14 @@
         </div>
 
         <!-- Table of Existing Courses -->
-        <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-            <div class="p-5 border-b border-slate-100 font-extrabold text-slate-900 text-sm">
+        <div class="glass-card rounded-3xl shadow-card-light dark:shadow-card-dark border border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 overflow-hidden">
+            <div class="p-5 border-b border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 font-extrabold text-[#091540] dark:text-white text-sm">
                 Daftar Mata Kuliah Terdaftar di SIAKAD
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs border-collapse">
                     <thead>
-                        <tr class="bg-slate-50 border-b border-slate-100 text-slate-600 font-bold">
+                        <tr class="bg-[#D6E9FD]/40 dark:bg-[#0E1A3B]/80 border-b border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 text-[#091540] dark:text-[#ABD2FA] font-bold">
                             <th class="py-3 px-4">Kode & Mata Kuliah</th>
                             <th class="py-3 px-3 text-center">SKS</th>
                             <th class="py-3 px-3">Kelas</th>
@@ -416,18 +459,20 @@
                             <th class="py-3 px-3 text-center">Kapasitas</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#ABD2FA]/20 dark:divide-[#ABD2FA]/10">
                         @foreach($allCourses as $c)
-                            <tr class="hover:bg-slate-50/50">
+                            <tr class="hover:bg-[#D6E9FD]/20 dark:hover:bg-[#1E3F96]/20 transition border-b border-[#ABD2FA]/15 dark:border-[#ABD2FA]/10">
                                 <td class="py-3 px-4">
-                                    <div class="font-extrabold text-slate-900">{{ $c->name }}</div>
-                                    <div class="font-mono text-[10px] text-blue-700">{{ $c->code }}</div>
+                                    <div class="font-extrabold text-[#091540] dark:text-white">{{ $c->name }}</div>
+                                    <div class="font-mono text-[10px] text-[#1E3F96] dark:text-[#ABD2FA] font-bold mt-0.5">{{ $c->code }}</div>
                                 </td>
-                                <td class="py-3 px-3 text-center font-bold">{{ $c->sks }}</td>
-                                <td class="py-3 px-3"><span class="px-2 py-0.5 rounded font-extrabold text-[10px] bg-slate-100 text-slate-800">{{ $c->kelas }}</span></td>
-                                <td class="py-3 px-4 text-slate-600">{{ $c->schedule }} ({{ $c->room }})</td>
-                                <td class="py-3 px-4 text-slate-800">{{ $c->lecturer }}</td>
-                                <td class="py-3 px-3 text-center font-mono font-bold {{ $c->enrolled >= $c->quota ? 'text-rose-600' : 'text-slate-800' }}">
+                                <td class="py-3 px-3 text-center font-bold text-[#091540] dark:text-white font-mono">{{ $c->sks }}</td>
+                                <td class="py-3 px-3">
+                                    <span class="px-2.5 py-1 rounded-lg font-black text-[11px] bg-[#D6E9FD]/80 dark:bg-[#1E3F96]/40 text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/25 shadow-xs">{{ $c->kelas }}</span>
+                                </td>
+                                <td class="py-3 px-4 text-slate-700 dark:text-slate-300 font-medium">{{ $c->schedule }} <span class="text-slate-500 dark:text-slate-400">({{ $c->room }})</span></td>
+                                <td class="py-3 px-4 text-[#091540] dark:text-slate-200 font-medium">{{ $c->lecturer }}</td>
+                                <td class="py-3 px-3 text-center font-mono font-bold {{ $c->enrolled >= $c->quota ? 'text-rose-600 dark:text-rose-400 font-extrabold' : 'text-[#091540] dark:text-white' }}">
                                     {{ $c->enrolled }}/{{ $c->quota }}
                                 </td>
                             </tr>
@@ -443,19 +488,19 @@
     <div id="kpView_analysis" class="kp-view hidden space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Lab & Rooms -->
-            <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-4">
+            <div class="glass-card rounded-3xl shadow-card-light dark:shadow-card-dark border border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 p-6 space-y-4">
                 <div class="flex items-center gap-2">
                     <x-icon name="building-office" class="w-5 h-5 text-blue-600" />
-                    <h3 class="font-extrabold text-sm text-slate-900">Ketersediaan Laboratorium & Ruang Kuliah</h3>
+                    <h3 class="font-extrabold text-sm text-[#091540] dark:text-white">Ketersediaan Laboratorium & Ruang Kuliah</h3>
                 </div>
-                <div class="divide-y divide-slate-100 text-xs">
+                <div class="divide-y divide-[#ABD2FA]/20 dark:divide-[#ABD2FA]/10 text-xs">
                     @foreach($rooms as $r)
                         <div class="py-3 flex items-center justify-between">
                             <div>
-                                <div class="font-bold text-slate-900">{{ $r->name }}</div>
-                                <div class="text-[10px] text-slate-400">Kapasitas Maksimal: {{ $r->capacity }} Kursi • Slot: {{ $r->slot }}</div>
+                                <div class="font-bold text-[#091540] dark:text-white">{{ $r->name }}</div>
+                                <div class="text-[10px] text-slate-500 dark:text-slate-400">Kapasitas Maksimal: {{ $r->capacity }} Kursi • Slot: {{ $r->slot }}</div>
                             </div>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 text-emerald-900">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300/40">
                                 {{ $r->status }}
                             </span>
                         </div>
@@ -464,24 +509,56 @@
             </div>
 
             <!-- Lecturer Loading -->
-            <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-4">
+            <div class="glass-card rounded-3xl shadow-card-light dark:shadow-card-dark border border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 p-6 space-y-4">
                 <div class="flex items-center gap-2">
                     <x-icon name="academic-cap" class="w-5 h-5 text-purple-600" />
-                    <h3 class="font-extrabold text-sm text-slate-900">Beban Mengajar Dosen Pengampu S1 TI</h3>
+                    <h3 class="font-extrabold text-sm text-[#091540] dark:text-white">Beban Mengajar Dosen Pengampu S1 TI</h3>
                 </div>
-                <div class="divide-y divide-slate-100 text-xs">
+                <div class="divide-y divide-[#ABD2FA]/20 dark:divide-[#ABD2FA]/10 text-xs">
                     @foreach($lecturers as $l)
                         <div class="py-3 flex items-center justify-between">
                             <div>
-                                <div class="font-bold text-slate-900">{{ $l->name }}</div>
-                                <div class="text-[10px] text-slate-400">{{ $l->field }} • Beban: {{ $l->load }}</div>
+                                <div class="font-bold text-[#091540] dark:text-white">{{ $l->name }}</div>
+                                <div class="text-[10px] text-slate-500 dark:text-slate-400">{{ $l->field }} • Beban: {{ $l->load }}</div>
                             </div>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-blue-100 text-blue-900">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-[#D6E9FD]/80 dark:bg-[#1E3F96]/40 text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA]/40">
                                 {{ $l->status }}
                             </span>
                         </div>
                     @endforeach
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. TAB 5: LOG SISTEM & AUDIT -->
+    <div id="kpView_logs" class="kp-view hidden space-y-6">
+        <div class="glass-card rounded-3xl shadow-card-light dark:shadow-card-dark border border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 p-6 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15">
+                <div>
+                    <h3 class="text-base font-extrabold text-[#091540] dark:text-white">Audit Log Aktivitas Sistem & Kaprodi</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Rekam jejak seluruh keputusan evaluasi kuota, pembukaan kelas paralel, dan status masa KRS</p>
+                </div>
+                <span class="text-xs font-mono font-bold px-3 py-1 rounded-full bg-[#D6E9FD]/70 dark:bg-[#1E3F96]/30 text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/25">
+                    {{ count($logs ?? []) }} Log Tercatat
+                </span>
+            </div>
+
+            <div class="space-y-3">
+                @forelse($logs ?? [] as $log)
+                    <div class="p-4 rounded-2xl bg-[#F2F8FF] dark:bg-[#0E1A3B]/80 border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 space-y-1.5 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-[#091540] dark:text-white text-sm flex items-center gap-2">
+                                <i data-lucide="activity" class="w-4 h-4 text-[#1E3F96] dark:text-[#ABD2FA]"></i>
+                                <span>{{ $log->title }}</span>
+                            </span>
+                            <span class="text-[10px] text-slate-500 dark:text-slate-400 font-mono">{{ $log->created_at->diffForHumans() }}</span>
+                        </div>
+                        <p class="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">{{ $log->detail }}</p>
+                    </div>
+                @empty
+                    <div class="py-12 text-center text-slate-400 text-xs">Belum ada riwayat aktivitas sistem.</div>
+                @endforelse
             </div>
         </div>
     </div>
@@ -492,8 +569,8 @@
     function switchKaprodiTab(tab) {
         document.querySelectorAll('.kp-view').forEach(el => el.classList.add('hidden'));
         document.querySelectorAll('.sidebar-nav-btn').forEach(btn => {
-            btn.classList.remove('bg-purple-50', 'text-purple-700');
-            btn.classList.add('text-slate-600');
+            btn.classList.remove('nav-item-active');
+            btn.classList.add('text-[#ABD2FA]/80');
         });
 
         const targetView = document.getElementById('kpView_' + tab);
@@ -501,8 +578,23 @@
 
         if (targetView) targetView.classList.remove('hidden');
         if (targetBtn) {
-            targetBtn.classList.add('bg-purple-50', 'text-purple-700');
-            targetBtn.classList.remove('text-slate-600');
+            targetBtn.classList.add('nav-item-active');
+            targetBtn.classList.remove('text-[#ABD2FA]/80');
+        }
+
+        const titles = {
+            'quota': 'Evaluasi Permintaan Kuota Penuh',
+            'mbkm': 'Validasi Jalur MBKM & Konversi 20 SKS',
+            'krs_management': 'Masa Pengisian KRS & Katalog Mata Kuliah',
+            'analysis': 'Analisis Distribusi Ruangan & Laboratorium',
+            'logs': 'Audit Log Aktivitas Sistem'
+        };
+        const titleEl = document.getElementById('topbar-page-title');
+        if (titleEl && titles[tab]) titleEl.textContent = titles[tab];
+
+        if (window.lucide) lucide.createIcons();
+        if (typeof toggleMobileSidebar === 'function' && window.innerWidth < 1024) {
+            toggleMobileSidebar(false);
         }
     }
 
