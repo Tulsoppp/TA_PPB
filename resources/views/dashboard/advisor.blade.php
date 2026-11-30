@@ -39,7 +39,7 @@
     </div>
 
     <!-- 1. TOP STAT CARDS (Glassmorphism) -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 w-full">
         
         <!-- Card 1: Advisees Count -->
         <div class="glass-card rounded-3xl p-5 shadow-card-light dark:shadow-card-dark hover:shadow-ice-sm transition space-y-4">
@@ -199,7 +199,7 @@
                                     <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-1 flex items-center gap-2">
                                         <span>{{ $adv->identifier }}</span>
                                         <span>•</span>
-                                        <span class="px-2 py-0.5 rounded-lg font-black text-[10px] bg-[#D6E9FD] dark:bg-[#1E3F96] text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA]/40 shadow-xs">Kelas {{ $adv->kelas }}</span>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg font-black text-[11px] bg-[#D6E9FD] dark:bg-[#1E3F96] text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA] dark:border-[#638BFF]/40 tracking-wide">Kelas {{ $adv->kelas }}</span>
                                     </div>
                                 </td>
                                 <td class="py-3.5 px-3 text-center">
@@ -274,35 +274,43 @@
                         $p = $adv->advisingProgress;
                         $isComplete = $p && $p->document_status === 'verified_archived';
                     @endphp
-                    <div class="p-5 rounded-2xl border {{ $isComplete ? 'border-emerald-400/30 bg-emerald-500/10 dark:bg-emerald-950/20' : 'border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 bg-white/70 dark:bg-[#0E1A3B]/80' }} space-y-3 text-xs">
+                    <div class="p-5 rounded-2xl border {{ $isComplete ? 'border-emerald-400/40 bg-emerald-500/10 dark:bg-emerald-950/20' : 'border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/80 dark:bg-[#0E1A3B]/80' }} space-y-3 text-xs">
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <h4 class="font-extrabold text-[#091540] dark:text-white text-sm">{{ $adv->name }}</h4>
+                                <h4 class="font-black text-[#091540] dark:text-white text-sm">{{ $adv->name }}</h4>
                                 <div class="font-mono text-[10px] text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-1.5">
                                     <span>{{ $adv->identifier }}</span>
                                     <span>•</span>
-                                    <span class="px-2 py-0.5 rounded-md font-black text-[10px] bg-[#D6E9FD] dark:bg-[#1E3F96] text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA]/30">Kelas {{ $adv->kelas }}</span>
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg font-black text-[11px] bg-[#D6E9FD] dark:bg-[#1E3F96] text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA] dark:border-[#638BFF]/40 tracking-wide">Kelas {{ $adv->kelas }}</span>
                                     <span>•</span>
-                                    <span>Semester {{ $adv->semester }} (SKS: {{ $p->sks_completed ?? 88 }})</span>
+                                    <span class="font-bold text-slate-700 dark:text-slate-300">Semester {{ $adv->semester }} (SKS: {{ $p->sks_completed ?? 88 }})</span>
                                 </div>
                             </div>
-                            <span class="px-2.5 py-0.5 rounded-full font-bold text-[10px] border {{ $isComplete ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700' : 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-700' }}">
+                            <span class="px-3 py-1 rounded-full font-extrabold text-[10px] border {{ $isComplete ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-950 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700' : 'bg-amber-100 dark:bg-amber-950 text-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-700' }}">
                                 {{ $isComplete ? 'Arsip Lengkap' : 'Menunggu Verifikasi' }}
                             </span>
                         </div>
 
-                        <div class="p-3.5 rounded-xl bg-[#F2F8FF] dark:bg-[#091540]/90 border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 space-y-2 text-[#091540] dark:text-slate-200">
-                            <div class="leading-relaxed"><strong class="text-[#091540] dark:text-[#ABD2FA]">Rencana Studi & TA:</strong> {{ $p->study_plan_notes ?? 'Belum mengisi rencana studi.' }}</div>
-                            <div class="leading-relaxed"><strong class="text-[#091540] dark:text-[#ABD2FA]">Kendala Perkuliahan:</strong> {{ $p->obstacles_encountered ?? 'Tidak ada kendala dicatat.' }}</div>
-                            <div class="text-[11px] text-slate-500 dark:text-slate-400 pt-0.5 flex items-center gap-1.5">
-                                <span>Metode Diinginkan:</span>
-                                <span class="font-black uppercase px-2 py-0.5 rounded text-[10px] bg-[#D6E9FD] dark:bg-[#1E3F96] text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA]/30">{{ $p->method ?? 'offline' }}</span>
+                        <div class="p-4 rounded-2xl bg-[#F2F8FF] dark:bg-[#060D21]/90 border border-[#ABD2FA]/50 dark:border-[#ABD2FA]/30 space-y-2.5 text-[#091540] dark:text-slate-100">
+                            <div class="leading-relaxed text-xs">
+                                <strong class="text-[#1E3F96] dark:text-[#ABD2FA] font-black">Rencana Studi & TA:</strong>
+                                <span class="text-[#091540] dark:text-slate-200 font-medium ml-1">{{ $p->study_plan_notes ?? 'Belum mengisi rencana studi.' }}</span>
+                            </div>
+                            <div class="leading-relaxed text-xs">
+                                <strong class="text-[#1E3F96] dark:text-[#ABD2FA] font-black">Kendala Perkuliahan:</strong>
+                                <span class="text-[#091540] dark:text-slate-200 font-medium ml-1">{{ $p->obstacles_encountered ?? 'Tidak ada kendala dicatat.' }}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-600 dark:text-slate-400 pt-1.5 flex items-center gap-2 border-t border-[#ABD2FA]/30 dark:border-white/10">
+                                <span class="font-bold text-slate-700 dark:text-slate-300">Metode Diinginkan:</span>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg font-black text-[10px] uppercase bg-[#D6E9FD] dark:bg-[#1E3F96] text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA] dark:border-[#638BFF]/40 tracking-wider">
+                                    {{ $p->method ?? 'offline' }}
+                                </span>
                             </div>
                         </div>
 
                         @if($p && $p->advisor_feedback)
-                            <div class="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-700/40 text-blue-950 dark:text-blue-200 text-[11px]">
-                                <strong>Feedback Dosen:</strong> {{ $p->advisor_feedback }}
+                            <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 text-emerald-950 dark:text-emerald-200 text-xs">
+                                <strong class="font-bold text-emerald-900 dark:text-emerald-300">Feedback Dosen:</strong> {{ $p->advisor_feedback }}
                             </div>
                         @endif
 
@@ -483,21 +491,21 @@
 
         <div class="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
             <!-- Student Academic Quick Info -->
-            <div class="grid grid-cols-4 gap-3 p-4 rounded-2xl bg-slate-50 border border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 text-center">
+            <div class="grid grid-cols-4 gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-[#060D21] border border-slate-200 dark:border-[#ABD2FA]/25 text-center">
                 <div>
-                    <span class="text-slate-400 text-[10px] block">IPK Kumulatif</span>
+                    <span class="text-slate-500 dark:text-slate-400 text-[10px] block font-bold">IPK Kumulatif</span>
                     <strong class="font-mono text-base text-[#091540] dark:text-white" id="revIpk">3.78</strong>
                 </div>
                 <div>
-                    <span class="text-slate-500 dark:text-slate-400 text-[10px] block">IPS Terakhir</span>
+                    <span class="text-slate-500 dark:text-slate-400 text-[10px] block font-bold">IPS Terakhir</span>
                     <strong class="font-mono text-base text-[#091540] dark:text-white" id="revIps">3.82</strong>
                 </div>
                 <div>
-                    <span class="text-slate-500 dark:text-slate-400 text-[10px] block">Beban SKS Diajukan</span>
+                    <span class="text-slate-500 dark:text-slate-400 text-[10px] block font-bold">Beban SKS Diajukan</span>
                     <strong class="font-mono text-base text-[#1E3F96] dark:text-[#ABD2FA]" id="revTotalSks">18 SKS</strong>
                 </div>
                 <div>
-                    <span class="text-slate-500 dark:text-slate-400 text-[10px] block">Status UKT</span>
+                    <span class="text-slate-500 dark:text-slate-400 text-[10px] block font-bold">Status UKT</span>
                     <strong class="text-emerald-600 dark:text-emerald-400 text-xs font-bold block mt-1">Lunas (Valid)</strong>
                 </div>
             </div>
@@ -618,11 +626,11 @@
                                 <div>
                                     <div class="font-extrabold text-[#091540] dark:text-white">${c.name}</div>
                                     <div class="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-1 flex items-center gap-1.5">
-                                        <span class="text-[#1E3F96] dark:text-[#ABD2FA] font-bold">${c.code}</span>
+                                        <span class="text-[#1E3F96] dark:text-[#ABD2FA] font-black">${c.code}</span>
                                         <span>•</span>
-                                        <span class="px-1.5 py-0.5 rounded font-black text-[10px] bg-[#D6E9FD] dark:bg-[#1E3F96] text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA]/30">${c.kelas || 'IF 7B'}</span>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md font-black text-[10px] bg-[#D6E9FD] dark:bg-[#1E3F96] text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA] dark:border-[#638BFF]/40 tracking-wide">${c.kelas || 'IF 7B'}</span>
                                         <span>•</span>
-                                        <span>${c.schedule} (${c.room || '-'})</span>
+                                        <span class="text-slate-700 dark:text-slate-300">${c.schedule} (${c.room || '-'})</span>
                                     </div>
                                 </div>
                                 <span class="font-mono font-extrabold text-[#1E3F96] dark:text-[#ABD2FA] bg-[#D6E9FD]/60 dark:bg-[#1E3F96]/30 px-2.5 py-1 rounded-lg">${c.sks} SKS</span>

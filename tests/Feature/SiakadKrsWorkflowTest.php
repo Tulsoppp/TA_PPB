@@ -44,6 +44,28 @@ class SiakadKrsWorkflowTest extends TestCase
         $response->assertSessionHasErrors('email');
     }
 
+    public function test_every_actor_can_login_via_credentials(): void
+    {
+        $actors = [
+            ['email' => '240411100157@student.trunojoyo.ac.id', 'password' => 'utm2026', 'role' => 'mahasiswa'],
+            ['email' => 'rika.yunitarini@trunojoyo.ac.id', 'password' => 'dosen2026', 'role' => 'dosen_wali'],
+            ['email' => 'kaprodi.informatika@trunojoyo.ac.id', 'password' => 'kaprodi2026', 'role' => 'kaprodi'],
+            ['email' => 'admin.informatika@trunojoyo.ac.id', 'password' => 'admin2026', 'role' => 'kaprodi'],
+            ['email' => 'advokasi.himatif@trunojoyo.ac.id', 'password' => 'himatif2026', 'role' => 'himatif'],
+        ];
+
+        foreach ($actors as $actor) {
+            $response = $this->post('/login', [
+                'email' => $actor['email'],
+                'password' => $actor['password'],
+            ]);
+            $response->assertRedirect('/dashboard');
+            $this->assertAuthenticated();
+            $this->assertEquals($actor['role'], auth()->user()->role);
+            auth()->logout();
+        }
+    }
+
     public function test_mahasiswa_can_login_and_view_dashboard(): void
     {
         $student = User::where('email', '240411100157@student.trunojoyo.ac.id')->first();

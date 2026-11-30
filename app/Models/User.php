@@ -31,6 +31,18 @@ class User extends Authenticatable
         ];
     }
 
+    public function getRoleLabelAttribute(): string
+    {
+        return match($this->role) {
+            'mahasiswa' => 'Mahasiswa S1 TI',
+            'dosen_wali' => 'Dosen Pembimbing Akademik',
+            'kaprodi' => 'Koordinator Program Studi',
+            'admin' => 'Administrator BAAK',
+            'himatif' => 'Advokasi HIMATIF',
+            default => ucfirst($this->role),
+        };
+    }
+
     public function isMahasiswa(): bool
     {
         return $this->role === 'mahasiswa';

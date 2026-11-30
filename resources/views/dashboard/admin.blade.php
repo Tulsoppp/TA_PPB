@@ -377,9 +377,15 @@
                                     <div class="text-[10px] text-[#1E3F96] dark:text-[#ABD2FA] font-mono font-bold mt-0.5">{{ $c->code }} • {{ $c->schedule }}</div>
                                 </td>
                                 <td class="py-3 px-2 text-center">
-                                    <span class="px-2.5 py-1 rounded-lg font-black text-[11px] {{ str_contains($c->kelas, 'IF 7C') ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300/40' : 'bg-[#D6E9FD]/80 dark:bg-[#1E3F96]/40 text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/25' }} shadow-xs">
-                                        {{ $c->kelas }}
-                                    </span>
+                                    @if(str_contains($c->kelas, 'IF 7C'))
+                                        <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg font-black text-xs bg-emerald-100 dark:bg-emerald-950 text-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 shadow-xs tracking-wider">
+                                            {{ $c->kelas }}
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg font-black text-xs bg-[#D6E9FD] dark:bg-[#1E3F96] text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA] dark:border-[#638BFF]/40 shadow-xs tracking-wider">
+                                            {{ $c->kelas }}
+                                        </span>
+                                    @endif
                                 </td>
                                 <td class="py-3 px-2 text-center font-bold text-[#091540] dark:text-white font-mono">{{ $c->sks }}</td>
                                 <td class="py-3 px-3 text-slate-700 dark:text-slate-200 font-medium">{{ $c->lecturer }}</td>

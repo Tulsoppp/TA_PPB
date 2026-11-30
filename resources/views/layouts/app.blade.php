@@ -418,30 +418,62 @@
     </div>
 
     <!-- BPMN FIX VIEWER MODAL -->
-    <div id="bpmnModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-6 bg-[#060D21]/80 backdrop-blur-md">
-        <div class="glass-card rounded-3xl max-w-6xl w-full h-[90vh] flex flex-col shadow-2xl border border-[#ABD2FA]/50 dark:border-[#ABD2FA]/25 overflow-hidden animate-view">
-            <div class="px-6 py-4 border-b border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 flex items-center justify-between bg-gradient-to-r from-[#D6E9FD]/60 to-transparent dark:from-[#17347A]/40">
+    <div id="bpmnModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-[#060D21]/85 backdrop-blur-md">
+        <div class="glass-card rounded-3xl max-w-6xl w-full h-[92vh] flex flex-col shadow-2xl border border-[#ABD2FA]/50 dark:border-[#ABD2FA]/25 overflow-hidden animate-view">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 flex items-center justify-between bg-gradient-to-r from-[#D6E9FD]/70 to-white/70 dark:from-[#17347A]/60 dark:to-[#0E1A3B]">
                 <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#1E3F96] to-[#ABD2FA] flex items-center justify-center text-white shadow-xs">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#1E3F96] to-[#ABD2FA] flex items-center justify-center text-white shadow-xs">
                         <i data-lucide="workflow" class="w-5 h-5 text-white"></i>
                     </div>
                     <div>
                         <h3 class="font-extrabold text-sm text-[#091540] dark:text-white leading-tight">Pemodelan Proses Bisnis KRS Terintegrasi (BPMN To-Be)</h3>
-                        <p class="text-[11px] text-slate-600 dark:text-slate-400">Diagram Alur Resmi Berdasarkan Dokumen BPMN_SIAKAD_FIX.png & LAPORAN_TA.pdf</p>
+                        <p class="text-[11px] text-slate-600 dark:text-slate-300">Diagram Alur Resmi Berdasarkan Dokumen BPMN_SIAKAD_FIX.png & LAPORAN_TA.pdf</p>
                     </div>
                 </div>
+                <!-- Controls & Close -->
                 <div class="flex items-center gap-2">
+                    <!-- Zoom Controls -->
+                    <div class="hidden sm:flex items-center gap-1 bg-white dark:bg-[#0E1A3B] px-2 py-1 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20">
+                        <button type="button" onclick="zoomBpmn(-0.15)" class="p-1 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition" title="Perkecil">
+                            <i data-lucide="zoom-out" class="w-4 h-4"></i>
+                        </button>
+                        <span id="bpmnZoomLevel" class="text-[10px] font-mono font-bold text-slate-700 dark:text-slate-200 px-1.5 min-w-[38px] text-center">100%</span>
+                        <button type="button" onclick="zoomBpmn(0.15)" class="p-1 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition" title="Perbesar">
+                            <i data-lucide="zoom-in" class="w-4 h-4"></i>
+                        </button>
+                        <button type="button" onclick="resetBpmnZoom()" class="p-1 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition text-[10px] font-bold" title="Reset Zoom">
+                            Reset
+                        </button>
+                    </div>
+
                     <a href="{{ asset('BPMN_SIAKAD_FIX.png') }}" target="_blank" class="px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#0E1A3B] border border-[#ABD2FA]/60 text-xs font-bold text-[#091540] dark:text-[#ABD2FA] hover:bg-[#ABD2FA]/20 transition flex items-center gap-1.5 shadow-xs">
                         <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                         <span>Buka Gambar Penuh</span>
                     </a>
-                    <button type="button" onclick="closeBpmnModal()" class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-[#091540] dark:hover:text-white hover:bg-white/20 transition">
+                    <button type="button" onclick="closeBpmnModal()" class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-[#091540] dark:hover:text-white hover:bg-white/20 transition" title="Tutup Modal">
                         <i data-lucide="x" class="w-5 h-5"></i>
                     </button>
                 </div>
             </div>
-            <div class="flex-1 bg-[#F2F8FF]/80 dark:bg-[#060D21]/95 overflow-auto p-4 flex items-center justify-center">
-                <img src="{{ asset('BPMN_SIAKAD_FIX.png') }}" alt="BPMN SIAKAD FIX To-Be Diagram" class="max-w-none w-auto max-h-[78vh] rounded-xl shadow-2xl object-contain border border-[#ABD2FA]/30 dark:border-[#ABD2FA]/20" />
+
+            <!-- Modal Image Body with Zoom Container -->
+            <div id="bpmnScrollContainer" class="flex-1 bg-[#F2F8FF] dark:bg-[#060D21] overflow-auto p-4 flex items-center justify-center relative">
+                <img 
+                    id="bpmnDiagramImg"
+                    src="{{ asset('BPMN_SIAKAD_FIX.png') }}" 
+                    alt="BPMN SIAKAD FIX To-Be Diagram" 
+                    class="max-w-none w-auto max-h-[80vh] rounded-xl shadow-2xl object-contain border border-[#ABD2FA]/30 dark:border-[#ABD2FA]/20 transition-transform duration-200" 
+                    onerror="this.onerror=null; this.src='/BPMN_SIAKAD_FIX.png'; document.getElementById('bpmnFallbackBox').classList.remove('hidden');"
+                />
+                <!-- Error fallback box (if needed) -->
+                <div id="bpmnFallbackBox" class="hidden absolute p-6 rounded-2xl bg-white dark:bg-[#0E1A3B] border border-[#ABD2FA] text-center shadow-2xl space-y-3 max-w-md">
+                    <i data-lucide="alert-circle" class="w-8 h-8 text-amber-500 mx-auto"></i>
+                    <p class="text-xs text-slate-700 dark:text-slate-200 font-semibold">Diagram tersimpan di folder <code class="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">public/BPMN_SIAKAD_FIX.png</code>.</p>
+                    <a href="/BPMN_SIAKAD_FIX.png" target="_blank" class="inline-block px-4 py-2 rounded-xl btn-ice-primary text-white font-bold text-xs">
+                        Klik untuk Membuka Langsung
+                    </a>
+                </div>
             </div>
         </div>
     </div>
@@ -495,12 +527,35 @@
             document.getElementById('notificationModal').classList.add('hidden');
         }
 
+        let currentBpmnScale = 1;
         function showBpmnModal() {
-            document.getElementById('bpmnModal').classList.remove('hidden');
+            const m = document.getElementById('bpmnModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            resetBpmnZoom();
+            if (window.lucide) lucide.createIcons();
         }
 
         function closeBpmnModal() {
-            document.getElementById('bpmnModal').classList.add('hidden');
+            const m = document.getElementById('bpmnModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function zoomBpmn(delta) {
+            currentBpmnScale = Math.min(3, Math.max(0.5, currentBpmnScale + delta));
+            const img = document.getElementById('bpmnDiagramImg');
+            if (img) img.style.transform = `scale(${currentBpmnScale})`;
+            const lbl = document.getElementById('bpmnZoomLevel');
+            if (lbl) lbl.textContent = Math.round(currentBpmnScale * 100) + '%';
+        }
+
+        function resetBpmnZoom() {
+            currentBpmnScale = 1;
+            const img = document.getElementById('bpmnDiagramImg');
+            if (img) img.style.transform = 'scale(1)';
+            const lbl = document.getElementById('bpmnZoomLevel');
+            if (lbl) lbl.textContent = '100%';
         }
 
         const roleEmails = {

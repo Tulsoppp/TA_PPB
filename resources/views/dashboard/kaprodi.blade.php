@@ -173,12 +173,12 @@
                         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950/60 text-blue-900 dark:text-[#ABD2FA] border border-blue-200 dark:border-blue-700/40">{{ $qr->request_number }}</span>
+                                    <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA]/40 dark:border-blue-700/50">{{ $qr->request_number }}</span>
                                     <span class="text-slate-400">•</span>
-                                    <span class="font-bold text-slate-700 dark:text-slate-200">{{ $qr->user->name }} (NIM: {{ $qr->user->identifier }} • <span class="text-[#1E3F96] dark:text-[#ABD2FA]">Kelas {{ $qr->user->kelas }}</span>)</span>
+                                    <span class="font-bold text-slate-800 dark:text-slate-200">{{ $qr->user->name }} (NIM: {{ $qr->user->identifier }} • <span class="inline-flex items-center px-2 py-0.5 rounded-md font-black text-[11px] bg-[#D6E9FD] dark:bg-[#1E3F96] text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA] dark:border-[#638BFF]/40">Kelas {{ $qr->user->kelas }}</span>)</span>
                                 </div>
                                 <h4 class="font-extrabold text-[#091540] dark:text-white text-sm mt-1">
-                                    {{ $qr->course->name }} (<span class="font-mono text-[#1E3F96] dark:text-[#ABD2FA] font-bold">{{ $qr->course->code }}</span>) — <span class="px-2 py-0.5 rounded bg-[#D6E9FD]/80 dark:bg-[#1E3F96]/40 text-[#091540] dark:text-[#ABD2FA] font-black text-[10px]">Kelas {{ $qr->course->kelas }}</span>
+                                    {{ $qr->course->name }} (<span class="font-mono text-[#1E3F96] dark:text-[#ABD2FA] font-black">{{ $qr->course->code }}</span>) — <span class="inline-flex items-center px-2.5 py-0.5 rounded-md font-black text-[11px] bg-[#D6E9FD] dark:bg-[#1E3F96] text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA] dark:border-[#638BFF]/40">Kelas {{ $qr->course->kelas }}</span>
                                 </h4>
                                 <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                                     Kapasitas Saat Ini: <strong class="text-rose-600 dark:text-rose-400 font-mono">{{ $qr->course->enrolled }}/{{ $qr->course->quota }} Kursi</strong> • Jadwal: <span class="text-slate-700 dark:text-slate-300">{{ $qr->course->schedule }} ({{ $qr->course->room }})</span>
@@ -238,7 +238,7 @@
                                 <button 
                                     type="button" 
                                     onclick="promptRejectQuota('{{ $qr->id }}', '{{ addslashes($qr->course->name) }}')"
-                                    class="py-2 px-3 rounded-xl border border-rose-200 hover:bg-rose-50 text-rose-700 font-bold text-xs transition"
+                                    class="py-2 px-3 rounded-xl border border-rose-300 dark:border-rose-700/60 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-bold text-xs transition"
                                 >
                                     Tolak Pengajuan
                                 </button>
@@ -270,7 +270,7 @@
                     <div class="p-5 rounded-2xl border {{ $isPending ? 'border-purple-300/50 bg-purple-500/10 dark:bg-purple-950/20' : 'border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 bg-white/70 dark:bg-[#0E1A3B]/70' }} space-y-3 text-xs">
                         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                             <div>
-                                <span class="font-bold text-slate-700 dark:text-slate-200">{{ $mb->user->name }} (NIM: {{ $mb->user->identifier }} • <span class="text-[#1E3F96] dark:text-[#ABD2FA]">Kelas {{ $mb->user->kelas }}</span>)</span>
+                                <span class="font-bold text-slate-700 dark:text-slate-200">{{ $mb->user->name }} (NIM: {{ $mb->user->identifier }} • <span class="inline-flex items-center px-2 py-0.5 rounded-md font-black text-[11px] bg-blue-100 dark:bg-blue-900/60 text-blue-950 dark:text-sky-200 border border-blue-300 dark:border-blue-700">Kelas {{ $mb->user->kelas }}</span>)</span>
                                 <h4 class="font-extrabold text-[#091540] dark:text-white text-sm mt-0.5">
                                     {{ $mb->program_name }} — {{ $mb->mitra }}
                                 </h4>
@@ -370,34 +370,34 @@
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">ID Unik MK</label>
-                        <input type="text" id="addMkId" required placeholder="Contoh: MK10" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 font-mono bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
+                        <input type="text" id="addMkId" required placeholder="Contoh: MK10" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#ABD2FA]/30 font-mono bg-white dark:bg-[#091540] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Kode Mata Kuliah</label>
-                        <input type="text" id="addMkCode" required placeholder="Contoh: IF24510" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 font-mono bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
+                        <input type="text" id="addMkCode" required placeholder="Contoh: IF24510" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#ABD2FA]/30 font-mono bg-white dark:bg-[#091540] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
                     </div>
                     <div class="sm:col-span-2">
                         <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Nama Mata Kuliah</label>
-                        <input type="text" id="addMkName" required placeholder="Contoh: Pemrograman Internet of Things" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
+                        <input type="text" id="addMkName" required placeholder="Contoh: Pemrograman Internet of Things" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#ABD2FA]/30 bg-white dark:bg-[#091540] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Bobot SKS</label>
-                        <input type="number" id="addMkSks" required min="1" max="6" value="3" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
+                        <input type="number" id="addMkSks" required min="1" max="6" value="3" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#ABD2FA]/30 bg-white dark:bg-[#091540] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Rombel Kelas</label>
-                        <input type="text" id="addMkKelas" required value="IF 7B" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
+                        <input type="text" id="addMkKelas" required value="IF 7B" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#ABD2FA]/30 bg-white dark:bg-[#091540] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Kapasitas Kursi (Kuota)</label>
-                        <input type="number" id="addMkQuota" required min="10" max="100" value="40" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
+                        <input type="number" id="addMkQuota" required min="10" max="100" value="40" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#ABD2FA]/30 bg-white dark:bg-[#091540] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Sifat Mata Kuliah</label>
-                        <select id="addMkMandatory" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white">
+                        <select id="addMkMandatory" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#ABD2FA]/30 bg-white dark:bg-[#091540] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600">
                             <option value="1">Wajib</option>
                             <option value="0">Pilihan</option>
                         </select>
@@ -407,7 +407,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Hari</label>
-                        <select id="addMkDay" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white">
+                        <select id="addMkDay" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#ABD2FA]/30 bg-white dark:bg-[#091540] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600">
                             <option value="Senin">Senin</option>
                             <option value="Selasa">Selasa</option>
                             <option value="Rabu">Rabu</option>
@@ -418,18 +418,18 @@
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Jam Mulai - Selesai</label>
                         <div class="flex items-center gap-1">
-                            <input type="text" id="addMkStart" value="09:30" class="w-1/2 px-2 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 text-center font-mono bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
+                            <input type="text" id="addMkStart" value="09:30" class="w-1/2 px-2 py-2 rounded-xl border border-slate-300 dark:border-[#ABD2FA]/30 text-center font-mono bg-white dark:bg-[#091540] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
                             <span class="text-slate-400">-</span>
-                            <input type="text" id="addMkEnd" value="12:00" class="w-1/2 px-2 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 text-center font-mono bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
+                            <input type="text" id="addMkEnd" value="12:00" class="w-1/2 px-2 py-2 rounded-xl border border-slate-300 dark:border-[#ABD2FA]/30 text-center font-mono bg-white dark:bg-[#091540] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
                         </div>
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Ruangan / Laboratorium</label>
-                        <input type="text" id="addMkRoom" required value="Lab Rekayasa Perangkat Lunak" class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
+                        <input type="text" id="addMkRoom" required value="Lab Rekayasa Perangkat Lunak" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#ABD2FA]/30 bg-white dark:bg-[#091540] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">Dosen Pengampu</label>
-                        <input type="text" id="addMkLecturer" required value="Dr. Arik Kurniawati, S.Kom., M.T." class="w-full px-3.5 py-2 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20 bg-white/70 dark:bg-[#091540]/70 text-[#091540] dark:text-white" />
+                        <input type="text" id="addMkLecturer" required value="Dr. Arik Kurniawati, S.Kom., M.T." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#ABD2FA]/30 bg-white dark:bg-[#091540] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
                     </div>
                 </div>
 
@@ -464,11 +464,19 @@
                             <tr class="hover:bg-[#D6E9FD]/20 dark:hover:bg-[#1E3F96]/20 transition border-b border-[#ABD2FA]/15 dark:border-[#ABD2FA]/10">
                                 <td class="py-3 px-4">
                                     <div class="font-extrabold text-[#091540] dark:text-white">{{ $c->name }}</div>
-                                    <div class="font-mono text-[10px] text-[#1E3F96] dark:text-[#ABD2FA] font-bold mt-0.5">{{ $c->code }}</div>
+                                    <div class="font-mono text-xs font-black tracking-wider text-[#1E3F96] dark:text-[#ABD2FA] mt-0.5">{{ $c->code }}</div>
                                 </td>
                                 <td class="py-3 px-3 text-center font-bold text-[#091540] dark:text-white font-mono">{{ $c->sks }}</td>
                                 <td class="py-3 px-3">
-                                    <span class="px-2.5 py-1 rounded-lg font-black text-[11px] bg-[#D6E9FD]/80 dark:bg-[#1E3F96]/40 text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/25 shadow-xs">{{ $c->kelas }}</span>
+                                    @if(str_contains($c->kelas, 'IF 7C'))
+                                        <span class="inline-flex items-center justify-center px-3 py-1 rounded-lg font-black text-xs bg-emerald-100 dark:bg-emerald-950 text-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 shadow-xs tracking-wider">
+                                            {{ $c->kelas }}
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center justify-center px-3 py-1 rounded-lg font-black text-xs bg-[#D6E9FD] dark:bg-[#1E3F96] text-[#091540] dark:text-[#ABD2FA] border border-[#ABD2FA] dark:border-[#638BFF]/40 shadow-xs tracking-wider">
+                                            {{ $c->kelas }}
+                                        </span>
+                                    @endif
                                 </td>
                                 <td class="py-3 px-4 text-slate-700 dark:text-slate-300 font-medium">{{ $c->schedule }} <span class="text-slate-500 dark:text-slate-400">({{ $c->room }})</span></td>
                                 <td class="py-3 px-4 text-[#091540] dark:text-slate-200 font-medium">{{ $c->lecturer }}</td>
