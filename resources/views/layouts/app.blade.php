@@ -4,19 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ?? 'SIAKAD KRS — S1 Teknik Informatika UTM' }}</title>
+    <title>{{ $title ?? 'SIAKAD KRS | S1 Teknik Informatika UTM' }}</title>
 
-    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <!-- Google Fonts: SN Pro (Headlines), Inter (Body) & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=SN+Pro:wght@600;700;800;900&display=swap" rel="stylesheet">
 
-    <!-- SweetAlert2 -->
+    <!-- SweetAlert2 Styles -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-    <!-- Lucide Icons CDN -->
-    <script src="https://unpkg.com/lucide@latest"></script>
 
     <!-- Tailwind CSS via Vite -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -30,75 +26,81 @@
         }
     </script>
 </head>
-<body class="ambient-light-bg text-[#091540] dark:text-slate-100 transition-colors duration-300 antialiased selection:bg-[#ABD2FA] selection:text-[#091540]">
+<body class="ambient-light-bg text-[#151531] dark:text-[#F8F9FA] transition-colors duration-200 antialiased selection:bg-[#E1E1FD] selection:text-[#151531]">
+
+    <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
 
     <!-- Mobile Sidebar Backdrop -->
-    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-[#060D21]/65 backdrop-blur-sm z-40 hidden lg:hidden transition-opacity"></div>
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-[#151531]/50 z-40 hidden lg:hidden" aria-hidden="true"></div>
 
     <div class="min-h-screen flex">
         <!-- ========================================================= -->
-        <!-- SIDEBAR NAVIGASI (DEEP MIDNIGHT-SAPPHIRE & #ABD2FA)       -->
+        <!-- SIDEBAR NAVIGASI (JUNE DESIGN SYSTEM)                     -->
         <!-- ========================================================= -->
-        <aside id="sidebar" class="sidebar-sapphire fixed lg:sticky top-0 left-0 z-50 h-screen w-72 shrink-0 text-white flex flex-col border-r border-[#ABD2FA]/20 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out shadow-2xl">
+        <aside id="sidebar" aria-label="Navigasi Utama" class="sidebar-surface fixed lg:sticky top-0 left-0 z-50 h-screen w-72 shrink-0 flex flex-col border-r border-[#EAECEF] dark:border-[#2A2A63] transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
             <!-- Brand Identity -->
-            <div class="px-6 pt-6 pb-5 flex items-center justify-between border-b border-[#ABD2FA]/15">
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#ABD2FA] via-[#7692FF] to-[#1E3F96] p-[1.5px] shadow-ice-sm">
-                        <div class="w-full h-full rounded-[10px] bg-[#091540] flex items-center justify-center">
-                            <i data-lucide="graduation-cap" class="w-5 h-5 text-[#ABD2FA]"></i>
-                        </div>
+            <div class="px-5 py-4 flex items-center justify-between border-b border-[#EAECEF] dark:border-[#2A2A63]">
+                <a href="{{ route('dashboard') }}" class="flex items-center gap-3 min-h-[44px]">
+                    <div class="w-9 h-9 rounded-xl bg-[#6868F7] text-white flex items-center justify-center shrink-0 shadow-xs">
+                        <x-icon name="academic-cap" class="w-5 h-5" />
                     </div>
                     <div>
-                        <h1 class="text-base font-extrabold tracking-tight text-white">
-                            SIAKAD <span class="text-[#ABD2FA]">TI UTM</span>
-                        </h1>
-                        <p class="text-[11px] font-medium text-[#ABD2FA]/75 tracking-wide">Teknik Informatika</p>
+                        <span class="font-display block text-base font-extrabold tracking-tight text-[#151531] dark:text-white leading-none">
+                            SIAKAD <span class="text-[#6868F7] dark:text-[#8686F9]">UTM</span>
+                        </span>
+                        <span class="block text-[11px] font-medium text-[#5F5F5F] dark:text-[#A4A4FA] mt-1">Teknik Informatika</span>
                     </div>
                 </a>
-                <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-2 rounded-xl text-[#ABD2FA] hover:bg-white/10 transition" aria-label="Tutup Menu">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                <button type="button" onclick="toggleMobileSidebar(false)" class="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] transition" aria-label="Tutup Menu Navigasi">
+                    <x-icon name="x-mark" class="w-5 h-5" />
                 </button>
             </div>
 
             <!-- Role Switcher (Simulasi 5 Peran Pengguna) -->
-            <div class="px-4 py-4 border-b border-[#ABD2FA]/15">
-                <div class="flex items-center justify-between mb-2 px-1">
-                    <label for="role-switcher" class="text-[10px] font-bold uppercase tracking-widest text-[#ABD2FA]">
+            <div class="px-4 py-3.5 border-b border-[#EAECEF] dark:border-[#2A2A63]">
+                <div class="flex items-center justify-between mb-2 px-0.5">
+                    <label for="role-switcher" class="text-[11px] font-bold uppercase tracking-wider text-[#5353C6] dark:text-[#A4A4FA]">
                         Simulasi Peran
                     </label>
-                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#ABD2FA]/15 text-[#ABD2FA] border border-[#ABD2FA]/25">
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#F0F0FE] dark:bg-[#252552] text-[#5353C6] dark:text-[#C3C3FC] border border-[#E1E1FD] dark:border-[#3E3E94]">
                         5 Aktor
                     </span>
                 </div>
-                
+
                 @php
-                    $currentRole = Auth::user()->role ?? 'mahasiswa';
+                    $currentUser = Auth::user();
+                    $currentRole = $currentUser->role ?? 'mahasiswa';
                     $roleEmails = [
                         'mahasiswa' => '240411100157@student.trunojoyo.ac.id',
                         'dosen_wali' => 'rika.yunitarini@trunojoyo.ac.id',
                         'kaprodi' => 'kaprodi.informatika@trunojoyo.ac.id',
-                        'himatif' => 'himatif@student.trunojoyo.ac.id',
-                        'admin' => 'admin.baak@trunojoyo.ac.id',
+                        'himatif' => 'advokasi.himatif@trunojoyo.ac.id',
+                        'admin' => 'admin.informatika@trunojoyo.ac.id',
                     ];
                 @endphp
 
                 <div class="relative">
                     <select id="role-switcher" onchange="quickSwitchRole(this.value)"
-                        class="w-full appearance-none rounded-xl sidebar-glass px-3.5 py-2.5 pr-9 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-[#ABD2FA] cursor-pointer transition">
-                        <option value="mahasiswa" {{ $currentRole === 'mahasiswa' ? 'selected' : '' }} class="bg-[#091540] text-white">Mahasiswa — Ahmad Fauzan</option>
-                        <option value="dosen_wali" {{ $currentRole === 'dosen_wali' ? 'selected' : '' }} class="bg-[#091540] text-white">Dosen Wali — Dr. Rika Yunitarini</option>
-                        <option value="kaprodi" {{ $currentRole === 'kaprodi' ? 'selected' : '' }} class="bg-[#091540] text-white">Kaprodi — Dr. Arik Kurniawati</option>
-                        <option value="himatif" {{ $currentRole === 'himatif' ? 'selected' : '' }} class="bg-[#091540] text-white">HIMATIF — Pengurus UTM</option>
-                        <option value="admin" {{ $currentRole === 'admin' ? 'selected' : '' }} class="bg-[#091540] text-white">Admin — BAAK TI UTM</option>
+                        class="w-full min-h-[40px] appearance-none rounded-xl bg-[#F7F7F8] dark:bg-[#1D1D42] border border-[#EAECEF] dark:border-[#2A2A63] px-3 py-2 pr-9 text-xs font-semibold text-[#151531] dark:text-white hover:border-[#C3C3FC] transition">
+                        <option value="mahasiswa" {{ $currentRole === 'mahasiswa' ? 'selected' : '' }}>Mahasiswa: Ahmad Maulana Ishaq</option>
+                        <option value="dosen_wali" {{ $currentRole === 'dosen_wali' ? 'selected' : '' }}>Dosen Wali: Dr. Rika Yunitarini</option>
+                        <option value="kaprodi" {{ $currentRole === 'kaprodi' ? 'selected' : '' }}>Kaprodi: Dr. Arik Kurniawati</option>
+                        <option value="himatif" {{ $currentRole === 'himatif' ? 'selected' : '' }}>HIMATIF: Pengurus Advokasi</option>
+                        <option value="admin" {{ ($currentUser->email ?? '') === 'admin.informatika@trunojoyo.ac.id' ? 'selected' : '' }}>Admin: Alias Kaprodi Prodi</option>
                     </select>
-                    <i data-lucide="chevrons-up-down" class="w-4 h-4 text-[#ABD2FA] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <x-icon name="arrows-up-down" class="w-4 h-4 text-[#868E96] dark:text-[#A4A4FA] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
 
                 <!-- Quick Role Pills -->
-                <div class="flex flex-wrap gap-1.5 mt-2.5">
-                    @foreach(['mahasiswa' => 'Mhs', 'dosen_wali' => 'Dosen', 'kaprodi' => 'Kaprodi', 'himatif' => 'HIMATIF', 'admin' => 'Admin'] as $rKey => $rLabel)
+                <div class="grid grid-cols-5 gap-1 mt-2">
+                    @foreach(['mahasiswa' => 'Mhs', 'dosen_wali' => 'Dosen', 'kaprodi' => 'Kaprodi', 'himatif' => 'Himatif', 'admin' => 'Admin'] as $rKey => $rLabel)
+                        @php
+                            $isPillActive = ($rKey === 'admin')
+                                ? (($currentUser->email ?? '') === 'admin.informatika@trunojoyo.ac.id')
+                                : ($currentRole === $rKey && ($currentUser->email ?? '') !== 'admin.informatika@trunojoyo.ac.id');
+                        @endphp
                         <button type="button" onclick="quickSwitchRole('{{ $rKey }}')"
-                            class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition border {{ $currentRole === $rKey ? 'bg-[#ABD2FA] text-[#091540] border-[#ABD2FA] shadow-ice-sm' : 'sidebar-glass text-[#ABD2FA]/90 border-[#ABD2FA]/20 hover:bg-[#ABD2FA]/20' }}">
+                            class="min-h-[32px] px-1.5 py-1 rounded-lg text-[11px] font-bold transition border {{ $isPillActive ? 'bg-[#6868F7] text-white border-[#5353C6] shadow-xs' : 'bg-[#F7F7F8] dark:bg-[#1D1D42] text-[#495057] dark:text-[#C3C3FC] border-[#EAECEF] dark:border-[#2A2A63] hover:bg-[#F0F0FE] hover:text-[#5353C6] dark:hover:bg-[#252552]' }}">
                             {{ $rLabel }}
                         </button>
                     @endforeach
@@ -112,190 +114,195 @@
             </div>
 
             <!-- Dynamic Sidebar Menu -->
-            <nav id="sidebar-nav" class="flex-1 overflow-y-auto px-3.5 py-4 space-y-1.5">
+            <nav id="sidebar-nav" class="flex-1 overflow-y-auto px-3 py-4 space-y-1" aria-label="Menu Portal">
+                <div class="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-[#868E96] dark:text-[#A4A4FA]">
+                    Menu Portal
+                </div>
+
                 @if($currentRole === 'mahasiswa')
-                    <button type="button" onclick="switchMainTab('dashboard')" id="navBtn_dashboard" class="sidebar-nav-btn nav-item-active w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchMainTab('dashboard')" id="navBtn_dashboard" class="sidebar-nav-btn nav-item-active w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                            <x-icon name="squares-2x2" class="w-4 h-4" />
                             <span>Dashboard & Jadwal</span>
                         </div>
                     </button>
 
-                    <button type="button" onclick="switchMainTab('krs')" id="navBtn_krs" class="sidebar-nav-btn text-[#ABD2FA]/80 hover:bg-white/10 hover:text-white w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchMainTab('krs')" id="navBtn_krs" class="sidebar-nav-btn text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="book-open" class="w-4 h-4"></i>
+                            <x-icon name="book-open" class="w-4 h-4" />
                             <span>KRS Reguler</span>
                         </div>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#ABD2FA]/20 text-[#ABD2FA]" id="sidebarCartBadge">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#F0F0FE] dark:bg-[#252552] text-[#5353C6] dark:text-[#C3C3FC] border border-[#E1E1FD] dark:border-[#3E3E94]" id="sidebarCartBadge">
                             {{ isset($krs) && $krs->courses ? $krs->courses->count() : 0 }}
                         </span>
                     </button>
 
-                    <button type="button" onclick="switchMainTab('mbkm')" id="navBtn_mbkm" class="sidebar-nav-btn text-[#ABD2FA]/80 hover:bg-white/10 hover:text-white w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchMainTab('mbkm')" id="navBtn_mbkm" class="sidebar-nav-btn text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            <x-icon name="academic-cap" class="w-4 h-4" />
                             <span>Jalur MBKM</span>
                         </div>
                         @if(isset($mbkm) && $mbkm)
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $mbkm->status === 'approved' ? 'bg-emerald-400/20 text-emerald-300' : 'bg-purple-400/20 text-purple-300' }}">
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold {{ $mbkm->status === 'approved' ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-[#F0F0FE] dark:bg-[#252552] text-[#5353C6] dark:text-[#C3C3FC] border border-[#E1E1FD] dark:border-[#3E3E94]' }}">
                                 {{ $mbkm->status === 'approved' ? '20 SKS' : 'Diajukan' }}
                             </span>
                         @endif
                     </button>
 
-                    <button type="button" onclick="switchMainTab('perwalian')" id="navBtn_perwalian" class="sidebar-nav-btn text-[#ABD2FA]/80 hover:bg-white/10 hover:text-white w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchMainTab('perwalian')" id="navBtn_perwalian" class="sidebar-nav-btn text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="users" class="w-4 h-4"></i>
+                            <x-icon name="users" class="w-4 h-4" />
                             <span>Perwalian & Form</span>
                         </div>
                         @if(isset($advisingProgress) && $advisingProgress->document_status === 'verified_archived')
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-400/20 text-emerald-300">Arsip</span>
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">Arsip</span>
                         @endif
                     </button>
 
-                    <button type="button" onclick="switchMainTab('kuota')" id="navBtn_kuota" class="sidebar-nav-btn text-[#ABD2FA]/80 hover:bg-white/10 hover:text-white w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchMainTab('kuota')" id="navBtn_kuota" class="sidebar-nav-btn text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="message-square" class="w-4 h-4"></i>
+                            <x-icon name="chat-bubble" class="w-4 h-4" />
                             <span>Permintaan Kuota</span>
                         </div>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400/20 text-amber-300">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800">
                             {{ isset($quotaRequests) ? $quotaRequests->count() : 0 }}
                         </span>
                     </button>
 
-                    <button type="button" onclick="switchMainTab('cetak')" id="navBtn_cetak" class="sidebar-nav-btn text-[#ABD2FA]/80 hover:bg-white/10 hover:text-white w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchMainTab('cetak')" id="navBtn_cetak" class="sidebar-nav-btn text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <x-icon name="printer" class="w-4 h-4" />
                             <span>Cetak Lembar KRS</span>
                         </div>
                     </button>
 
                 @elseif($currentRole === 'dosen_wali')
-                    <button type="button" onclick="switchAdvisorTab('queue')" id="dsnNavBtn_queue" class="sidebar-nav-btn nav-item-active w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchAdvisorTab('queue')" id="dsnNavBtn_queue" class="sidebar-nav-btn nav-item-active w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="user-check" class="w-4 h-4"></i>
+                            <x-icon name="clipboard-check" class="w-4 h-4" />
                             <span>Antrean Validasi (ACC)</span>
                         </div>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#091540] text-[#ABD2FA]">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white dark:bg-[#1D1D42] text-[#5353C6] dark:text-[#C3C3FC] border border-[#E1E1FD] dark:border-[#3E3E94]">
                             {{ $stats['pending'] ?? 0 }}
                         </span>
                     </button>
 
-                    <button type="button" onclick="switchAdvisorTab('bimbingan')" id="dsnNavBtn_bimbingan" class="sidebar-nav-btn text-[#ABD2FA]/80 hover:bg-white/10 hover:text-white w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchAdvisorTab('bimbingan')" id="dsnNavBtn_bimbingan" class="sidebar-nav-btn text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                            <x-icon name="document-text" class="w-4 h-4" />
                             <span>Pemeriksaan Form</span>
                         </div>
                     </button>
 
-                    <button type="button" onclick="switchAdvisorTab('schedule')" id="dsnNavBtn_schedule" class="sidebar-nav-btn text-[#ABD2FA]/80 hover:bg-white/10 hover:text-white w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchAdvisorTab('schedule')" id="dsnNavBtn_schedule" class="sidebar-nav-btn text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="calendar" class="w-4 h-4"></i>
+                            <x-icon name="calendar" class="w-4 h-4" />
                             <span>Jadwal Perwalian SIAKAD</span>
                         </div>
                     </button>
 
-                    <button type="button" onclick="switchAdvisorTab('monitoring')" id="dsnNavBtn_monitoring" class="sidebar-nav-btn text-[#ABD2FA]/80 hover:bg-white/10 hover:text-white w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchAdvisorTab('monitoring')" id="dsnNavBtn_monitoring" class="sidebar-nav-btn text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+                            <x-icon name="chart-bar" class="w-4 h-4" />
                             <span>Monitoring Kuota</span>
                         </div>
                     </button>
 
                 @elseif($currentRole === 'kaprodi' || $currentRole === 'admin')
-                    <button type="button" onclick="switchKaprodiTab('quota')" id="kpNavBtn_quota" class="sidebar-nav-btn nav-item-active w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchKaprodiTab('quota')" id="kpNavBtn_quota" class="sidebar-nav-btn nav-item-active w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="trending-up" class="w-4 h-4"></i>
+                            <x-icon name="arrow-trending-up" class="w-4 h-4" />
                             <span>Evaluasi Kuota Penuh</span>
                         </div>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#091540] text-[#ABD2FA]">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white dark:bg-[#1D1D42] text-[#5353C6] dark:text-[#C3C3FC] border border-[#E1E1FD] dark:border-[#3E3E94]">
                             {{ $stats['pending_quota_requests'] ?? 0 }}
                         </span>
                     </button>
 
-                    <button type="button" onclick="switchKaprodiTab('mbkm')" id="kpNavBtn_mbkm" class="sidebar-nav-btn text-[#ABD2FA]/80 hover:bg-white/10 hover:text-white w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchKaprodiTab('mbkm')" id="kpNavBtn_mbkm" class="sidebar-nav-btn text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            <x-icon name="academic-cap" class="w-4 h-4" />
                             <span>Validasi Jalur MBKM</span>
                         </div>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#ABD2FA]/20 text-[#ABD2FA]">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#F0F0FE] dark:bg-[#252552] text-[#5353C6] dark:text-[#C3C3FC] border border-[#E1E1FD] dark:border-[#3E3E94]">
                             {{ $stats['pending_mbkm'] ?? 0 }}
                         </span>
                     </button>
 
-                    <button type="button" onclick="switchKaprodiTab('krs_management')" id="kpNavBtn_krs_management" class="sidebar-nav-btn text-[#ABD2FA]/80 hover:bg-white/10 hover:text-white w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchKaprodiTab('krs_management')" id="kpNavBtn_krs_management" class="sidebar-nav-btn text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="sliders" class="w-4 h-4"></i>
+                            <x-icon name="adjustments-horizontal" class="w-4 h-4" />
                             <span>Masa KRS & Mata Kuliah</span>
                         </div>
                     </button>
 
-                    <button type="button" onclick="switchKaprodiTab('analysis')" id="kpNavBtn_analysis" class="sidebar-nav-btn text-[#ABD2FA]/80 hover:bg-white/10 hover:text-white w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchKaprodiTab('analysis')" id="kpNavBtn_analysis" class="sidebar-nav-btn text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="door-open" class="w-4 h-4"></i>
+                            <x-icon name="building-office" class="w-4 h-4" />
                             <span>Distribusi Ruangan</span>
                         </div>
                     </button>
 
-                    <button type="button" onclick="switchKaprodiTab('logs')" id="kpNavBtn_logs" class="sidebar-nav-btn text-[#ABD2FA]/80 hover:bg-white/10 hover:text-white w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <button type="button" onclick="switchKaprodiTab('logs')" id="kpNavBtn_logs" class="sidebar-nav-btn text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="activity" class="w-4 h-4"></i>
+                            <x-icon name="clipboard-document-list" class="w-4 h-4" />
                             <span>Log Sistem & Audit</span>
                         </div>
                     </button>
 
                 @elseif($currentRole === 'himatif')
-                    <button type="button" class="sidebar-nav-btn nav-item-active w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+                    <div class="sidebar-nav-btn nav-item-active w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold">
                         <div class="flex items-center gap-3">
-                            <i data-lucide="megaphone" class="w-4 h-4"></i>
-                            <span>Advokasi Kuota Mahasiswa</span>
+                            <x-icon name="megaphone" class="w-4 h-4" />
+                            <span>Transformasi To-Be</span>
                         </div>
-                    </button>
+                    </div>
                 @endif
 
-                <!-- BPMN Diagram Button -->
-                <div class="pt-4 mt-4 border-t border-[#ABD2FA]/15 space-y-2">
+                <!-- System & Diagram Actions -->
+                <div class="pt-4 mt-3 border-t border-[#EAECEF] dark:border-[#2A2A63] space-y-1.5">
+                    <div class="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-[#868E96] dark:text-[#A4A4FA]">
+                        Utilitas Simulasi
+                    </div>
+
                     <button type="button" onclick="showBpmnModal()"
-                        class="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-[#ABD2FA]/15 text-[#ABD2FA] hover:bg-[#ABD2FA]/25 border border-[#ABD2FA]/30 transition shadow-ice-sm">
-                        <i data-lucide="workflow" class="w-4 h-4 text-[#ABD2FA]"></i>
-                        <span>Alur BPMN To-Be</span>
+                        class="w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] transition">
+                        <x-icon name="rectangle-stack" class="w-4 h-4 text-[#6868F7] dark:text-[#8686F9]" />
+                        <span>Diagram BPMN To-Be</span>
                     </button>
 
                     <button type="button" onclick="confirmResetSimulation()"
-                        class="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-rose-300 hover:bg-rose-500/20 border border-rose-400/20 transition">
-                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        class="w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-[#495057] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] transition">
+                        <x-icon name="arrow-path" class="w-4 h-4 text-[#868E96] dark:text-[#A4A4FA]" />
                         <span>Reset Basis Data</span>
+                    </button>
+
+                    <button type="button" onclick="confirmLogoutResetSession()"
+                        class="w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-[#DD595A] dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                        <x-icon name="arrow-right-on-rectangle" class="w-4 h-4 text-[#DD595A] dark:text-rose-400" />
+                        <span>Logout & Reset Sesi</span>
                     </button>
                 </div>
             </nav>
 
-            <!-- Active User Profile Footer -->
-            <div class="p-4 border-t border-[#ABD2FA]/15">
-                <div class="sidebar-glass rounded-2xl p-3 flex items-center gap-3">
-                    <div id="sidebar-avatar" class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#ABD2FA] to-[#638BFF] flex items-center justify-center font-extrabold text-[#091540] text-sm shrink-0 shadow-ice-sm">
-                        {{ strtoupper(substr(Auth::user()->name ?? 'AF', 0, 2)) }}
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <p id="sidebar-user-name" class="text-xs font-bold text-white truncate">{{ Auth::user()->name }}</p>
-                        <p id="sidebar-user-id" class="text-[11px] text-[#ABD2FA]/80 truncate">
-                            @if(Auth::user()->role === 'mahasiswa')
-                                NIM. {{ Auth::user()->identifier }}
-                            @elseif(Auth::user()->role === 'dosen_wali')
-                                Dosen Pembimbing Akademik • NIP. {{ Auth::user()->identifier }}
-                            @elseif(Auth::user()->role === 'kaprodi' || Auth::user()->role === 'admin')
-                                Koordinator Program Studi • NIP. {{ Auth::user()->identifier }}
-                            @else
-                                {{ Auth::user()->role_label }}
-                            @endif
-                        </p>
-                    </div>
-                    <form action="{{ route('logout') }}" method="POST" class="inline">
-                        @csrf
-                        <button type="submit" class="p-1.5 rounded-lg text-[#ABD2FA]/70 hover:text-white hover:bg-white/10 transition" title="Keluar">
-                            <i data-lucide="log-out" class="w-4 h-4"></i>
-                        </button>
-                    </form>
+            <!-- Light / Dark Mode Switcher (June Segmented Pill) & Hidden Logout Form -->
+            <div class="p-4 border-t border-[#EAECEF] dark:border-[#2A2A63] space-y-3">
+                <div class="p-1 rounded-xl bg-[#F7F7F8] dark:bg-[#1D1D42] border border-[#EAECEF] dark:border-[#2A2A63] grid grid-cols-2 gap-1" role="group" aria-label="Pilih Tema Tampilan">
+                    <button type="button" id="themeBtnLight" onclick="setTheme('light')"
+                        class="min-h-[38px] rounded-lg px-2.5 py-1.5 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                        <x-icon name="sun" class="w-4 h-4" />
+                        <span>Light</span>
+                    </button>
+                    <button type="button" id="themeBtnDark" onclick="setTheme('dark')"
+                        class="min-h-[38px] rounded-lg px-2.5 py-1.5 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                        <x-icon name="moon" class="w-4 h-4" />
+                        <span>Dark</span>
+                    </button>
                 </div>
+
+                <form id="logoutForm" action="{{ route('logout') }}" method="POST" class="hidden">
+                    @csrf
+                </form>
             </div>
         </aside>
 
@@ -303,114 +310,123 @@
         <!-- MAIN WORKSPACE                                            -->
         <!-- ========================================================= -->
         <div class="flex-1 flex flex-col min-w-0">
-            <!-- Sticky Glass Topbar -->
-            <header class="sticky top-0 z-30 bg-white/80 dark:bg-[#060D21]/80 backdrop-blur-xl border-b border-[#ABD2FA]/45 dark:border-[#ABD2FA]/15 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 transition-colors">
+            <!-- Crisp Flat Topbar (June Pure White + #EAECEF Hairline) -->
+            <header class="sticky top-0 z-30 bg-white/95 dark:bg-[#13132E]/95 backdrop-blur-md border-b border-[#EAECEF] dark:border-[#2A2A63] px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
-                    <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2.5 rounded-xl bg-[#D6E9FD]/70 dark:bg-[#0E1A3B] text-[#091540] dark:text-[#ABD2FA] hover:bg-[#ABD2FA]/60 transition" aria-label="Buka Menu">
-                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    <button type="button" id="mobileMenuBtn" onclick="toggleMobileSidebar(true)" aria-expanded="false" aria-controls="sidebar"
+                        class="lg:hidden min-h-[44px] px-3 rounded-xl bg-[#F7F7F8] dark:bg-[#1D1D42] text-[#151531] dark:text-white hover:bg-[#F0F0FE] dark:hover:bg-[#252552] border border-[#EAECEF] dark:border-[#2A2A63] flex items-center gap-2 text-xs font-bold transition">
+                        <x-icon name="bars-3" class="w-5 h-5" />
+                        <span>Menu</span>
                     </button>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                            <span>SIAKAD UTM</span>
-                            <i data-lucide="chevron-right" class="w-3 h-3 text-[#638BFF]"></i>
-                            <span id="topbar-role-label" class="text-[#1E3F96] dark:text-[#ABD2FA] font-bold">
-                                {{ Auth::user()->role_label ?? ucfirst(Auth::user()->role) }}
-                            </span>
+
+                    <!-- User Profile Identity Chip -->
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-[#F0F0FE] dark:bg-[#252552] text-[#5353C6] dark:text-[#C3C3FC] border border-[#E1E1FD] dark:border-[#3E3E94] flex items-center justify-center font-extrabold text-xs shrink-0">
+                            {{ $currentUser->initials ?? strtoupper(substr($currentUser->name ?? 'US', 0, 2)) }}
                         </div>
-                        <h2 id="topbar-page-title" class="text-base sm:text-lg font-extrabold text-[#091540] dark:text-white truncate">
-                            Portal Akademik Terintegrasi
-                        </h2>
+                        <div class="min-w-0">
+                            <div class="font-display text-sm font-bold text-[#151531] dark:text-white truncate">
+                                {{ $currentUser->name }}
+                            </div>
+                            <div class="text-[11px] font-medium text-[#5F5F5F] dark:text-[#A4A4FA] truncate">
+                                @if($currentRole === 'mahasiswa')
+                                    NIM: <span class="font-mono">{{ $currentUser->identifier }}</span>
+                                @elseif($currentRole === 'dosen_wali')
+                                    Dosen Wali, NIP: <span class="font-mono">{{ $currentUser->identifier }}</span>
+                                @elseif($currentRole === 'kaprodi' || $currentRole === 'admin')
+                                    Kaprodi S1 TI, NIP: <span class="font-mono">{{ $currentUser->identifier }}</span>
+                                @else
+                                    {{ $currentUser->role_label }}
+                                @endif
+                            </div>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Topbar Right Controls -->
-                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-                    <!-- Status Periode KRS & Semester Aktif -->
+                <div class="flex items-center gap-2 shrink-0">
                     @php
                         $isKrsOpen = \App\Models\SystemSetting::isKrsOpen();
                     @endphp
-                    <div class="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#D6E9FD]/70 dark:bg-[#0E1A3B] border border-[#ABD2FA]/70 dark:border-[#ABD2FA]/25">
-                        <span class="w-2 h-2 rounded-full {{ $isKrsOpen ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500' }}"></span>
-                        <span class="text-xs font-bold text-[#091540] dark:text-[#ABD2FA]">Ganjil 2026/2027</span>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full {{ $isKrsOpen ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300' }}">
+                    <div class="hidden xl:flex items-center gap-2 px-3 py-2 rounded-xl bg-[#F7F7F8] dark:bg-[#1D1D42] border border-[#EAECEF] dark:border-[#2A2A63] text-xs">
+                        <span class="font-semibold text-[#495057] dark:text-[#C3C3FC]">Ganjil 2026/2027</span>
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold {{ $isKrsOpen ? 'bg-emerald-50 dark:bg-emerald-950/70 text-[#26A559] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800' }}">
                             {{ $isKrsOpen ? 'KRS Dibuka' : 'KRS Ditutup' }}
                         </span>
                     </div>
 
-                    <!-- Light / Dark Theme Toggle -->
-                    <button onclick="toggleTheme()" title="Ganti Mode Terang / Gelap"
-                        class="p-2.5 rounded-xl bg-[#D6E9FD]/65 dark:bg-[#0E1A3B] text-[#091540] dark:text-[#ABD2FA] hover:bg-[#ABD2FA]/60 dark:hover:bg-[#17347A] border border-[#ABD2FA]/60 dark:border-[#ABD2FA]/20 transition">
-                        <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
-                    </button>
-
                     <!-- Notification Modal Trigger -->
-                    <button onclick="openNotificationModal()" title="Pengumuman & Notifikasi"
-                        class="relative p-2.5 rounded-xl bg-[#D6E9FD]/65 dark:bg-[#0E1A3B] text-[#091540] dark:text-[#ABD2FA] hover:bg-[#ABD2FA]/60 dark:hover:bg-[#17347A] border border-[#ABD2FA]/60 dark:border-[#ABD2FA]/20 transition">
-                        <i data-lucide="bell" class="w-4 h-4"></i>
+                    <button type="button" onclick="openNotificationModal()" title="Pengumuman dan Notifikasi" aria-label="Pengumuman dan Notifikasi"
+                        class="min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#1D1D42] text-[#151531] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] hover:border-[#C3C3FC] dark:hover:bg-[#252552] border border-[#EAECEF] dark:border-[#2A2A63] flex items-center gap-2 text-xs font-bold transition">
+                        <x-icon name="bell" class="w-4 h-4 text-[#6868F7] dark:text-[#8686F9]" />
                         @if(isset($broadcast) && $broadcast && $broadcast->is_active)
-                            <span id="notif-badge" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-gradient-to-r from-[#1E3F96] to-[#638BFF] text-[10px] font-bold text-white flex items-center justify-center shadow">
-                                1
+                            <span id="notif-badge" class="px-1.5 py-0.5 rounded-md bg-[#6868F7] text-[10px] font-extrabold text-white">
+                                BARU
                             </span>
                         @endif
                     </button>
 
-                    <!-- BPMN Modal Quick Pill -->
-                    <button onclick="showBpmnModal()" title="Diagram BPMN To-Be"
-                        class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl btn-ice-primary text-white text-xs font-bold transition shadow-ice-sm">
-                        <i data-lucide="git-pull-request" class="w-3.5 h-3.5"></i>
+                    <!-- BPMN Modal Quick Button -->
+                    <button type="button" onclick="showBpmnModal()" title="Lihat Diagram BPMN To-Be"
+                        class="hidden sm:flex min-h-[44px] items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-[#1D1D42] border border-[#EAECEF] dark:border-[#2A2A63] hover:bg-[#F0F0FE]/60 hover:border-[#C3C3FC] dark:hover:bg-[#252552] text-[#151531] dark:text-white text-xs font-bold transition">
+                        <x-icon name="rectangle-stack" class="w-4 h-4 text-[#6868F7] dark:text-[#8686F9]" />
                         <span>BPMN</span>
+                    </button>
+
+                    <!-- Logout & Reset Session Button -->
+                    <button type="button" onclick="confirmLogoutResetSession()" title="Logout & Reset Sesi"
+                        class="min-h-[44px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-[#DD595A] dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 text-xs font-bold transition">
+                        <x-icon name="arrow-right-on-rectangle" class="w-4 h-4" />
+                        <span class="hidden sm:inline">Logout</span>
                     </button>
                 </div>
             </header>
 
             <!-- Dynamic Content Container -->
-            <main id="main-content" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+            <main id="main-content" tabindex="-1" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
                 @yield('content')
             </main>
 
             <!-- Footer -->
-            <footer class="px-6 py-4 border-t border-[#ABD2FA]/40 dark:border-[#ABD2FA]/15 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
-                <p>© 2026 <strong class="text-[#091540] dark:text-[#ABD2FA]">Teknik Informatika</strong> — Universitas Trunojoyo Madura.</p>
-                <p class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-[#ABD2FA] ring-2 ring-[#638BFF]/40"></span>
-                    SIAKAD KRS • Ice Sky Edition
-                </p>
+            <footer class="px-6 py-4 border-t border-[#EAECEF] dark:border-[#2A2A63] text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#5F5F5F] dark:text-[#A4A4FA] bg-white/80 dark:bg-[#13132E]/80">
+                <p>2026 <strong class="text-[#151531] dark:text-white">S1 Teknik Informatika</strong>, Universitas Trunojoyo Madura.</p>
+                <p>SIAKAD KRS Terintegrasi (BPMN To-Be)</p>
             </footer>
         </div>
     </div>
 
     <!-- Notification Modal -->
-    <div id="notificationModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-[#060D21]/70 backdrop-blur-sm">
-        <div class="glass-card rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden animate-view border border-[#ABD2FA]/40">
-            <div class="px-6 py-4 border-b border-[#ABD2FA]/40 dark:border-[#ABD2FA]/15 flex items-center justify-between bg-gradient-to-r from-[#D6E9FD]/50 to-transparent dark:from-[#17347A]/40">
+    <div id="notificationModal" role="dialog" aria-modal="true" aria-labelledby="notificationModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#151531]/60 backdrop-blur-sm">
+        <div class="surface-card rounded-2xl shadow-xl max-w-lg w-full overflow-hidden animate-view">
+            <div class="px-6 py-4 border-b border-[#EAECEF] dark:border-[#2A2A63] flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#1E3F96] to-[#638BFF] flex items-center justify-center text-white">
-                        <i data-lucide="bell" class="w-4 h-4 text-[#ABD2FA]"></i>
+                    <div class="w-8 h-8 rounded-xl bg-[#F0F0FE] dark:bg-[#252552] text-[#6868F7] dark:text-[#A4A4FA] flex items-center justify-center">
+                        <x-icon name="bell" class="w-4 h-4" />
                     </div>
-                    <h3 class="text-base font-extrabold text-[#091540] dark:text-white">Pusat Notifikasi & Pengumuman</h3>
+                    <h3 id="notificationModalTitle" class="text-base font-extrabold text-[#151531] dark:text-white">Pusat Notifikasi & Pengumuman</h3>
                 </div>
-                <button onclick="closeNotificationModal()" class="p-1.5 rounded-xl text-slate-500 hover:bg-[#ABD2FA]/30 hover:text-[#091540] dark:text-slate-300 dark:hover:text-white transition">
-                    <i data-lucide="x" class="w-4 h-4"></i>
+                <button type="button" onclick="closeNotificationModal()" aria-label="Tutup Notifikasi" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#5F5F5F] hover:bg-[#F7F7F8] dark:text-[#C3C3FC] dark:hover:bg-[#1D1D42] transition">
+                    <x-icon name="x-mark" class="w-5 h-5" />
                 </button>
             </div>
             <div class="p-6 text-sm space-y-3">
                 @if(isset($broadcast) && $broadcast && $broadcast->is_active)
-                    <div class="p-4 rounded-2xl bg-gradient-to-r from-[#D6E9FD]/60 to-[#F2F8FF] dark:from-[#0E1A3B] dark:to-[#10245B] border border-[#ABD2FA]/50 space-y-1.5">
-                        <div class="flex items-center justify-between">
-                            <span class="font-bold text-[#091540] dark:text-[#ABD2FA] text-xs">Pengumuman: {{ $broadcast->sender_name ?? 'Kaprodi / Dosen Wali' }}</span>
-                            <span class="text-[10px] text-slate-500 dark:text-slate-400 font-mono">{{ $broadcast->created_at->diffForHumans() }}</span>
+                    <div class="p-4 rounded-xl bg-[#F0F0FE] dark:bg-[#1D1D42] border border-[#E1E1FD] dark:border-[#3E3E94] space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-[#151531] dark:text-[#C3C3FC] text-xs">Pengumuman: {{ $broadcast->sender_name ?? 'Kaprodi / Dosen Wali' }}</span>
+                            <span class="text-[11px] text-[#5F5F5F] dark:text-[#A4A4FA] font-mono">{{ $broadcast->created_at->diffForHumans() }}</span>
                         </div>
-                        <p class="text-xs text-[#091540]/90 dark:text-slate-200 leading-relaxed">{{ $broadcast->message }}</p>
+                        <p class="text-xs text-[#495057] dark:text-[#C3C3FC] leading-relaxed">{{ $broadcast->message }}</p>
                     </div>
                 @else
-                    <div class="py-8 text-center text-slate-400 dark:text-slate-500 text-xs">
-                        <i data-lucide="bell-off" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
-                        Tidak ada pengumuman baru saat ini.
+                    <div class="py-8 text-center text-[#5F5F5F] dark:text-[#A4A4FA] text-xs space-y-2">
+                        <x-icon name="bell-slash" class="w-8 h-8 mx-auto text-[#ADB5BD]" />
+                        <p>Belum ada pengumuman baru saat ini.</p>
                     </div>
                 @endif
             </div>
-            <div class="px-6 py-4 bg-[#F2F8FF]/80 dark:bg-[#060D21]/60 border-t border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 flex items-center justify-end">
-                <button type="button" onclick="closeNotificationModal()" class="btn-ice-primary text-white text-xs font-bold px-4 py-2 rounded-xl">
+            <div class="px-6 py-3.5 bg-[#F7F7F8] dark:bg-[#13132E] border-t border-[#EAECEF] dark:border-[#2A2A63] flex items-center justify-end">
+                <button type="button" onclick="closeNotificationModal()" class="btn-primary-june min-h-[40px] text-xs font-bold px-4 py-2 rounded-xl">
                     Tutup
                 </button>
             </div>
@@ -418,59 +434,59 @@
     </div>
 
     <!-- BPMN FIX VIEWER MODAL -->
-    <div id="bpmnModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-[#060D21]/85 backdrop-blur-md">
-        <div class="glass-card rounded-3xl max-w-6xl w-full h-[92vh] flex flex-col shadow-2xl border border-[#ABD2FA]/50 dark:border-[#ABD2FA]/25 overflow-hidden animate-view">
+    <div id="bpmnModal" role="dialog" aria-modal="true" aria-labelledby="bpmnModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-[#151531]/75 backdrop-blur-sm">
+        <div class="surface-card rounded-2xl max-w-6xl w-full h-[92vh] flex flex-col shadow-xl overflow-hidden animate-view">
             <!-- Modal Header -->
-            <div class="px-6 py-4 border-b border-[#ABD2FA]/30 dark:border-[#ABD2FA]/15 flex items-center justify-between bg-gradient-to-r from-[#D6E9FD]/70 to-white/70 dark:from-[#17347A]/60 dark:to-[#0E1A3B]">
+            <div class="px-5 py-3.5 border-b border-[#EAECEF] dark:border-[#2A2A63] flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#1E3F96] to-[#ABD2FA] flex items-center justify-center text-white shadow-xs">
-                        <i data-lucide="workflow" class="w-5 h-5 text-white"></i>
+                    <div class="w-9 h-9 rounded-xl bg-[#6868F7] flex items-center justify-center text-white shrink-0">
+                        <x-icon name="rectangle-stack" class="w-5 h-5" />
                     </div>
                     <div>
-                        <h3 class="font-extrabold text-sm text-[#091540] dark:text-white leading-tight">Pemodelan Proses Bisnis KRS Terintegrasi (BPMN To-Be)</h3>
-                        <p class="text-[11px] text-slate-600 dark:text-slate-300">Diagram Alur Resmi Berdasarkan Dokumen BPMN_SIAKAD_FIX.png & LAPORAN_TA.pdf</p>
+                        <h3 id="bpmnModalTitle" class="font-extrabold text-sm text-[#151531] dark:text-white leading-tight">Pemodelan Proses Bisnis KRS Terintegrasi (BPMN To-Be)</h3>
+                        <p class="text-xs text-[#5F5F5F] dark:text-[#A4A4FA]">Diagram Alur Resmi BPMN_SIAKAD_FIX.png</p>
                     </div>
                 </div>
                 <!-- Controls & Close -->
                 <div class="flex items-center gap-2">
-                    <!-- Zoom Controls -->
-                    <div class="hidden sm:flex items-center gap-1 bg-white dark:bg-[#0E1A3B] px-2 py-1 rounded-xl border border-[#ABD2FA]/40 dark:border-[#ABD2FA]/20">
-                        <button type="button" onclick="zoomBpmn(-0.15)" class="p-1 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition" title="Perkecil">
-                            <i data-lucide="zoom-out" class="w-4 h-4"></i>
+                    <div class="hidden sm:flex items-center gap-1 bg-[#F7F7F8] dark:bg-[#1D1D42] px-2 py-1 rounded-xl border border-[#EAECEF] dark:border-[#2A2A63]">
+                        <button type="button" onclick="zoomBpmn(-0.15)" class="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#495057] dark:text-[#C3C3FC] hover:text-[#6868F7] transition" title="Perkecil" aria-label="Perkecil diagram">
+                            <x-icon name="magnifying-glass-minus" class="w-4 h-4" />
                         </button>
-                        <span id="bpmnZoomLevel" class="text-[10px] font-mono font-bold text-slate-700 dark:text-slate-200 px-1.5 min-w-[38px] text-center">100%</span>
-                        <button type="button" onclick="zoomBpmn(0.15)" class="p-1 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition" title="Perbesar">
-                            <i data-lucide="zoom-in" class="w-4 h-4"></i>
+                        <span id="bpmnZoomLevel" class="text-xs font-mono font-bold text-[#151531] dark:text-white px-1.5 min-w-[44px] text-center">100%</span>
+                        <button type="button" onclick="zoomBpmn(0.15)" class="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#495057] dark:text-[#C3C3FC] hover:text-[#6868F7] transition" title="Perbesar" aria-label="Perbesar diagram">
+                            <x-icon name="magnifying-glass-plus" class="w-4 h-4" />
                         </button>
-                        <button type="button" onclick="resetBpmnZoom()" class="p-1 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition text-[10px] font-bold" title="Reset Zoom">
+                        <button type="button" onclick="resetBpmnZoom()" class="px-2 min-h-[36px] text-[#495057] dark:text-[#C3C3FC] hover:text-[#6868F7] transition text-xs font-bold" title="Reset Zoom">
                             Reset
                         </button>
                     </div>
 
-                    <a href="{{ asset('BPMN_SIAKAD_FIX.png') }}" target="_blank" class="px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#0E1A3B] border border-[#ABD2FA]/60 text-xs font-bold text-[#091540] dark:text-[#ABD2FA] hover:bg-[#ABD2FA]/20 transition flex items-center gap-1.5 shadow-xs">
-                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                        <span>Buka Gambar Penuh</span>
+                    <a href="{{ asset('BPMN_SIAKAD_FIX.png') }}" target="_blank" rel="noopener" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#1D1D42] border border-[#EAECEF] dark:border-[#2A2A63] text-xs font-bold text-[#151531] dark:text-white hover:bg-[#F7F7F8] dark:hover:bg-[#252552] transition flex items-center gap-1.5">
+                        <x-icon name="arrow-top-right-on-square" class="w-4 h-4" />
+                        <span>Buka Penuh</span>
                     </a>
-                    <button type="button" onclick="closeBpmnModal()" class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-[#091540] dark:hover:text-white hover:bg-white/20 transition" title="Tutup Modal">
-                        <i data-lucide="x" class="w-5 h-5"></i>
+                    <button type="button" onclick="closeBpmnModal()" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#5F5F5F] dark:text-[#C3C3FC] hover:bg-[#F7F7F8] dark:hover:bg-[#1D1D42] transition" title="Tutup Modal" aria-label="Tutup Diagram BPMN">
+                        <x-icon name="x-mark" class="w-5 h-5" />
                     </button>
                 </div>
             </div>
 
             <!-- Modal Image Body with Zoom Container -->
-            <div id="bpmnScrollContainer" class="flex-1 bg-[#F2F8FF] dark:bg-[#060D21] overflow-auto p-4 flex items-center justify-center relative">
-                <img 
+            <div id="bpmnScrollContainer" class="flex-1 bg-[#F7F7F8] dark:bg-[#0E0E24] overflow-auto p-4 flex items-center justify-center relative">
+                <img
                     id="bpmnDiagramImg"
-                    src="{{ asset('BPMN_SIAKAD_FIX.png') }}" 
-                    alt="BPMN SIAKAD FIX To-Be Diagram" 
-                    class="max-w-none w-auto max-h-[80vh] rounded-xl shadow-2xl object-contain border border-[#ABD2FA]/30 dark:border-[#ABD2FA]/20 transition-transform duration-200" 
+                    src="{{ asset('BPMN_SIAKAD_FIX.png') }}"
+                    alt="Diagram alur BPMN SIAKAD To-Be"
+                    width="15514"
+                    height="2936"
+                    class="max-w-none w-auto max-h-[80vh] rounded-xl shadow-md object-contain border border-[#EAECEF] dark:border-[#2A2A63] transition-transform duration-150"
                     onerror="this.onerror=null; this.src='/BPMN_SIAKAD_FIX.png'; document.getElementById('bpmnFallbackBox').classList.remove('hidden');"
                 />
-                <!-- Error fallback box (if needed) -->
-                <div id="bpmnFallbackBox" class="hidden absolute p-6 rounded-2xl bg-white dark:bg-[#0E1A3B] border border-[#ABD2FA] text-center shadow-2xl space-y-3 max-w-md">
-                    <i data-lucide="alert-circle" class="w-8 h-8 text-amber-500 mx-auto"></i>
-                    <p class="text-xs text-slate-700 dark:text-slate-200 font-semibold">Diagram tersimpan di folder <code class="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">public/BPMN_SIAKAD_FIX.png</code>.</p>
-                    <a href="/BPMN_SIAKAD_FIX.png" target="_blank" class="inline-block px-4 py-2 rounded-xl btn-ice-primary text-white font-bold text-xs">
+                <div id="bpmnFallbackBox" class="hidden absolute p-6 rounded-2xl surface-card text-center shadow-lg space-y-3 max-w-md">
+                    <x-icon name="exclamation-circle" class="w-8 h-8 text-amber-600 mx-auto" />
+                    <p class="text-xs text-[#495057] dark:text-[#C3C3FC] font-semibold">Diagram tersimpan di folder <code class="bg-[#F7F7F8] dark:bg-[#1D1D42] px-1 py-0.5 rounded">public/BPMN_SIAKAD_FIX.png</code>.</p>
+                    <a href="/BPMN_SIAKAD_FIX.png" target="_blank" rel="noopener" class="inline-block px-4 py-2 rounded-xl btn-primary-june font-bold text-xs">
                         Klik untuk Membuka Langsung
                     </a>
                 </div>
@@ -478,53 +494,86 @@
         </div>
     </div>
 
-    <!-- Scripts -->
+    <!-- SweetAlert2 Script (non-blocking) -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
+
+    <!-- Core Shell Scripts -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            if (window.lucide) {
-                lucide.createIcons();
+            updateThemeToggleUI();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeNotificationModal();
+                closeBpmnModal();
+                toggleMobileSidebar(false);
+                if (typeof closeReviewModal === 'function') {
+                    closeReviewModal();
+                }
             }
-            updateThemeIcon();
         });
 
         function toggleMobileSidebar(open) {
             const sidebar = document.getElementById('sidebar');
             const backdrop = document.getElementById('sidebar-backdrop');
+            const btn = document.getElementById('mobileMenuBtn');
             if (open) {
                 sidebar.classList.remove('-translate-x-full');
                 backdrop.classList.remove('hidden');
+                if (btn) btn.setAttribute('aria-expanded', 'true');
             } else {
                 sidebar.classList.add('-translate-x-full');
                 backdrop.classList.add('hidden');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
             }
+        }
+
+        function setTheme(mode) {
+            const html = document.documentElement;
+            if (mode === 'dark') {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            }
+            updateThemeToggleUI();
         }
 
         function toggleTheme() {
-            const html = document.documentElement;
-            if (html.classList.contains('dark')) {
-                html.classList.remove('dark');
-                localStorage.setItem('theme', 'light');
-            } else {
-                html.classList.add('dark');
-                localStorage.setItem('theme', 'dark');
-            }
-            updateThemeIcon();
+            const isDark = document.documentElement.classList.contains('dark');
+            setTheme(isDark ? 'light' : 'dark');
         }
 
-        function updateThemeIcon() {
-            const icon = document.getElementById('theme-icon');
-            if (!icon) return;
+        function updateThemeToggleUI() {
             const isDark = document.documentElement.classList.contains('dark');
-            icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
-            if (window.lucide) lucide.createIcons();
+            const lightBtn = document.getElementById('themeBtnLight');
+            const darkBtn = document.getElementById('themeBtnDark');
+            if (!lightBtn || !darkBtn) return;
+
+            if (isDark) {
+                darkBtn.className = 'min-h-[38px] rounded-lg px-2.5 py-1.5 text-xs font-bold flex items-center justify-center gap-1.5 transition bg-[#6868F7] text-white shadow-xs';
+                lightBtn.className = 'min-h-[38px] rounded-lg px-2.5 py-1.5 text-xs font-bold flex items-center justify-center gap-1.5 transition text-[#C3C3FC] hover:bg-[#252552]';
+            } else {
+                lightBtn.className = 'min-h-[38px] rounded-lg px-2.5 py-1.5 text-xs font-bold flex items-center justify-center gap-1.5 transition bg-white text-[#5353C6] border border-[#E1E1FD] shadow-xs';
+                darkBtn.className = 'min-h-[38px] rounded-lg px-2.5 py-1.5 text-xs font-bold flex items-center justify-center gap-1.5 transition text-[#5F5F5F] hover:bg-white/60';
+            }
+            lightBtn.setAttribute('aria-pressed', (!isDark).toString());
+            darkBtn.setAttribute('aria-pressed', isDark.toString());
         }
 
         function openNotificationModal() {
-            document.getElementById('notificationModal').classList.remove('hidden');
+            const modal = document.getElementById('notificationModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
 
         function closeNotificationModal() {
-            document.getElementById('notificationModal').classList.add('hidden');
+            const modal = document.getElementById('notificationModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
         let currentBpmnScale = 1;
@@ -533,11 +582,11 @@
             m.classList.remove('hidden');
             m.classList.add('flex');
             resetBpmnZoom();
-            if (window.lucide) lucide.createIcons();
         }
 
         function closeBpmnModal() {
             const m = document.getElementById('bpmnModal');
+            if (!m) return;
             m.classList.add('hidden');
             m.classList.remove('flex');
         }
@@ -562,8 +611,8 @@
             'mahasiswa': '240411100157@student.trunojoyo.ac.id',
             'dosen_wali': 'rika.yunitarini@trunojoyo.ac.id',
             'kaprodi': 'kaprodi.informatika@trunojoyo.ac.id',
-            'himatif': 'himatif@student.trunojoyo.ac.id',
-            'admin': 'admin.baak@trunojoyo.ac.id',
+            'himatif': 'advokasi.himatif@trunojoyo.ac.id',
+            'admin': 'admin.informatika@trunojoyo.ac.id',
         };
 
         function quickSwitchRole(role) {
@@ -572,14 +621,41 @@
             document.getElementById('quickLoginForm').submit();
         }
 
+        function confirmLogoutResetSession() {
+            const form = document.getElementById('logoutForm');
+            if (!form) return;
+
+            if (typeof Swal === 'undefined') {
+                sessionStorage.clear();
+                form.submit();
+                return;
+            }
+
+            Swal.fire({
+                title: 'Logout & Reset Sesi?',
+                text: 'Sesi login Anda akan dihapus dan direset sepenuhnya, lalu Anda akan diarahkan ke halaman login.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#DD595A',
+                cancelButtonColor: '#868E96',
+                confirmButtonText: 'Ya, Logout & Reset Sesi',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    sessionStorage.clear();
+                    form.submit();
+                }
+            });
+        }
+
         function confirmResetSimulation() {
             Swal.fire({
                 title: 'Reset Basis Data Simulasi?',
                 text: 'Semua draf KRS, permintaan kuota, jadwal perwalian, dan pendaftaran MBKM akan diinisialisasi ulang ke skenario awal.',
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonColor: '#1E3F96',
-                cancelButtonColor: '#64748b',
+                confirmButtonColor: '#6868F7',
+                cancelButtonColor: '#868E96',
                 confirmButtonText: 'Ya, Reset Data',
                 cancelButtonText: 'Batal'
             }).then((result) => {
@@ -597,12 +673,12 @@
                             title: 'Berhasil Direset!',
                             text: data.message || 'Basis data berhasil dipulihkan ke kondisi awal skenario.',
                             icon: 'success',
-                            confirmButtonColor: '#1E3F96'
+                            confirmButtonColor: '#6868F7'
                         }).then(() => {
                             window.location.reload();
                         });
                     })
-                    .catch(err => {
+                    .catch(() => {
                         Swal.fire('Gagal!', 'Terjadi kesalahan jaringan.', 'error');
                     });
                 }

@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use App\Models\User;
 
 class AuthController extends Controller
@@ -96,18 +99,36 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        Auth::logout();
+        $user = Auth::user();
+        $oldSessionId = $request->session()->getId();
+
+        Auth::guard('web')->logout();
+
+        $request->session()->flush();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        if ($request->wantsJson()) {
+        if (config('session.driver') === 'database') {
+            $sessionTable = config('session.table', 'sessions');
+            if (Schema::hasTable($sessionTable)) {
+                DB::table($sessionTable)
+                    ->where('id', $oldSessionId)
+                    ->when($user, fn ($query) => $query->orWhere('user_id', $user->id))
+                    ->delete();
+            }
+        }
+
+        Cookie::queue(Cookie::forget(Auth::guard('web')->getRecallerName()));
+
+        if ($request->wantsJson() || $request->expectsJson()) {
             return response()->json([
                 'success' => true,
+                'message' => 'Anda telah keluar dan sesi berhasil direset.',
                 'redirect' => route('login')
             ]);
         }
 
-        return redirect()->route('login');
+        return redirect()->route('login')->with('status', 'Anda telah keluar dan sesi berhasil direset.');
     }
 }
 

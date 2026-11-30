@@ -6,138 +6,333 @@
 @source '../**/*.js';
 
 @theme {
-    --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    
-    --color-iceSky: #ABD2FA;
-    --color-iceLight: #D6E9FD;
-    --color-ambientBg: #F2F8FF;
-    --color-oxfordNavy: #091540;
-    --color-royalSapphire: #1E3F96;
-    --color-periwinkle: #638BFF;
-    --color-periwinkleSoft: #7692FF;
-    --color-midnightBg: #060D21;
-    --color-midnightCard: #0E1A3B;
+    --font-display: 'SN Pro', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-    --shadow-ice: 0 10px 30px -8px rgba(171, 210, 250, 0.45);
-    --shadow-ice-sm: 0 4px 16px -4px rgba(171, 210, 250, 0.35);
-    --shadow-card-light: 0 8px 28px -6px rgba(9, 21, 64, 0.06), 0 2px 6px -1px rgba(9, 21, 64, 0.04);
-    --shadow-card-dark: 0 10px 30px -6px rgba(0, 0, 0, 0.45);
+    /* June Design System Color Tokens (from getdesign.md/design-md/june & june.so) */
+    --color-canvas: #FFFFFF;
+    --color-shell: #F7F7F8;
+    --color-sidebar: #F8F9FA;
+    --color-surface: #FFFFFF;
+    --color-navy: #151531;
+    --color-navy-800: #2A2A63;
+    --color-violet: #6868F7;
+    --color-violet-hover: #5353C6;
+    --color-violet-deep: #4C40D9;
+    --color-violet-soft: #F0F0FE;
+    --color-violet-tint: #E1E1FD;
+    --color-violet-border: #C3C3FC;
+    --color-line: #EAECEF;
+    --color-muted: #5F5F5F;
+
+    /* Semantic Cobalt aliases kept for backward utility compatibility */
+    --color-cobalt: #6868F7;
+    --color-cobalt-hover: #5353C6;
+    --color-cobalt-soft: #F0F0FE;
 }
 
-/* Base Body Font */
-body {
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+@layer base {
+    body {
+        font-family: var(--font-sans);
+        color: #151531;
+    }
+
+    h1, h2, h3, h4, .font-display {
+        font-family: var(--font-display);
+        letter-spacing: -0.025em;
+    }
+
+    .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Pointer cursor on enabled interactive controls */
+    a[href],
+    button:not(:disabled),
+    summary,
+    select:not(:disabled),
+    label[for],
+    label:has(> input[type="checkbox"], > input[type="radio"]),
+    [role="button"],
+    [role="tab"],
+    input[type="checkbox"],
+    input[type="radio"],
+    input[type="submit"],
+    input[type="button"],
+    input[type="reset"] {
+        cursor: pointer;
+    }
+
+    :disabled,
+    [aria-disabled="true"] {
+        cursor: not-allowed;
+    }
+
+    /* High-contrast visible keyboard focus ring (June Vivid Indigo) */
+    :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+        outline: 2px solid #6868F7;
+        outline-offset: 2px;
+    }
+
+    .dark :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+        outline-color: #8686F9;
+    }
 }
 
-/* Ambient Light Mode Background with #ABD2FA & #D6E9FD radial mesh */
-.ambient-light-bg {
-    background-color: #F2F8FF;
-    background-image:
-        radial-gradient(at 8% 6%, rgba(171, 210, 250, 0.38) 0px, transparent 42%),
-        radial-gradient(at 92% 14%, rgba(214, 233, 253, 0.65) 0px, transparent 48%),
-        radial-gradient(at 78% 88%, rgba(171, 210, 250, 0.28) 0px, transparent 45%);
-    background-attachment: fixed;
-}
-
-/* Dark Mode Ambient Background */
-.dark .ambient-light-bg {
-    background-color: #060D21;
-    background-image:
-        radial-gradient(at 10% 8%, rgba(30, 63, 150, 0.25) 0px, transparent 45%),
-        radial-gradient(at 90% 15%, rgba(171, 210, 250, 0.09) 0px, transparent 40%),
-        radial-gradient(at 50% 100%, rgba(118, 146, 255, 0.12) 0px, transparent 50%);
-}
-
-/* Sidebar Deep Midnight-Sapphire Gradient */
-.sidebar-sapphire {
-    background: linear-gradient(170deg, #0B1942 0%, #10245B 55%, #17347A 100%);
-}
-
-/* Hero Luxury Multi-Stop Gradient (#091540 -> #1E3F96 -> #638BFF -> #ABD2FA) */
-.hero-ice-gradient {
-    background: linear-gradient(125deg, #091540 0%, #1E3F96 42%, #638BFF 78%, #ABD2FA 100%);
-    position: relative;
-}
-
-.hero-ice-gradient::before {
-    content: '';
+/* Skip link for keyboard navigation */
+.skip-link {
     position: absolute;
-    inset: 0;
-    background:
-        radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.28) 0%, transparent 40%),
-        radial-gradient(circle at 12% 88%, rgba(171, 210, 250, 0.22) 0%, transparent 45%);
-    pointer-events: none;
+    top: -48px;
+    left: 16px;
+    background: #151531;
+    color: #FFFFFF;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    z-index: 100;
+    transition: top 0.15s ease;
 }
 
-/* Primary Interactive Button Gradient */
-.btn-ice-primary {
-    background: linear-gradient(115deg, #1E40AF 0%, #4F7DF3 58%, #ABD2FA 100%);
-    box-shadow: 0 8px 22px -6px rgba(171, 210, 250, 0.55);
-    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.btn-ice-primary:hover {
-    filter: brightness(1.06);
-    transform: translateY(-1px);
-    box-shadow: 0 12px 26px -6px rgba(171, 210, 250, 0.72);
-}
-.btn-ice-primary:active {
-    transform: scale(0.98);
+.skip-link:focus {
+    top: 12px;
 }
 
-/* Active Sidebar Item (#ABD2FA -> #7692FF with high-contrast #091540 text) */
+/* June Canvas & Shell Surfaces */
+.ambient-light-bg {
+    background-color: #FFFFFF;
+    background-image: radial-gradient(ellipse 90% 42% at 50% -10%, rgba(104, 104, 247, 0.08), transparent 70%);
+}
+
+.dark .ambient-light-bg {
+    background-color: #0E0E24;
+    background-image: radial-gradient(ellipse 85% 45% at 50% -8%, rgba(104, 104, 247, 0.18), transparent 72%);
+}
+
+.sidebar-surface {
+    background-color: #FFFFFF;
+}
+
+.dark .sidebar-surface {
+    background-color: #13132E;
+}
+
+/* June Pure White Cards with #EAECEF 1px hairlines & airy micro-elevation */
+.surface-card {
+    background-color: #FFFFFF;
+    border: 1px solid #EAECEF;
+    box-shadow: 0 2px 1px rgba(13, 19, 27, 0.03), 0 8px 24px -8px rgba(21, 21, 49, 0.06);
+}
+
+.dark .surface-card {
+    background-color: #171736;
+    border: 1px solid #2A2A63;
+    box-shadow: 0 4px 20px -6px rgba(0, 0, 0, 0.35);
+}
+
+.surface-card-featured {
+    background-color: #FFFFFF;
+    border: 1.5px solid #6868F7;
+    box-shadow: 0 8px 28px -8px rgba(104, 104, 247, 0.22);
+}
+
+.dark .surface-card-featured {
+    background-color: #1A1A3E;
+    border: 1.5px solid #8686F9;
+    box-shadow: 0 8px 28px -8px rgba(104, 104, 247, 0.28);
+}
+
+/* June Subtle Grid & Soft Lavender Hero Glow */
+.june-grid-bg {
+    background-image:
+        linear-gradient(to right, rgba(104, 104, 247, 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(104, 104, 247, 0.055) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+.dark .june-grid-bg {
+    background-image:
+        linear-gradient(to right, rgba(134, 134, 249, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(134, 134, 249, 0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+.june-hero-glow {
+    box-shadow:
+        0 24px 56px -14px rgba(104, 104, 247, 0.16),
+        0 4px 16px -4px rgba(21, 21, 49, 0.06);
+}
+
+.dark .june-hero-glow {
+    box-shadow:
+        0 24px 56px -14px rgba(104, 104, 247, 0.26),
+        0 4px 16px -4px rgba(0, 0, 0, 0.45);
+}
+
+/* Primary action button (June Vivid Indigo #6868F7) */
+.btn-primary-june,
+.btn-primary-cobalt {
+    background: linear-gradient(180deg, #6868F7 0%, #5858E6 100%);
+    color: #FFFFFF;
+    border: 1px solid #5353C6;
+    box-shadow: 0 1px 2px rgba(21, 21, 49, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-primary-june:hover:not(:disabled),
+.btn-primary-cobalt:hover:not(:disabled) {
+    background: linear-gradient(180deg, #5A5AE8 0%, #4C40D9 100%);
+    box-shadow: 0 4px 12px -2px rgba(104, 104, 247, 0.38);
+}
+
+.btn-primary-june:active:not(:disabled),
+.btn-primary-cobalt:active:not(:disabled) {
+    transform: scale(0.99);
+}
+
+/* June Deep Navy CTA button (#151531) */
+.btn-navy-june {
+    background-color: #151531;
+    color: #FFFFFF;
+    border: 1px solid #151531;
+    transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.btn-navy-june:hover:not(:disabled) {
+    background-color: #2A2A63;
+    border-color: #2A2A63;
+}
+
+.dark .btn-navy-june {
+    background-color: #F0F0FE;
+    color: #151531;
+    border-color: #E1E1FD;
+}
+
+.dark .btn-navy-june:hover:not(:disabled) {
+    background-color: #FFFFFF;
+}
+
+/* Active sidebar item (June Violet Soft #F0F0FE) */
 .nav-item-active {
-    background: linear-gradient(105deg, #ABD2FA 0%, #7692FF 100%);
-    color: #091540 !important;
-    box-shadow: 0 8px 24px -6px rgba(171, 210, 250, 0.55);
+    background-color: #F0F0FE;
+    color: #5353C6 !important;
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px #E1E1FD;
 }
 
-/* Glassmorphism Surfaces */
-.glass-card {
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(171, 210, 250, 0.45);
-}
-.dark .glass-card {
-    background: rgba(14, 26, 59, 0.86);
-    border: 1px solid rgba(171, 210, 250, 0.16);
+.dark .nav-item-active {
+    background-color: rgba(104, 104, 247, 0.20);
+    color: #C3C3FC !important;
+    box-shadow: inset 0 0 0 1px rgba(134, 134, 249, 0.35);
 }
 
-.sidebar-glass {
-    background: rgba(171, 210, 250, 0.1);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(171, 210, 250, 0.24);
+/* June Section Tag Chip */
+.june-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #5353C6;
 }
 
-/* Smooth View Transition */
+.dark .june-tag {
+    color: #A4A4FA;
+}
+
+/* June Progress Bar */
+.june-progress-track {
+    background-color: #EFF1F5;
+    border-radius: 9999px;
+    overflow: hidden;
+}
+
+.dark .june-progress-track {
+    background-color: #252552;
+}
+
+.june-progress-fill {
+    background: linear-gradient(90deg, #6868F7 0%, #8686F9 100%);
+    border-radius: 9999px;
+    transition: width 0.35s ease;
+}
+
+/* Subtle view fade */
 @keyframes fadeSlideUp {
     from {
         opacity: 0;
-        transform: translateY(10px);
+        transform: translateY(6px);
     }
     to {
         opacity: 1;
         transform: translateY(0);
     }
 }
+
 .animate-view {
-    animation: fadeSlideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: fadeSlideUp 0.22s ease-out forwards;
 }
 
-/* Custom Scrollbar */
+@media (prefers-reduced-motion: reduce) {
+    .animate-view,
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* SweetAlert2 June Theme */
+.swal2-popup {
+    border-radius: 1rem !important;
+    border: 1px solid #EAECEF !important;
+    font-family: var(--font-sans) !important;
+}
+
+.swal2-title {
+    font-family: var(--font-display) !important;
+    color: #151531 !important;
+    letter-spacing: -0.02em !important;
+}
+
+.dark .swal2-popup {
+    background-color: #171736 !important;
+    border-color: #2A2A63 !important;
+    color: #F8F9FA !important;
+}
+
+.dark .swal2-title {
+    color: #FFFFFF !important;
+}
+
+.dark .swal2-html-container {
+    color: #C3C3FC !important;
+}
+
+/* Custom subtle scrollbar */
 ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
 }
+
 ::-webkit-scrollbar-track {
     background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
-    background: rgba(99, 139, 255, 0.35);
+    background: rgba(83, 83, 198, 0.25);
     border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
-    background: rgba(171, 210, 250, 0.7);
+    background: rgba(104, 104, 247, 0.55);
 }
 
 @media print {
@@ -145,7 +340,11 @@ body {
         background: white !important;
         padding: 0 !important;
     }
-    #sidebar, #sidebar-backdrop, header, footer, .no-print {
+    #sidebar,
+    #sidebar-backdrop,
+    header,
+    footer,
+    .no-print {
         display: none !important;
     }
     #main-content {

@@ -325,4 +325,63 @@ class SiakadKrsWorkflowTest extends TestCase
         $printFormRes->assertSee('FORMULIR EVALUASI', false);
         $printFormRes->assertSee('PROGRESS BIMBINGAN PERWALIAN AKADEMIK', false);
     }
+
+    public function test_logout_resets_session_and_redirects_to_login(): void
+    {
+        $student = User::where('email', '240411100157@student.trunojoyo.ac.id')->first();
+        $this->assertNotNull($student);
+
+        // Login via POST so a real session and CSRF token are created
+        $loginResponse = $this->post('/login', [
+            'email' => $student->email,
+            'password' => 'utm2026',
+        ]);
+        $loginResponse->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($student);
+
+        $oldSessionId = session()->getId();
+        $oldToken = session()->token();
+        session()->put('custom_temp_state', 'should_be_cleared');
+
+        // Dashboard shows Logout & Reset Sesi controls
+        $dashboardResponse = $this->get('/dashboard');
+        $dashboardResponse->assertStatus(200);
+        $dashboardResponse->assertSee('Logout & Reset Sesi', false);
+        $dashboardResponse->assertSee(route('logout'), false);
+
+        // Perform POST logout
+        $logoutResponse = $this->post('/logout');
+        $logoutResponse->assertRedirect('/login');
+        $logoutResponse->assertSessionHas('status', 'Anda telah keluar dan sesi berhasil direset.');
+
+        $this->assertGuest();
+        $this->assertNotEquals($oldSessionId, session()->getId());
+        $this->assertNotEquals($oldToken, session()->token());
+        $this->assertFalse(session()->has('custom_temp_state'));
+
+        // Login page shows session reset status message
+        $this->get('/login')
+            ->assertStatus(200)
+            ->assertSee('Anda telah keluar dan sesi berhasil direset.');
+
+        // Subsequent request to protected route redirects to login
+        $this->get('/dashboard')->assertRedirect('/login');
+    }
+
+    public function test_logout_json_resets_session(): void
+    {
+        $student = User::where('email', '240411100157@student.trunojoyo.ac.id')->first();
+        $this->actingAs($student);
+        session()->put('custom_temp_state', 'should_be_cleared');
+
+        $response = $this->postJson('/logout');
+        $response->assertStatus(200);
+        $response->assertJson([
+            'success' => true,
+            'redirect' => route('login'),
+        ]);
+
+        $this->assertGuest();
+        $this->assertFalse(session()->has('custom_temp_state'));
+    }
 }
