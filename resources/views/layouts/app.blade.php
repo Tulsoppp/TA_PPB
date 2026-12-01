@@ -44,23 +44,8 @@
             </button>
         </div>
 
-        <!-- Global Quick Search Bar -->
-        <div id="headerSearchBar" class="nice-search-bar">
-            <form class="nice-search-form" onsubmit="handleGlobalSearch(event)">
-                <input type="text" id="globalSearchInput" name="query" placeholder="Cari mata kuliah, NIM, atau menu..." title="Masukkan kata kunci pencarian" onkeyup="liveFilterGlobal(this.value)">
-                <button type="submit" title="Cari" aria-label="Cari">
-                    <x-icon name="magnifying-glass" class="w-4 h-4" />
-                </button>
-            </form>
-        </div>
-
         <!-- Header Right Navigation -->
         <nav class="nice-header-nav" aria-label="Navigasi Header">
-            <!-- Mobile Search Trigger -->
-            <button type="button" onclick="toggleMobileSearch()" class="nav-icon xl:hidden" aria-label="Tampilkan Pencarian">
-                <x-icon name="magnifying-glass" class="w-5 h-5" />
-            </button>
-
             <!-- Semester & KRS Period Indicator -->
             <div class="hidden md:flex items-center gap-2 mr-4 px-3 py-1 rounded bg-[#f6f9ff] border border-[#ebeef4] text-[13px]">
                 <span class="font-semibold text-[#012970]">Ganjil 2026/2027</span>
@@ -95,8 +80,8 @@
                                 NIM: {{ $currentUser->identifier }}
                             @elseif($currentRole === 'dosen_wali')
                                 Dosen Wali · NIP {{ $currentUser->identifier }}
-                            @elseif($currentRole === 'kaprodi' || $currentRole === 'admin')
-                                Kaprodi S1 TI · NIP {{ $currentUser->identifier }}
+                            @elseif(in_array($currentRole, ['kaprodi', 'admin']))
+                                Kaprodi S1 TI &middot; NIP {{ $currentUser->identifier }}
                             @else
                                 {{ $currentUser->role_label }}
                             @endif
@@ -132,46 +117,6 @@
     <!-- SIDEBAR (NICEADMIN 300PX FIXED LEFT)                      -->
     <!-- ========================================================= -->
     <aside id="sidebar" class="nice-sidebar" aria-label="Navigasi Utama">
-        <!-- Role Switcher -->
-        <div class="mb-4 p-3 rounded-[5px] bg-[#f6f9ff] border border-[#ebeef4]">
-            <div class="mb-2">
-                <label for="role-switcher" class="text-[11px] font-semibold uppercase tracking-wider text-[#899bbd]">
-                    Ganti Peran
-                </label>
-            </div>
-
-            <div class="relative">
-                <select id="role-switcher" onchange="quickSwitchRole(this.value)"
-                    class="w-full appearance-none rounded-[4px] bg-white border border-[#ebeef4] px-2.5 py-1.5 pr-8 text-[12px] font-semibold text-[#012970] focus:border-[#4154f1] focus:outline-none">
-                    <option value="mahasiswa" {{ $currentRole === 'mahasiswa' ? 'selected' : '' }}>Mahasiswa: Ahmad Maulana Ishaq</option>
-                    <option value="dosen_wali" {{ $currentRole === 'dosen_wali' ? 'selected' : '' }}>Dosen Wali: Dr. Rika Yunitarini</option>
-                    <option value="kaprodi" {{ $currentRole === 'kaprodi' ? 'selected' : '' }}>Kaprodi: Dr. Arik Kurniawati</option>
-                    <option value="admin" {{ ($currentUser->email ?? '') === 'admin.informatika@trunojoyo.ac.id' ? 'selected' : '' }}>Admin: Alias Kaprodi Prodi</option>
-                </select>
-                <x-icon name="arrows-up-down" class="w-3.5 h-3.5 text-[#899bbd] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-
-            <!-- Quick Role Pills -->
-            <div class="grid grid-cols-4 gap-1 mt-2">
-                @foreach(['mahasiswa' => 'Mhs', 'dosen_wali' => 'Dosen', 'kaprodi' => 'Kaprodi', 'admin' => 'Admin'] as $rKey => $rLabel)
-                    @php
-                        $isPillActive = ($rKey === 'admin')
-                            ? (($currentUser->email ?? '') === 'admin.informatika@trunojoyo.ac.id')
-                            : ($currentRole === $rKey && ($currentUser->email ?? '') !== 'admin.informatika@trunojoyo.ac.id');
-                    @endphp
-                    <button type="button" onclick="quickSwitchRole('{{ $rKey }}')"
-                        class="py-1 px-1 rounded-[4px] text-[11px] font-semibold transition border {{ $isPillActive ? 'bg-[#4154f1] text-white border-[#4154f1]' : 'bg-white text-[#012970] border-[#ebeef4] hover:border-[#4154f1] hover:text-[#4154f1]' }}">
-                        {{ $rLabel }}
-                    </button>
-                @endforeach
-            </div>
-
-            <form id="quickLoginForm" action="{{ route('login.quick') }}" method="POST" class="hidden">
-                @csrf
-                <input type="hidden" name="email" id="quickLoginEmail">
-            </form>
-        </div>
-
         <!-- Sidebar Menu List -->
         <ul class="sidebar-nav" id="sidebar-nav">
             <li class="nav-heading">Menu Portal</li>
@@ -277,7 +222,7 @@
                     </button>
                 </li>
 
-            @elseif($currentRole === 'kaprodi' || $currentRole === 'admin')
+            @elseif(in_array($currentRole, ['kaprodi', 'admin']))
                 <li class="nav-item">
                     <button type="button" onclick="switchKaprodiTab('quota')" id="kpNavBtn_quota" class="sidebar-nav-btn nav-link nav-item-active">
                         <span class="flex items-center">
@@ -301,10 +246,18 @@
                     </button>
                 </li>
                 <li class="nav-item">
+                    <button type="button" onclick="switchKaprodiTab('krs_period')" id="kpNavBtn_krs_period" class="sidebar-nav-btn nav-link collapsed">
+                        <span class="flex items-center">
+                            <x-icon name="key" class="nav-link-icon" />
+                            <span>Kendali Masa KRS</span>
+                        </span>
+                    </button>
+                </li>
+                <li class="nav-item">
                     <button type="button" onclick="switchKaprodiTab('krs_management')" id="kpNavBtn_krs_management" class="sidebar-nav-btn nav-link collapsed">
                         <span class="flex items-center">
-                            <x-icon name="adjustments-horizontal" class="nav-link-icon" />
-                            <span>Masa KRS &amp; Mata Kuliah</span>
+                            <x-icon name="plus-circle" class="nav-link-icon" />
+                            <span>Jadwal &amp; Tambah MK</span>
                         </span>
                     </button>
                 </li>
@@ -313,14 +266,6 @@
                         <span class="flex items-center">
                             <x-icon name="building-office" class="nav-link-icon" />
                             <span>Distribusi Ruangan</span>
-                        </span>
-                    </button>
-                </li>
-                <li class="nav-item">
-                    <button type="button" onclick="switchKaprodiTab('logs')" id="kpNavBtn_logs" class="sidebar-nav-btn nav-link collapsed">
-                        <span class="flex items-center">
-                            <x-icon name="clipboard-document-list" class="nav-link-icon" />
-                            <span>Log Sistem &amp; Audit</span>
                         </span>
                     </button>
                 </li>
@@ -402,7 +347,7 @@
                     <div class="p-4 rounded-[5px] bg-[#f6f9ff] border border-[#ebeef4] space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-semibold text-[#012970] text-[13px]">Pengumuman: {{ $broadcast->sender_name ?? 'Kaprodi / Dosen Wali' }}</span>
-                            <span class="text-[12px] text-[#919191] font-mono">{{ $broadcast->created_at->diffForHumans() }}</span>
+                            <span class="text-[12px] text-[#919191] font-mono">{{ $broadcast->created_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y, H:i') }} WIB</span>
                         </div>
                         <p class="text-[13px] text-[#444444] leading-relaxed">{{ $broadcast->message }}</p>
                     </div>
@@ -421,7 +366,7 @@
         </div>
     </div>
 
-    <!-- BPMN FIX VIEWER MODAL -->
+    <!-- BPMN AS-IS & TO-BE VIEWER MODAL -->
     <div id="bpmnModal" role="dialog" aria-modal="true" aria-labelledby="bpmnModalTitle" class="fixed inset-0 z-[1050] hidden items-center justify-center p-3 sm:p-6 bg-[#012970]/60 backdrop-blur-xs">
         <div class="nice-card max-w-6xl w-full h-[92vh] flex flex-col overflow-hidden animate-view mb-0!">
             <div class="nice-card-header flex flex-wrap items-center justify-between gap-3">
@@ -431,24 +376,33 @@
                     </div>
                     <div>
                         <h3 id="bpmnModalTitle" class="text-[16px] font-medium text-[#012970] font-['Poppins',sans-serif] leading-tight m-0">Pemodelan Proses Bisnis KRS Terintegrasi (BPMN To-Be)</h3>
-                        <p class="text-[12px] text-[#899bbd] m-0">Diagram Alur Resmi BPMN_SIAKAD_FIX.png</p>
+                        <p id="bpmnModalSubtitle" class="text-[12px] text-[#899bbd] m-0">Diagram Alur Terbaru: BPMN_SIAKAD_TO-BE.png</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <div class="hidden sm:flex items-center gap-1 bg-[#f6f9ff] px-2 py-1 rounded-[4px] border border-[#ebeef4]">
-                        <button type="button" onclick="zoomBpmn(-0.15)" class="w-8 h-8 flex items-center justify-center text-[#012970] hover:text-[#4154f1] transition" title="Perkecil" aria-label="Perkecil diagram">
-                            <x-icon name="magnifying-glass-minus" class="w-4 h-4" />
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="inline-flex items-center rounded-[4px] bg-[#f6f9ff] p-1 border border-[#ebeef4]" role="tablist" aria-label="Pilih Jenis BPMN">
+                        <button type="button" onclick="switchBpmnDiagram('tobe')" id="bpmnTabBtn_tobe" class="px-3 py-1.5 rounded-[3px] text-xs font-bold bg-[#4154f1] text-white transition">
+                            BPMN To-Be
                         </button>
-                        <span id="bpmnZoomLevel" class="text-xs font-mono font-bold text-[#012970] px-1.5 min-w-[44px] text-center">100%</span>
-                        <button type="button" onclick="zoomBpmn(0.15)" class="w-8 h-8 flex items-center justify-center text-[#012970] hover:text-[#4154f1] transition" title="Perbesar" aria-label="Perbesar diagram">
-                            <x-icon name="magnifying-glass-plus" class="w-4 h-4" />
-                        </button>
-                        <button type="button" onclick="resetBpmnZoom()" class="px-2 h-8 text-[#012970] hover:text-[#4154f1] transition text-xs font-semibold" title="Reset Zoom">
-                            Reset
+                        <button type="button" onclick="switchBpmnDiagram('asis')" id="bpmnTabBtn_asis" class="px-3 py-1.5 rounded-[3px] text-xs font-bold text-[#012970] hover:text-[#4154f1] transition">
+                            BPMN As-Is
                         </button>
                     </div>
 
-                    <a href="{{ asset('BPMN_SIAKAD_FIX.png') }}" target="_blank" rel="noopener" class="px-3.5 py-2 btn-nice-outline text-xs flex items-center gap-1.5">
+                    <div class="flex items-center gap-1 bg-[#f6f9ff] px-2 py-1 rounded-[4px] border border-[#ebeef4]">
+                        <button type="button" onclick="zoomBpmn(-50)" class="w-8 h-8 flex items-center justify-center text-[#012970] hover:text-[#4154f1] transition" title="Perkecil" aria-label="Perkecil diagram">
+                            <x-icon name="magnifying-glass-minus" class="w-4 h-4" />
+                        </button>
+                        <span id="bpmnZoomLevel" class="text-xs font-mono font-bold text-[#012970] px-1.5 min-w-[48px] text-center">Fit</span>
+                        <button type="button" onclick="zoomBpmn(50)" class="w-8 h-8 flex items-center justify-center text-[#012970] hover:text-[#4154f1] transition" title="Perbesar" aria-label="Perbesar diagram">
+                            <x-icon name="magnifying-glass-plus" class="w-4 h-4" />
+                        </button>
+                        <button type="button" onclick="resetBpmnZoom()" class="px-2 h-8 text-[#012970] hover:text-[#4154f1] transition text-xs font-semibold" title="Sesuaikan Layar">
+                            Fit Layar
+                        </button>
+                    </div>
+
+                    <a id="bpmnOpenFullLink" href="{{ asset('BPMN_SIAKAD_TO-BE.png') }}" target="_blank" rel="noopener" class="px-3.5 py-2 btn-nice-outline text-xs flex items-center gap-1.5">
                         <x-icon name="arrow-top-right-on-square" class="w-4 h-4" />
                         <span>Buka Penuh</span>
                     </a>
@@ -458,20 +412,20 @@
                 </div>
             </div>
 
-            <div id="bpmnScrollContainer" class="flex-1 bg-[#f6f9ff] overflow-auto p-4 flex items-center justify-center relative">
-                <img
-                    id="bpmnDiagramImg"
-                    src="{{ asset('BPMN_SIAKAD_FIX.png') }}"
-                    alt="Diagram alur BPMN SIAKAD To-Be"
-                    width="15514"
-                    height="2936"
-                    class="max-w-none w-auto max-h-[80vh] rounded-[5px] shadow-md object-contain border border-[#ebeef4] transition-transform duration-150"
-                    onerror="this.onerror=null; this.src='/BPMN_SIAKAD_FIX.png'; document.getElementById('bpmnFallbackBox').classList.remove('hidden');"
-                />
+            <div id="bpmnScrollContainer" class="flex-1 bg-[#f6f9ff] overflow-auto p-4 relative">
+                <div class="min-w-full min-h-full flex items-center justify-start">
+                    <img
+                        id="bpmnDiagramImg"
+                        src="{{ asset('BPMN_SIAKAD_TO-BE.png') }}"
+                        alt="Diagram alur BPMN SIAKAD To-Be"
+                        class="block w-full max-w-none h-auto object-contain rounded-[5px] shadow-md border border-[#ebeef4] bg-white"
+                        onerror="this.onerror=null; document.getElementById('bpmnFallbackBox').classList.remove('hidden');"
+                    />
+                </div>
                 <div id="bpmnFallbackBox" class="hidden absolute p-6 nice-card text-center space-y-3 max-w-md">
                     <x-icon name="exclamation-circle" class="w-8 h-8 text-[#ff771d] mx-auto" />
-                    <p class="text-xs text-[#444444] font-semibold">Diagram tersimpan di folder <code class="bg-[#f6f9ff] px-1 py-0.5 rounded">public/BPMN_SIAKAD_FIX.png</code>.</p>
-                    <a href="/BPMN_SIAKAD_FIX.png" target="_blank" rel="noopener" class="inline-block px-4 py-2 btn-nice-primary text-xs">
+                    <p class="text-xs text-[#444444] font-semibold">Diagram tersimpan di folder <code class="bg-[#f6f9ff] px-1 py-0.5 rounded">public/</code> (<code class="bg-[#f6f9ff] px-1 py-0.5 rounded">BPMN_SIAKAD_TO-BE.png</code> &amp; <code class="bg-[#f6f9ff] px-1 py-0.5 rounded">BPMN_SIAKAD_AS-IS.png</code>).</p>
+                    <a id="bpmnFallbackLink" href="/BPMN_SIAKAD_TO-BE.png" target="_blank" rel="noopener" class="inline-block px-4 py-2 btn-nice-primary text-xs">
                         Klik untuk Membuka Langsung
                     </a>
                 </div>
@@ -505,39 +459,6 @@
                 } else {
                     document.body.classList.remove('toggle-sidebar');
                     if (backdrop) backdrop.classList.add('hidden');
-                }
-            }
-        }
-
-        function toggleMobileSearch() {
-            const bar = document.getElementById('headerSearchBar');
-            if (bar) bar.classList.toggle('search-bar-show');
-        }
-
-        function handleGlobalSearch(e) {
-            e.preventDefault();
-            const q = (document.getElementById('globalSearchInput')?.value || '').trim();
-            liveFilterGlobal(q);
-        }
-
-        function liveFilterGlobal(query) {
-            const q = (query || '').toLowerCase();
-            // If advisee search exists (Dosen Wali), sync with it
-            const adviseeInput = document.getElementById('adviseeSearchInput');
-            if (adviseeInput) {
-                adviseeInput.value = query;
-                if (typeof searchAdvisees === 'function') searchAdvisees();
-            }
-            // Filter course rows if on Student KRS tab
-            const courseRows = document.querySelectorAll('.course-row');
-            if (courseRows.length > 0 && typeof filterCourses === 'function') {
-                if (!q) {
-                    filterCourses();
-                } else {
-                    courseRows.forEach(r => {
-                        const text = r.textContent.toLowerCase();
-                        r.style.display = text.includes(q) ? '' : 'none';
-                    });
                 }
             }
         }
@@ -603,12 +524,60 @@
             modal.classList.remove('flex');
         }
 
-        let currentBpmnScale = 1;
+        let currentBpmnWidthPct = 100;
+        const bpmnSources = {
+            tobe: {
+                src: "{{ asset('BPMN_SIAKAD_TO-BE.png') }}",
+                title: 'Pemodelan Proses Bisnis KRS Terintegrasi (BPMN To-Be)',
+                subtitle: 'Diagram Alur Terbaru: BPMN_SIAKAD_TO-BE.png (10460 × 3430 px)',
+                alt: 'Diagram alur BPMN SIAKAD To-Be'
+            },
+            asis: {
+                src: "{{ asset('BPMN_SIAKAD_AS-IS.png') }}",
+                title: 'Pemodelan Proses Bisnis KRS Kondisi Awal (BPMN As-Is)',
+                subtitle: 'Diagram Alur Terbaru: BPMN_SIAKAD_AS-IS.png (16160 × 4268 px)',
+                alt: 'Diagram alur BPMN SIAKAD As-Is'
+            }
+        };
+
+        function switchBpmnDiagram(mode) {
+            const cfg = bpmnSources[mode] || bpmnSources.tobe;
+            const img = document.getElementById('bpmnDiagramImg');
+            const title = document.getElementById('bpmnModalTitle');
+            const subtitle = document.getElementById('bpmnModalSubtitle');
+            const openLink = document.getElementById('bpmnOpenFullLink');
+            const fallbackLink = document.getElementById('bpmnFallbackLink');
+            const fallbackBox = document.getElementById('bpmnFallbackBox');
+
+            if (fallbackBox) fallbackBox.classList.add('hidden');
+            if (img) {
+                img.src = cfg.src;
+                img.alt = cfg.alt;
+            }
+            if (title) title.textContent = cfg.title;
+            if (subtitle) subtitle.textContent = cfg.subtitle;
+            if (openLink) openLink.href = cfg.src;
+            if (fallbackLink) fallbackLink.href = cfg.src;
+
+            const btnTobe = document.getElementById('bpmnTabBtn_tobe');
+            const btnAsis = document.getElementById('bpmnTabBtn_asis');
+            if (btnTobe && btnAsis) {
+                if (mode === 'tobe') {
+                    btnTobe.className = 'px-3 py-1.5 rounded-[3px] text-xs font-bold bg-[#4154f1] text-white transition';
+                    btnAsis.className = 'px-3 py-1.5 rounded-[3px] text-xs font-bold text-[#012970] hover:text-[#4154f1] transition';
+                } else {
+                    btnAsis.className = 'px-3 py-1.5 rounded-[3px] text-xs font-bold bg-[#4154f1] text-white transition';
+                    btnTobe.className = 'px-3 py-1.5 rounded-[3px] text-xs font-bold text-[#012970] hover:text-[#4154f1] transition';
+                }
+            }
+            resetBpmnZoom();
+        }
+
         function showBpmnModal() {
             const m = document.getElementById('bpmnModal');
             m.classList.remove('hidden');
             m.classList.add('flex');
-            resetBpmnZoom();
+            switchBpmnDiagram('tobe');
         }
 
         function closeBpmnModal() {
@@ -618,33 +587,33 @@
             m.classList.remove('flex');
         }
 
-        function zoomBpmn(delta) {
-            currentBpmnScale = Math.min(3, Math.max(0.5, currentBpmnScale + delta));
+        function zoomBpmn(deltaPct) {
+            currentBpmnWidthPct = Math.min(800, Math.max(50, currentBpmnWidthPct + deltaPct));
             const img = document.getElementById('bpmnDiagramImg');
-            if (img) img.style.transform = `scale(${currentBpmnScale})`;
+            if (img) {
+                img.style.width = currentBpmnWidthPct + '%';
+                img.style.maxHeight = 'none';
+                img.style.height = 'auto';
+            }
             const lbl = document.getElementById('bpmnZoomLevel');
-            if (lbl) lbl.textContent = Math.round(currentBpmnScale * 100) + '%';
+            if (lbl) lbl.textContent = currentBpmnWidthPct === 100 ? 'Fit' : (currentBpmnWidthPct + '%');
         }
 
         function resetBpmnZoom() {
-            currentBpmnScale = 1;
+            currentBpmnWidthPct = 100;
             const img = document.getElementById('bpmnDiagramImg');
-            if (img) img.style.transform = 'scale(1)';
+            if (img) {
+                img.style.width = '100%';
+                img.style.maxHeight = '100%';
+                img.style.height = 'auto';
+            }
+            const container = document.getElementById('bpmnScrollContainer');
+            if (container) {
+                container.scrollLeft = 0;
+                container.scrollTop = 0;
+            }
             const lbl = document.getElementById('bpmnZoomLevel');
-            if (lbl) lbl.textContent = '100%';
-        }
-
-        const roleEmails = {
-            'mahasiswa': '240411100157@student.trunojoyo.ac.id',
-            'dosen_wali': 'rika.yunitarini@trunojoyo.ac.id',
-            'kaprodi': 'kaprodi.informatika@trunojoyo.ac.id',
-            'admin': 'admin.informatika@trunojoyo.ac.id',
-        };
-
-        function quickSwitchRole(role) {
-            const email = roleEmails[role] || roleEmails['mahasiswa'];
-            document.getElementById('quickLoginEmail').value = email;
-            document.getElementById('quickLoginForm').submit();
+            if (lbl) lbl.textContent = 'Fit';
         }
 
         function setSidebarNavActive(targetBtnId) {

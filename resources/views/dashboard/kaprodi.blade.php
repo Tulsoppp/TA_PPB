@@ -1,111 +1,98 @@
 @extends('layouts.app', ['title' => 'Portal Kaprodi | SIAKAD KRS UTM'])
 
 @section('content')
-<div class="pagetitle flex flex-col md:flex-row md:items-center justify-between gap-4 animate-view">
-    <div>
-        <h1>Portal Kaprodi &mdash; {{ $user->name }}</h1>
-        <nav aria-label="Breadcrumb">
-            <ol class="nice-breadcrumb mb-0!">
-                <li><a href="{{ route('dashboard') }}">Home</a></li>
-                <li class="breadcrumb-sep">/</li>
-                <li>Koordinator Program Studi S1 Teknik Informatika</li>
-                <li class="breadcrumb-sep">/</li>
-                <li class="active">NIP. <span class="font-mono">{{ $user->identifier }}</span></li>
-            </ol>
-        </nav>
-    </div>
-    <div class="flex items-center gap-2">
-        <button type="button" onclick="switchKaprodiTab('quota')" class="px-4 py-2 btn-nice-primary text-[13px] inline-flex items-center gap-2">
-            <x-icon name="arrow-trending-up" class="w-4 h-4" />
-            <span>Evaluasi Permintaan Kuota Penuh</span>
-        </button>
-    </div>
-</div>
+<section class="section dashboard animate-view">
+    <!-- 2. TAB 1: EVALUASI PERMINTAAN KUOTA PENUH (Header & KPI ONLY in Evaluation tab!) -->
+    <div id="kpView_quota" class="kp-view space-y-6">
+        <div class="pagetitle flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h1>Portal Kaprodi &mdash; {{ $user->name }}</h1>
+                <nav aria-label="Breadcrumb">
+                    <ol class="nice-breadcrumb mb-0!">
+                        <li><a href="{{ route('dashboard') }}">Home</a></li>
+                        <li class="breadcrumb-sep">/</li>
+                        <li>Koordinator Program Studi S1 Teknik Informatika</li>
+                        <li class="breadcrumb-sep">/</li>
+                        <li class="active">NIP. <span class="font-mono">{{ $user->identifier }}</span></li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
 
-<section class="section dashboard animate-view mt-4">
-    <!-- 1. TOP KPI INFO CARDS -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- TOP KPI INFO CARDS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
 
-        <!-- Card 1: Masa KRS -->
-        <div class="nice-card info-card sales-card mb-0!">
-            <div class="nice-card-body">
-                <div class="flex items-center justify-between">
+            <!-- Card 1: Masa KRS Status (Otoritas Kaprodi) -->
+            <div class="nice-card info-card sales-card mb-0!">
+                <div class="nice-card-body">
                     <h5 class="nice-card-title">Masa Pengisian KRS <span>| Ganjil</span></h5>
-                    <button
-                        type="button"
-                        onclick="toggleMasaKrs()"
-                        class="px-2.5 py-1 rounded-[4px] text-[11px] font-bold transition {{ $isKrsOpen ? 'badge-soft-warning hover:opacity-80' : 'badge-soft-success hover:opacity-80' }}"
-                    >
-                        {{ $isKrsOpen ? 'Tutup' : 'Buka' }}
-                    </button>
-                </div>
-                <div class="flex items-center">
-                    <div class="card-icon">
-                        <x-icon name="key" class="w-7 h-7" />
-                    </div>
-                    <div class="ps-4">
-                        <h6 class="{{ $isKrsOpen ? 'text-[#2eca6a]!' : 'text-[#ff771d]!' }} text-[22px]!">{{ $isKrsOpen ? 'DIBUKA' : 'DITUTUP' }}</h6>
-                        <span class="text-[#899bbd] text-[12px] pt-1 block">Otoritas Kaprodi</span>
+                    <div class="flex items-center">
+                        <div class="card-icon">
+                            <x-icon name="key" class="w-7 h-7" />
+                        </div>
+                        <div class="ps-4">
+                            <h6 class="{{ $isKrsOpen ? 'text-[#2eca6a]!' : 'text-[#ff771d]!' }} text-[22px]!">{{ $isKrsOpen ? 'DIBUKA' : 'DITUTUP' }}</h6>
+                            <button type="button" onclick="switchKaprodiTab('krs_period')" class="text-[#4154f1] hover:underline text-[12px] font-semibold pt-1 block">
+                                Kelola Masa KRS &rarr;
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Card 2: Quota Requests -->
-        <div class="nice-card info-card customers-card mb-0!">
-            <div class="nice-card-body">
-                <h5 class="nice-card-title">Permintaan Kuota</h5>
-                <div class="flex items-center">
-                    <div class="card-icon">
-                        <x-icon name="chat-bubble" class="w-7 h-7" />
-                    </div>
-                    <div class="ps-4">
-                        <h6 class="tabular-nums">{{ $stats['pending_quota_requests'] }}</h6>
-                        <span class="text-[#2eca6a] text-[13px] font-bold pt-1">{{ $stats['resolved_quota_requests'] }} selesai</span>
-                        <span class="text-[#899bbd] text-[13px] pt-1 ps-1">pengajuan</span>
+            <!-- Card 2: Quota Requests -->
+            <div class="nice-card info-card customers-card mb-0!">
+                <div class="nice-card-body">
+                    <h5 class="nice-card-title">Permintaan Kuota</h5>
+                    <div class="flex items-center">
+                        <div class="card-icon">
+                            <x-icon name="chat-bubble" class="w-7 h-7" />
+                        </div>
+                        <div class="ps-4">
+                            <h6 class="tabular-nums">{{ $stats['pending_quota_requests'] }}</h6>
+                            <span class="text-[#2eca6a] text-[13px] font-bold pt-1">{{ $stats['resolved_quota_requests'] }} selesai</span>
+                            <span class="text-[#899bbd] text-[13px] pt-1 ps-1">pengajuan</span>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Card 3: MBKM Validation -->
-        <div class="nice-card info-card sales-card mb-0!">
-            <div class="nice-card-body">
-                <h5 class="nice-card-title">Validasi MBKM <span>| 20 SKS</span></h5>
-                <div class="flex items-center">
-                    <div class="card-icon">
-                        <x-icon name="academic-cap" class="w-7 h-7" />
-                    </div>
-                    <div class="ps-4">
-                        <h6 class="tabular-nums">{{ $stats['pending_mbkm'] }}</h6>
-                        <span class="text-[#2eca6a] text-[13px] font-bold pt-1">{{ $stats['approved_mbkm'] }} ACC</span>
-                        <span class="text-[#899bbd] text-[13px] pt-1 ps-1">berkas</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Card 4: Total Courses -->
-        <div class="nice-card info-card revenue-card mb-0!">
-            <div class="nice-card-body">
-                <h5 class="nice-card-title">Katalog Kelas</h5>
-                <div class="flex items-center">
-                    <div class="card-icon">
-                        <x-icon name="book-open" class="w-7 h-7" />
-                    </div>
-                    <div class="ps-4">
-                        <h6 class="tabular-nums">{{ $stats['total_courses'] }}</h6>
-                        <span class="text-[#dc3545] text-[13px] font-bold pt-1">{{ $stats['full_classes'] }} Penuh</span>
-                        <span class="text-[#899bbd] text-[13px] pt-1 ps-1">kelas</span>
+            <!-- Card 3: MBKM Validation -->
+            <div class="nice-card info-card sales-card mb-0!">
+                <div class="nice-card-body">
+                    <h5 class="nice-card-title">Validasi MBKM <span>| 20 SKS</span></h5>
+                    <div class="flex items-center">
+                        <div class="card-icon">
+                            <x-icon name="academic-cap" class="w-7 h-7" />
+                        </div>
+                        <div class="ps-4">
+                            <h6 class="tabular-nums">{{ $stats['pending_mbkm'] }}</h6>
+                            <span class="text-[#2eca6a] text-[13px] font-bold pt-1">{{ $stats['approved_mbkm'] }} ACC</span>
+                            <span class="text-[#899bbd] text-[13px] pt-1 ps-1">berkas</span>
+                        </div>
                     </div>
                 </div>
             </div>
+
+            <!-- Card 4: Total Courses -->
+            <div class="nice-card info-card revenue-card mb-0!">
+                <div class="nice-card-body">
+                    <h5 class="nice-card-title">Katalog Kelas</h5>
+                    <div class="flex items-center">
+                        <div class="card-icon">
+                            <x-icon name="book-open" class="w-7 h-7" />
+                        </div>
+                        <div class="ps-4">
+                            <h6 class="tabular-nums">{{ $stats['total_courses'] }}</h6>
+                            <span class="text-[#dc3545] text-[13px] font-bold pt-1">{{ $stats['full_classes'] }} Penuh</span>
+                            <span class="text-[#899bbd] text-[13px] pt-1 ps-1">kelas</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
         </div>
 
-    </div>
-
-    <!-- 2. TAB 1: EVALUASI PERMINTAAN KUOTA PENUH -->
-    <div id="kpView_quota" class="kp-view mt-7">
         <div class="nice-card">
             <div class="nice-card-body space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#ebeef4] pb-2">
@@ -137,7 +124,7 @@
                                     <span class="px-2.5 py-1 rounded-[4px] font-bold text-[11px] {{ $isPending ? 'badge-soft-warning' : ($qr->kaprodi_decision === 'rejected' ? 'badge-soft-danger' : 'badge-soft-success') }}">
                                         {{ $isPending ? 'Menunggu Evaluasi Kaprodi' : ($qr->kaprodi_decision === 'rejected' ? 'Ditolak' : 'Disetujui & Kuota Diperbarui') }}
                                     </span>
-                                    <span class="text-[11px] font-mono text-[#919191]">{{ $qr->created_at->diffForHumans() }}</span>
+                                    <span class="text-[11px] font-mono text-[#919191]">{{ $qr->created_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y, H:i') }} WIB</span>
                                 </div>
                             </div>
 
@@ -200,7 +187,18 @@
     </div>
 
     <!-- 3. TAB 2: VALIDASI JALUR MBKM -->
-    <div id="kpView_mbkm" class="kp-view hidden mt-7">
+    <div id="kpView_mbkm" class="kp-view hidden space-y-6">
+        <div class="pagetitle">
+            <h1>Validasi Konversi MBKM (20 SKS)</h1>
+            <nav aria-label="Breadcrumb">
+                <ol class="nice-breadcrumb mb-0!">
+                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li class="breadcrumb-sep">/</li>
+                    <li class="active">Validasi Jalur MBKM</li>
+                </ol>
+            </nav>
+        </div>
+
         <div class="nice-card">
             <div class="nice-card-body space-y-4">
                 <h5 class="nice-card-title">Validasi Konversi MBKM <span>| 20 SKS</span></h5>
@@ -279,28 +277,162 @@
         </div>
     </div>
 
-    <!-- 4. TAB 3: MANAJEMEN MASA KRS & MATA KULIAH -->
-    <div id="kpView_krs_management" class="kp-view hidden mt-7 space-y-6">
+    <!-- 3B. TAB: KENDALI MASA PENGISIAN KRS (Otoritas Kaprodi + Auto-ACC saat ditutup) -->
+    <div id="kpView_krs_period" class="kp-view hidden space-y-6">
+        <div class="pagetitle">
+            <h1>Kendali Masa Pengisian KRS</h1>
+            <nav aria-label="Breadcrumb">
+                <ol class="nice-breadcrumb mb-0!">
+                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li class="breadcrumb-sep">/</li>
+                    <li class="active">Kendali Masa KRS</li>
+                </ol>
+            </nav>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="nice-card info-card sales-card mb-0!">
+                <div class="nice-card-body">
+                    <h5 class="nice-card-title">Status Masa KRS <span>| Ganjil 2026/2027</span></h5>
+                    <div class="flex items-center">
+                        <div class="card-icon">
+                            <x-icon name="key" class="w-7 h-7" />
+                        </div>
+                        <div class="ps-4">
+                            <h6 class="{{ $isKrsOpen ? 'text-[#2eca6a]!' : 'text-[#ff771d]!' }} text-[22px]!">{{ $isKrsOpen ? 'DIBUKA' : 'DITUTUP' }}</h6>
+                            <span class="text-[#51678f] text-[12px] pt-1 block">Otoritas Kaprodi S1 TI</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nice-card info-card revenue-card mb-0!">
+                <div class="nice-card-body">
+                    <h5 class="nice-card-title">Status ACC Mahasiswa <span>| {{ $stats['total_students'] ?? 0 }} Mhs</span></h5>
+                    <div class="flex items-center">
+                        <div class="card-icon">
+                            <x-icon name="check-circle" class="w-7 h-7" />
+                        </div>
+                        <div class="ps-4">
+                            <h6 class="tabular-nums">{{ $stats['approved_krs'] ?? 0 }}</h6>
+                            <span class="text-[#ff771d] text-[13px] font-bold pt-1">{{ $stats['unapproved_krs'] ?? 0 }} Belum ACC</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nice-card info-card customers-card mb-0!">
+                <div class="nice-card-body">
+                    <h5 class="nice-card-title">Katalog Kelas Aktif <span>| S1 TI</span></h5>
+                    <div class="flex items-center">
+                        <div class="card-icon">
+                            <x-icon name="book-open" class="w-7 h-7" />
+                        </div>
+                        <div class="ps-4">
+                            <h6 class="tabular-nums">{{ $stats['total_courses'] ?? 0 }}</h6>
+                            <span class="text-[#dc3545] text-[13px] font-bold pt-1">{{ $stats['full_classes'] ?? 0 }} Penuh</span>
+                            <span class="text-[#899bbd] text-[13px] pt-1 ps-1">kelas</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <div class="nice-card mb-0!">
-            <div class="nice-card-body-padded flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h5 class="nice-card-title p-0!">Kendali Masa Pengisian KRS</h5>
+            <div class="nice-card-body-padded flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <h5 class="nice-card-title p-0!">Kendali Pembukaan &amp; Penutupan Masa Pengisian KRS</h5>
+                    <p class="text-[13px] text-[#444444] m-0">
+                        Kaprodi menentukan kapan masa pengisian KRS dibuka dan ditutup. Apabila masa pengisian KRS <strong>ditutup/berakhir</strong>, seluruh KRS mahasiswa yang belum di-ACC akan <strong>ter-ACC otomatis oleh sistem</strong>.
+                    </p>
                 </div>
                 <button
                     type="button"
-                    onclick="toggleMasaKrs()"
+                    onclick="toggleMasaKrsKaprodi()"
                     class="px-5 py-2.5 text-xs font-bold inline-flex items-center gap-2 shrink-0 {{ $isKrsOpen ? 'btn-nice-warning' : 'btn-nice-success' }}"
                 >
                     <x-icon name="key" class="w-4 h-4" />
-                    <span>{{ $isKrsOpen ? 'Tutup Masa KRS' : 'Buka Masa KRS' }}</span>
+                    <span>{{ $isKrsOpen ? 'Tutup Masa KRS (Auto-ACC)' : 'Buka Masa Pengisian KRS' }}</span>
                 </button>
             </div>
         </div>
 
         <div class="nice-card mb-0!">
+            <div class="nice-card-body">
+                <h5 class="nice-card-title">Status KRS Mahasiswa Saat Ini</h5>
+                <div class="overflow-x-auto">
+                    <table class="nice-table text-[13px]!">
+                        <thead>
+                            <tr>
+                                <th>Mahasiswa</th>
+                                <th>NIM</th>
+                                <th>Jalur</th>
+                                <th class="text-center!">Beban SKS</th>
+                                <th>Status Pengesahan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($students ?? [] as $st)
+                                @php
+                                    $stKrs = $st->krs;
+                                    $stStatus = $stKrs->status ?? 'draft';
+                                    $stSks = $stKrs ? $stKrs->courses->sum('sks') : 0;
+                                @endphp
+                                <tr>
+                                    <td class="font-bold text-[#012970]">{{ $st->name }}</td>
+                                    <td class="font-mono text-[#4154f1] font-bold">{{ $st->identifier }}</td>
+                                    <td><span class="px-2 py-0.5 rounded text-[11px] font-bold uppercase badge-soft-primary">{{ $stKrs->path ?? 'reguler' }}</span></td>
+                                    <td class="text-center font-mono font-bold text-[#012970]">{{ $stSks }} SKS</td>
+                                    <td>
+                                        <span class="px-2.5 py-0.5 rounded text-[11px] font-bold {{ $stStatus === 'approved' ? 'badge-soft-success' : ($stStatus === 'revision' ? 'badge-soft-danger' : 'badge-soft-warning') }}">
+                                            {{ $stStatus === 'approved' ? 'Sudah ACC (Resmi)' : ($stStatus === 'revision' ? 'Perlu Revisi' : 'Menunggu ACC') }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. TAB 3: JADWAL & TAMBAH MATA KULIAH (Awal & Kelas Penuh) -->
+    <div id="kpView_krs_management" class="kp-view hidden space-y-6">
+        <div class="pagetitle">
+            <h1>Jadwal &amp; Tambah Mata Kuliah</h1>
+            <nav aria-label="Breadcrumb">
+                <ol class="nice-breadcrumb mb-0!">
+                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li class="breadcrumb-sep">/</li>
+                    <li class="active">Jadwal &amp; Tambah MK</li>
+                </ol>
+            </nav>
+        </div>
+
+        <div class="nice-card mb-0!">
             <div class="nice-card-body space-y-4">
-                <h5 class="nice-card-title border-b border-[#ebeef4] pb-3!">Tambah Mata Kuliah</h5>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#ebeef4] pb-3">
+                    <div>
+                        <h5 class="nice-card-title p-0!">Tambah Mata Kuliah &amp; Penyusunan Jadwal Perkuliahan</h5>
+                        <p class="text-xs text-[#51678f] m-0 mt-0.5">Kaprodi menyusun jadwal perkuliahan dari awal semester maupun membuka kelas/rombel tambahan saat kelas penuh. Sistem memeriksa bentrok ruangan dan menampilkan opsi ruangan yang tersedia.</p>
+                    </div>
+                    @if($fullCourses->isNotEmpty())
+                        <select id="prefillFullCourse" onchange="prefillFromFullCourse()" class="nice-select text-xs! font-semibold w-auto!">
+                            <option value="">-- Isi Cepat dari Kelas Penuh ({{ $fullCourses->count() }}) --</option>
+                            @foreach($fullCourses as $fc)
+                                <option value="{{ $fc->id }}"
+                                    data-code="{{ $fc->code }}"
+                                    data-name="{{ $fc->name }}"
+                                    data-sks="{{ $fc->sks }}"
+                                    data-lecturer="{{ $fc->lecturer }}"
+                                    data-mandatory="{{ $fc->is_mandatory ? '1' : '0' }}">
+                                    {{ $fc->code }} - {{ $fc->name }} ({{ $fc->enrolled }}/{{ $fc->quota }})
+                                </option>
+                            @endforeach
+                        </select>
+                    @endif
+                </div>
 
                 <form onsubmit="handleStoreCourse(event)" class="space-y-4 text-[13px]">
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
@@ -343,7 +475,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                         <div>
                             <label for="addMkDay" class="block font-semibold text-[#012970] mb-1">Hari</label>
-                            <select id="addMkDay" class="nice-select">
+                            <select id="addMkDay" onchange="updateKaprodiRoomAvailability()" class="nice-select">
                                 <option value="Senin">Senin</option>
                                 <option value="Selasa">Selasa</option>
                                 <option value="Rabu">Rabu</option>
@@ -354,20 +486,29 @@
                         <div>
                             <label for="addMkStart" class="block font-semibold text-[#012970] mb-1">Jam Mulai - Selesai</label>
                             <div class="flex items-center gap-1">
-                                <input type="text" id="addMkStart" aria-label="Jam Mulai" value="09:30" class="nice-input text-center font-mono" />
+                                <input type="time" id="addMkStart" aria-label="Jam Mulai" value="09:30" onchange="updateKaprodiRoomAvailability()" class="nice-input text-center font-mono" />
                                 <span class="text-[#899bbd]">-</span>
-                                <input type="text" id="addMkEnd" aria-label="Jam Selesai" value="12:00" class="nice-input text-center font-mono" />
+                                <input type="time" id="addMkEnd" aria-label="Jam Selesai" value="12:00" onchange="updateKaprodiRoomAvailability()" class="nice-input text-center font-mono" />
                             </div>
                         </div>
                         <div>
                             <label for="addMkRoom" class="block font-semibold text-[#012970] mb-1">Ruangan / Laboratorium</label>
-                            <input type="text" id="addMkRoom" required value="Lab Rekayasa Perangkat Lunak" class="nice-input" />
+                            @php
+                                $kpRoomOptions = $rooms->pluck('name')->merge($allCourses->pluck('room'))->unique()->sort()->values();
+                            @endphp
+                            <select id="addMkRoom" required onchange="updateKaprodiRoomAvailability(false)" class="nice-select">
+                                @foreach($kpRoomOptions as $roomName)
+                                    <option value="{{ $roomName }}">{{ $roomName }}</option>
+                                @endforeach
+                            </select>
                         </div>
                         <div>
                             <label for="addMkLecturer" class="block font-semibold text-[#012970] mb-1">Dosen Pengampu</label>
-                            <input type="text" id="addMkLecturer" required value="Dr. Arik Kurniawati, S.Kom., M.T." class="nice-input" />
+                            <input type="text" id="addMkLecturer" required value="Fika Hastarita Rachman, S.T., M.Eng." class="nice-input" />
                         </div>
                     </div>
+
+                    <div id="addMkRoomStatus" class="p-3 rounded-[5px] text-xs border"></div>
 
                     <div class="pt-1">
                         <button type="submit" class="py-2.5 px-5 btn-nice-primary text-[13px] inline-flex items-center gap-1.5">
@@ -425,7 +566,18 @@
     </div>
 
     <!-- 5. TAB 4: ANALISIS RUANG & DOSEN -->
-    <div id="kpView_analysis" class="kp-view hidden mt-7">
+    <div id="kpView_analysis" class="kp-view hidden space-y-6">
+        <div class="pagetitle">
+            <h1>Distribusi Ruangan &amp; Beban Dosen</h1>
+            <nav aria-label="Breadcrumb">
+                <ol class="nice-breadcrumb mb-0!">
+                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li class="breadcrumb-sep">/</li>
+                    <li class="active">Distribusi Ruangan</li>
+                </ol>
+            </nav>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="nice-card mb-0!">
                 <div class="nice-card-body">
@@ -467,34 +619,91 @@
         </div>
     </div>
 
-    <!-- 6. TAB 5: LOG SISTEM & AUDIT -->
-    <div id="kpView_logs" class="kp-view hidden mt-7">
-        <div class="nice-card">
-            <div class="nice-card-body space-y-4">
-                <div class="flex items-center justify-between gap-3 border-b border-[#ebeef4] pb-2">
-                    <h5 class="nice-card-title pb-1!">Audit Log Aktivitas Sistem &amp; Kaprodi <span>| {{ count($logs ?? []) }} Log</span></h5>
-                </div>
-
-                <div class="activity">
-                    @forelse($logs ?? [] as $log)
-                        <div class="activity-item">
-                            <div class="activite-label">{{ $log->created_at->diffForHumans(null, true) }}</div>
-                            <span class="activity-badge bg-[#4154f1]"></span>
-                            <div class="activity-content">
-                                <strong class="text-[#012970] text-[14px] block">{{ $log->title }}</strong>
-                                <span class="text-[#444444] text-[13px]">{{ $log->detail }}</span>
-                            </div>
-                        </div>
-                    @empty
-                        <div class="py-10 text-center text-[#899bbd] text-[13px]">Belum ada riwayat aktivitas sistem.</div>
-                    @endforelse
-                </div>
-            </div>
-        </div>
-    </div>
 </section>
 
+@php
+    $kaprodiSchedulesJson = $allCourses->map(fn($c) => [
+        'code' => $c->code,
+        'name' => $c->name,
+        'kelas' => $c->kelas,
+        'day' => $c->day,
+        'time_start' => $c->time_start,
+        'time_end' => $c->time_end,
+        'room' => $c->room,
+    ])->values();
+@endphp
+
 <script>
+    const kaprodiCoursesSchedule = @json($kaprodiSchedulesJson);
+
+    function updateKaprodiRoomAvailability(autoSelectFree = true) {
+        const dayEl = document.getElementById('addMkDay');
+        const startEl = document.getElementById('addMkStart');
+        const endEl = document.getElementById('addMkEnd');
+        const roomEl = document.getElementById('addMkRoom');
+        const statusEl = document.getElementById('addMkRoomStatus');
+        if (!dayEl || !startEl || !endEl || !roomEl || !statusEl) return;
+
+        const day = dayEl.value;
+        const start = startEl.value;
+        const end = endEl.value;
+
+        if (!start || !end || end <= start) {
+            statusEl.className = 'p-3 rounded-[5px] text-xs border bg-[#fff3cd] border-[#ffe69c] text-[#664d03]';
+            statusEl.textContent = 'Pastikan Jam Selesai lebih akhir daripada Jam Mulai untuk memeriksa ketersediaan ruangan.';
+            return;
+        }
+
+        const busyMap = {};
+        kaprodiCoursesSchedule.forEach(c => {
+            if (c.day === day && start < c.time_end && end > c.time_start) {
+                busyMap[c.room] = c;
+            }
+        });
+
+        const freeRooms = [];
+        Array.from(roomEl.options).forEach(opt => {
+            const roomName = opt.value;
+            if (busyMap[roomName]) {
+                opt.disabled = true;
+                opt.textContent = `${roomName} — Terpakai (${busyMap[roomName].code} ${busyMap[roomName].kelas})`;
+            } else {
+                opt.disabled = false;
+                opt.textContent = `${roomName} (Tersedia)`;
+                freeRooms.push(roomName);
+            }
+        });
+
+        if (autoSelectFree && busyMap[roomEl.value] && freeRooms.length > 0) {
+            roomEl.value = freeRooms[0];
+        }
+
+        const currentRoom = roomEl.value;
+        if (busyMap[currentRoom]) {
+            const c = busyMap[currentRoom];
+            const buttonsHtml = freeRooms.map(r => `<button type="button" onclick="selectKaprodiRoom('${r.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded bg-white border border-[#198754] text-[#146c43] font-semibold hover:bg-[#d1e7dd]">${r}</button>`).join(' ');
+            statusEl.className = 'p-3 rounded-[5px] text-xs border bg-[#f8d7da] border-[#f5c2c7] text-[#842029] space-y-2';
+            statusEl.innerHTML = `<div><strong>Bentrok Ruangan:</strong> ${currentRoom} terpakai oleh <strong>${c.code} - ${c.name}</strong> (${c.kelas}, ${c.time_start}-${c.time_end} WIB).</div>` +
+                (freeRooms.length > 0
+                    ? `<div class="flex flex-wrap items-center gap-1.5"><span>Opsi ruangan tersedia:</span> ${buttonsHtml}</div>`
+                    : `<div>Semua ruangan sedang terpakai pada jam tersebut. Silakan pilih hari atau jam lain.</div>`);
+        } else {
+            const freeListText = freeRooms.length > 0 ? freeRooms.join(', ') : '-';
+            statusEl.className = 'p-3 rounded-[5px] text-xs border bg-[#e0f8e9] border-[#b8f0cd] text-[#146c43]';
+            statusEl.innerHTML = `<strong>Ruangan Tersedia:</strong> ${currentRoom} kosong pada ${day}, ${start} - ${end} WIB. Opsi kosong lainnya: <span class="font-semibold">${freeListText}</span>.`;
+        }
+    }
+
+    function selectKaprodiRoom(roomName) {
+        const roomEl = document.getElementById('addMkRoom');
+        if (roomEl) {
+            roomEl.value = roomName;
+            updateKaprodiRoomAvailability(false);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => updateKaprodiRoomAvailability());
+
     function switchKaprodiTab(tab) {
         document.querySelectorAll('.kp-view').forEach(el => el.classList.add('hidden'));
         const targetView = document.getElementById('kpView_' + tab);
@@ -508,15 +717,18 @@
         }
     }
 
-    function toggleMasaKrs() {
+    function toggleMasaKrsKaprodi() {
+        const isOpen = @json($isKrsOpen);
         Swal.fire({
-            title: 'Ubah Status Masa Pengisian KRS?',
-            text: 'Perubahan status masa KRS akan divalidasi oleh Sistem SIAKAD dan disiarkan ke seluruh portal aktor.',
+            title: isOpen ? 'Tutup Masa Pengisian KRS?' : 'Buka Masa Pengisian KRS?',
+            text: isOpen
+                ? 'Menutup masa pengisian KRS akan mengunci pengubahan mata kuliah dan meng-ACC otomatis seluruh KRS mahasiswa yang belum disahkan.'
+                : 'Membuka masa pengisian KRS akan mengizinkan mahasiswa memilih dan mengubah mata kuliah di SIAKAD.',
             icon: 'question',
             showCancelButton: true,
             confirmButtonColor: '#4154f1',
             cancelButtonColor: '#899bbd',
-            confirmButtonText: 'Ya, Ubah Status',
+            confirmButtonText: isOpen ? 'Ya, Tutup & Auto-ACC' : 'Ya, Buka Masa KRS',
             cancelButtonText: 'Batal'
         }).then((result) => {
             if (result.isConfirmed) {
@@ -543,6 +755,22 @@
                 });
             }
         });
+    }
+
+    function prefillFromFullCourse() {
+        const sel = document.getElementById('prefillFullCourse');
+        if (!sel || !sel.value) return;
+        const opt = sel.options[sel.selectedIndex];
+        document.getElementById('addMkId').value = sel.value + '-C';
+        document.getElementById('addMkCode').value = opt.getAttribute('data-code') || '';
+        document.getElementById('addMkName').value = opt.getAttribute('data-name') || '';
+        document.getElementById('addMkSks').value = opt.getAttribute('data-sks') || 3;
+        document.getElementById('addMkKelas').value = 'IF 7C';
+        document.getElementById('addMkMandatory').value = opt.getAttribute('data-mandatory') || '1';
+        if (opt.getAttribute('data-lecturer')) {
+            document.getElementById('addMkLecturer').value = opt.getAttribute('data-lecturer');
+        }
+        updateKaprodiRoomAvailability();
     }
 
     function executeQuotaDecision(requestId, action, courseName, addQuota) {

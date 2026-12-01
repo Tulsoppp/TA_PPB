@@ -1,141 +1,138 @@
 @extends('layouts.app', ['title' => 'Portal Mahasiswa | SIAKAD KRS UTM'])
 
 @section('content')
-<div class="pagetitle flex flex-col md:flex-row md:items-center justify-between gap-4 animate-view">
-    <div>
-        <h1>Selamat Datang, {{ $user->name }}</h1>
-        <nav aria-label="Breadcrumb">
-            <ol class="nice-breadcrumb mb-0!">
-                <li><a href="{{ route('dashboard') }}">Home</a></li>
-                <li class="breadcrumb-sep">/</li>
-                <li>Portal Mahasiswa</li>
-                <li class="breadcrumb-sep">/</li>
-                <li class="active">NIM. <span class="font-mono">{{ $user->identifier }}</span> &middot; Kelas {{ $user->kelas ?? 'IF 7B' }} &middot; Semester {{ $user->semester ?? 5 }}</li>
-            </ol>
-        </nav>
-    </div>
-    <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="switchMainTab('krs')" class="px-4 py-2 btn-nice-primary text-[13px] inline-flex items-center gap-2">
-            <x-icon name="book-open" class="w-4 h-4" />
-            <span>Rencanakan KRS</span>
-        </button>
-        <button type="button" onclick="switchMainTab('cetak')" class="px-4 py-2 btn-nice-outline text-[13px] inline-flex items-center gap-2">
-            <x-icon name="printer" class="w-4 h-4 text-[#4154f1]" />
-            <span>Cetak Lembar</span>
-        </button>
-    </div>
-</div>
-
-<section class="section dashboard animate-view mt-4">
-    <!-- 1. TOP 3 KPI INFO CARDS (NiceAdmin .info-card) -->
-    @php
-        $percentSks = min(100, round(($totalSks / max(1, $user->max_sks)) * 100));
-        $status = $krs->status;
-        $statusBadge = [
-            'draft' => 'badge-soft-secondary',
-            'submitted' => 'badge-soft-warning',
-            'approved' => 'badge-soft-success',
-            'revision' => 'badge-soft-danger',
-        ];
-        $statusText = [
-            'draft' => 'Draf Belum Diajukan',
-            'submitted' => 'Menunggu Validasi ACC',
-            'approved' => 'Terverifikasi & ACC (Resmi)',
-            'revision' => 'Perlu Perbaikan / Revisi',
-        ];
-    @endphp
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-        <!-- Card 1: GPA / IPK Card -->
-        <div class="nice-card info-card customers-card mb-0!">
-            <div class="nice-card-body">
-                <h5 class="nice-card-title">IPK</h5>
-                <div class="flex items-center">
-                    <div class="card-icon">
-                        <x-icon name="chart-bar" class="w-7 h-7" />
-                    </div>
-                    <div class="ps-4">
-                        <h6 class="tabular-nums">{{ number_format($user->ipk, 2) }}</h6>
-                        <span class="text-[#012970] text-[13px] font-bold pt-1">IPS {{ number_format($user->ips, 2) }}</span>
-                        <span class="text-[#899bbd] text-[13px] pt-1 ps-1">&middot; Maks {{ $user->max_sks }} SKS</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Card 2: Status UKT & KRS Card -->
-        <div class="nice-card info-card sales-card mb-0!">
-            <div class="nice-card-body">
-                <h5 class="nice-card-title">Status KRS <span>| {{ strtoupper($krs->path ?? 'Reguler') }}</span></h5>
-                <div class="flex items-center">
-                    <div class="card-icon">
-                        <x-icon name="credit-card" class="w-7 h-7" />
-                    </div>
-                    <div class="ps-4 min-w-0">
-                        <span class="inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-[4px] {{ $statusBadge[$status] ?? 'badge-soft-secondary' }}">
-                            {{ $statusText[$status] ?? ucfirst($status) }}
-                        </span>
-                        <div class="mt-1.5 text-[13px]">
-                            <span class="font-bold {{ ($user->ukt_status ?? 'Lunas') === 'Lunas' ? 'text-[#2eca6a]' : 'text-[#dc3545]' }}">UKT {{ $user->ukt_status ?? 'Lunas' }}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Card 3: Progress Beban Studi -->
-        <div class="nice-card info-card revenue-card mb-0!">
-            <div class="nice-card-body">
-                <h5 class="nice-card-title">Beban SKS</h5>
-                <div class="flex items-center">
-                    <div class="card-icon">
-                        <x-icon name="academic-cap" class="w-7 h-7" />
-                    </div>
-                    <div class="ps-4 flex-1">
-                        <div class="flex items-baseline gap-2">
-                            <h6 class="tabular-nums" id="topSksDisplay">{{ $totalSks }} / {{ $user->max_sks }}</h6>
-                            <span class="text-[#4154f1] text-[13px] font-bold" id="topSksPercentDisplay">{{ $percentSks }}%</span>
-                        </div>
-                        <div class="mt-2 w-full nice-progress-track h-2" role="progressbar" aria-valuenow="{{ $percentSks }}" aria-valuemin="0" aria-valuemax="100" aria-label="Persentase SKS terisi">
-                            <div class="h-2 nice-progress-fill" style="width: {{ $percentSks }}%"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- Alert jika Masa KRS Belum Dibuka -->
-    @if(!$isKrsOpen)
-        <div role="alert" class="mt-6 p-4 rounded-[5px] bg-[#fff3cd] border border-[#ffe69c] text-[#664d03] text-[13px] flex items-start sm:items-center gap-3">
-            <x-icon name="exclamation-triangle" class="w-5 h-5 text-[#ff771d] shrink-0 mt-0.5 sm:mt-0" />
+<section class="section dashboard animate-view">
+    <!-- 2. VIEW TAB: DASHBOARD & JADWAL (Welcome & KPI ONLY in Dashboard!) -->
+    <div id="view_dashboard" class="main-view space-y-6">
+        <div class="pagetitle no-print flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-                <div class="font-bold">Perhatian: Masa Pengisian KRS Belum Dibuka oleh Kaprodi</div>
-                <p class="mt-0.5 mb-0">Anda dapat melihat jadwal penawaran mata kuliah, namun penambahan mata kuliah ke draf KRS dikunci hingga Kaprodi membuka masa KRS.</p>
+                <h1>Selamat Datang, {{ $user->name }}</h1>
+                <nav aria-label="Breadcrumb">
+                    <ol class="nice-breadcrumb mb-0!">
+                        <li><a href="{{ route('dashboard') }}">Home</a></li>
+                        <li class="breadcrumb-sep">/</li>
+                        <li>Portal Mahasiswa</li>
+                        <li class="breadcrumb-sep">/</li>
+                        <li class="active">NIM. <span class="font-mono">{{ $user->identifier }}</span> &middot; Kelas {{ $user->kelas ?? 'IF 7B' }} &middot; Semester {{ $user->semester ?? 5 }}</li>
+                    </ol>
+                </nav>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="switchMainTab('krs')" class="px-4 py-2 btn-nice-primary text-[13px] inline-flex items-center gap-2">
+                    <x-icon name="book-open" class="w-4 h-4" />
+                    <span>Rencanakan KRS</span>
+                </button>
             </div>
         </div>
-    @endif
 
-    <!-- Alert Wejangan / Catatan Dosen Wali jika ada -->
-    @if($krs->advisor_note)
-        <div role="status" class="mt-6 p-4 rounded-[5px] border text-[13px] space-y-1 {{ $krs->status === 'approved' ? 'bg-[#e0f8e9] border-[#b8f0cd] text-[#0f5132]' : 'bg-[#f8d7da] border-[#f5c2c7] text-[#842029]' }}">
-            <div class="font-bold flex items-center gap-1.5">
-                <x-icon name="{{ $krs->status === 'approved' ? 'check-circle' : 'exclamation-circle' }}" class="w-4 h-4 {{ $krs->status === 'approved' ? 'text-[#2eca6a]' : 'text-[#dc3545]' }}" />
-                <span>{{ $krs->status === 'approved' ? 'Pengesahan & Wejangan Dosen Wali (ACC)' : 'Catatan Revisi dari Dosen Wali' }}</span>
+        <!-- TOP 3 KPI INFO CARDS -->
+        @php
+            $percentSks = min(100, round(($totalSks / max(1, $user->max_sks)) * 100));
+            $status = $krs->status;
+            $statusBadge = [
+                'draft' => 'badge-soft-warning',
+                'submitted' => 'badge-soft-warning',
+                'approved' => 'badge-soft-success',
+                'revision' => 'badge-soft-danger',
+            ];
+            $statusText = [
+                'draft' => 'Aktif (Menunggu ACC Dosen Wali)',
+                'submitted' => 'Menunggu Validasi ACC',
+                'approved' => 'Terverifikasi & ACC (Resmi)',
+                'revision' => 'Perlu Perbaikan / Revisi',
+            ];
+        @endphp
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+            <!-- Card 1: GPA / IPK Card -->
+            <div class="nice-card info-card customers-card mb-0!">
+                <div class="nice-card-body">
+                    <h5 class="nice-card-title">IPK</h5>
+                    <div class="flex items-center">
+                        <div class="card-icon">
+                            <x-icon name="chart-bar" class="w-7 h-7" />
+                        </div>
+                        <div class="ps-4">
+                            <h6 class="tabular-nums">{{ number_format($user->ipk, 2) }}</h6>
+                            <span class="text-[#012970] text-[13px] font-bold pt-1">IPS {{ number_format($user->ips, 2) }}</span>
+                            <span class="text-[#899bbd] text-[13px] pt-1 ps-1">&middot; Maks {{ $user->max_sks }} SKS</span>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <p class="italic m-0">"{{ $krs->advisor_note }}"</p>
-            <div class="text-[11px] font-mono pt-1 opacity-80">
-                Dosen Pembimbing Akademik: {{ optional($user->advisor)->name }} | {{ optional($krs->validated_at)->format('d M Y, H:i') }} WIB
+
+            <!-- Card 2: Status UKT & KRS Card -->
+            <div class="nice-card info-card sales-card mb-0!">
+                <div class="nice-card-body">
+                    <h5 class="nice-card-title">Status KRS <span>| {{ strtoupper($krs->path ?? 'Reguler') }}</span></h5>
+                    <div class="flex items-center">
+                        <div class="card-icon">
+                            <x-icon name="credit-card" class="w-7 h-7" />
+                        </div>
+                        <div class="ps-4 min-w-0">
+                            <span class="inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-[4px] {{ $statusBadge[$status] ?? 'badge-soft-secondary' }}">
+                                {{ $statusText[$status] ?? ucfirst($status) }}
+                            </span>
+                            <div class="mt-1.5 text-[13px]">
+                                <span class="font-bold {{ ($user->ukt_status ?? 'Lunas') === 'Lunas' ? 'text-[#2eca6a]' : 'text-[#dc3545]' }}">UKT {{ $user->ukt_status ?? 'Lunas' }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
+
+            <!-- Card 3: Progress Beban Studi -->
+            <div class="nice-card info-card revenue-card mb-0!">
+                <div class="nice-card-body">
+                    <h5 class="nice-card-title">Beban SKS</h5>
+                    <div class="flex items-center">
+                        <div class="card-icon">
+                            <x-icon name="academic-cap" class="w-7 h-7" />
+                        </div>
+                        <div class="ps-4 flex-1">
+                            <div class="flex items-baseline gap-2">
+                                <h6 class="tabular-nums" id="topSksDisplay">{{ $totalSks }} / {{ $user->max_sks }}</h6>
+                                <span class="text-[#4154f1] text-[13px] font-bold" id="topSksPercentDisplay">{{ $percentSks }}%</span>
+                            </div>
+                            <div class="mt-2 w-full nice-progress-track h-2" role="progressbar" aria-valuenow="{{ $percentSks }}" aria-valuemin="0" aria-valuemax="100" aria-label="Persentase SKS terisi">
+                                <div class="h-2 nice-progress-fill" style="width: {{ $percentSks }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
         </div>
-    @endif
 
-    <!-- 2. VIEW TAB: DASHBOARD & JADWAL (NiceAdmin col-lg-8 + col-lg-4) -->
-    <div id="view_dashboard" class="main-view mt-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Alert jika Masa KRS Belum Dibuka -->
+        @if(!$isKrsOpen)
+            <div role="alert" class="p-4 rounded-[5px] bg-[#fff3cd] border border-[#ffe69c] text-[#664d03] text-[13px] flex items-start sm:items-center gap-3">
+                <x-icon name="exclamation-triangle" class="w-5 h-5 text-[#ff771d] shrink-0 mt-0.5 sm:mt-0" />
+                <div>
+                    <div class="font-bold">Perhatian: Masa Pengisian KRS Ditutup oleh Kaprodi</div>
+                    <p class="mt-0.5 mb-0">Pengisian atau perubahan mata kuliah dikunci sementara karena masa pengisian KRS sedang ditutup oleh Kaprodi.</p>
+                </div>
+            </div>
+        @endif
 
-        <!-- Left 8 Cols: Weekly Timetable -->
-        <div class="lg:col-span-8 nice-card mb-0!">
+        <!-- Alert Wejangan / Catatan Dosen Wali jika ada -->
+        @if($krs->advisor_note)
+            <div role="status" class="p-4 rounded-[5px] border text-[13px] space-y-1 {{ $krs->status === 'approved' ? 'bg-[#e0f8e9] border-[#b8f0cd] text-[#0f5132]' : 'bg-[#f8d7da] border-[#f5c2c7] text-[#842029]' }}">
+                <div class="font-bold flex items-center gap-1.5">
+                    <x-icon name="{{ $krs->status === 'approved' ? 'check-circle' : 'exclamation-circle' }}" class="w-4 h-4 {{ $krs->status === 'approved' ? 'text-[#2eca6a]' : 'text-[#dc3545]' }}" />
+                    <span>{{ $krs->status === 'approved' ? 'Pengesahan & Wejangan Dosen Wali (ACC)' : 'Catatan Revisi dari Dosen Wali' }}</span>
+                </div>
+                <p class="italic m-0">"{{ $krs->advisor_note }}"</p>
+                <div class="text-[11px] font-mono pt-1 opacity-80">
+                    Dosen Pembimbing Akademik: {{ optional($user->advisor)->name }} @if($krs->validated_at) | {{ $krs->validated_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y, H:i') }} WIB @endif
+                </div>
+            </div>
+        @endif
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Full Width: Weekly Timetable -->
+        <div class="lg:col-span-12 nice-card mb-0!">
             <div class="nice-card-body space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#ebeef4] pb-2">
                     <h5 class="nice-card-title pb-1!">Jadwal Kuliah Mingguan <span>| Gasal 2026/2027</span></h5>
@@ -297,40 +294,34 @@
                 </div>
             </div>
         </div>
-
-        <!-- Right 4 Cols: Recent Activity Timeline -->
-        <div class="lg:col-span-4 nice-card mb-0!">
-            <div class="nice-card-body">
-                <h5 class="nice-card-title">Aktivitas Terbaru</h5>
-
-                <div class="activity">
-                    @forelse($studentLogs ?? [] as $sLog)
-                        <div class="activity-item">
-                            <div class="activite-label">{{ $sLog->created_at->diffForHumans(null, true) }}</div>
-                            <span class="activity-badge bg-[#4154f1]"></span>
-                            <div class="activity-content">
-                                <strong class="text-[#012970] block text-[13px]">{{ $sLog->title }}</strong>
-                                <span class="text-[#444444] text-[13px]">{{ $sLog->detail }}</span>
-                            </div>
-                        </div>
-                    @empty
-                        <div class="activity-item">
-                            <div class="activite-label">Aktif</div>
-                            <span class="activity-badge bg-[#2eca6a]"></span>
-                            <div class="activity-content">
-                                <strong class="text-[#012970] block text-[13px]">Portal SIAKAD Siap</strong>
-                                <span class="text-[#444444] text-[13px]">Silakan pilih mata kuliah di menu KRS Reguler atau ajukan MBKM.</span>
-                            </div>
-                        </div>
-                    @endforelse
-                </div>
-            </div>
         </div>
 
     </div>
 
     <!-- 3. VIEW TAB: PENGISIAN KRS REGULER -->
-    <div id="view_krs" class="main-view hidden mt-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div id="view_krs" class="main-view hidden space-y-6">
+        <div class="pagetitle no-print">
+            <h1>Pengisian KRS Reguler</h1>
+            <nav aria-label="Breadcrumb">
+                <ol class="nice-breadcrumb mb-0!">
+                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li class="breadcrumb-sep">/</li>
+                    <li class="active">KRS Reguler &middot; {{ $totalSks }}/{{ $user->max_sks }} SKS</li>
+                </ol>
+            </nav>
+        </div>
+
+        @if(!$isKrsOpen)
+            <div class="p-4 rounded-[5px] bg-[#fff3cd] border border-[#ffe69c] text-[#664d03] text-xs font-semibold">
+                Masa pengisian KRS saat ini sedang ditutup oleh Kaprodi. Penambahan, penggantian, dan pembatalan mata kuliah dinonaktifkan sementara.
+            </div>
+        @elseif($krs->status === 'approved')
+            <div class="p-4 rounded-[5px] bg-[#d1e7dd] border border-[#a3cfbb] text-[#0f5132] text-xs font-semibold">
+                KRS Anda sudah berstatus Disahkan (ACC Resmi), sehingga pilihan mata kuliah telah dikunci dan tidak dapat ditambah, diganti, atau dibatalkan.
+            </div>
+        @endif
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
         <!-- Left 8 Cols: Offerings Table -->
         <div class="lg:col-span-8 nice-card mb-0! overflow-hidden">
@@ -367,8 +358,13 @@
                                 @php
                                     $isEnrolled = in_array($c->id, $selectedCourseIds);
                                     $isFull = $c->enrolled >= $c->quota;
+                                    $clashingWith = !$isEnrolled ? $krs->courses->first(function($ec) use ($c) {
+                                        if ($ec->id === $c->id || $ec->day !== $c->day) return false;
+                                        return (strtotime($c->time_start) < strtotime($ec->time_end)) && (strtotime($c->time_end) > strtotime($ec->time_start));
+                                    }) : null;
+                                    $sameCodeEnrolled = !$isEnrolled ? $krs->courses->first(fn($ec) => $ec->code === $c->code && $ec->id !== $c->id) : null;
                                 @endphp
-                                <tr class="course-row"
+                                <tr class="course-row {{ $clashingWith ? 'bg-[#f8d7da]/20' : '' }}"
                                     data-id="{{ $c->id }}"
                                     data-mandatory="{{ $c->is_mandatory ? '1' : '0' }}"
                                     data-full="{{ $isFull ? '1' : '0' }}"
@@ -383,9 +379,14 @@
                                                 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded badge-soft-secondary">Pilihan</span>
                                             @endif
                                             @if($c->prerequisite_course_code)
-                                                <span class="text-[11px] text-[#899bbd]">Prasyarat: {{ $c->prerequisite_course_name }}</span>
+                                                <span class="text-[11px] text-[#51678f]">Prasyarat: {{ $c->prerequisite_course_name }}</span>
                                             @endif
                                         </div>
+                                        @if($sameCodeEnrolled)
+                                            <div class="mt-1 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold badge-soft-primary">
+                                                Sudah diambil di kelas {{ $sameCodeEnrolled->kelas }}
+                                            </div>
+                                        @endif
                                     </td>
                                     <td class="text-center font-bold text-[#012970] font-mono">{{ $c->sks }}</td>
                                     <td>
@@ -401,7 +402,12 @@
                                     </td>
                                     <td>
                                         <div class="text-[#012970] font-medium">{{ $c->schedule }}</div>
-                                        <div class="text-[11px] text-[#899bbd]">{{ $c->room }}</div>
+                                        <div class="text-[11px] text-[#51678f]">{{ $c->room }}</div>
+                                        @if($clashingWith)
+                                            <div class="mt-1 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold badge-soft-danger">
+                                                Bentrok: {{ $clashingWith->name }}
+                                            </div>
+                                        @endif
                                     </td>
                                     <td class="text-[#444444]">
                                         {{ $c->lecturer }}
@@ -422,34 +428,26 @@
                                             <button
                                                 type="button"
                                                 onclick="removeCourse('{{ $c->id }}', '{{ addslashes($c->name) }}')"
-                                                class="px-3 py-1.5 btn-nice-danger-soft text-xs inline-flex items-center justify-center gap-1"
-                                                {{ in_array($krs->status, ['submitted', 'approved']) ? 'disabled' : '' }}
+                                                class="px-3 py-1.5 btn-nice-danger-soft text-xs inline-flex items-center justify-center gap-1 disabled:opacity-50"
+                                                {{ $krs->status === 'approved' || !$isKrsOpen ? 'disabled' : '' }}
                                             >
                                                 <x-icon name="trash" class="w-3.5 h-3.5" />
                                                 <span>Batal</span>
                                             </button>
+                                        @elseif($isFull)
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-[4px] text-[11px] font-bold badge-soft-danger" title="Ajukan penambahan kuota melalui menu Permintaan Kuota">
+                                                Penuh
+                                            </span>
                                         @else
-                                            @if($isFull)
-                                                <button
-                                                    type="button"
-                                                    onclick="promptQuotaRequest('{{ $c->id }}', '{{ addslashes($c->name) }}', '{{ $c->code }}')"
-                                                    class="px-3 py-1.5 btn-nice-warning text-xs inline-flex items-center justify-center gap-1"
-                                                    title="Kuota penuh! Kirim permintaan kuota langsung ke SIAKAD"
-                                                >
-                                                    <x-icon name="chat-bubble" class="w-3.5 h-3.5" />
-                                                    <span>Request</span>
-                                                </button>
-                                            @else
-                                                <button
-                                                    type="button"
-                                                    onclick="addCourse('{{ $c->id }}', '{{ addslashes($c->name) }}')"
-                                                    class="px-3 py-1.5 btn-nice-primary text-xs inline-flex items-center justify-center gap-1 disabled:opacity-50"
-                                                    {{ in_array($krs->status, ['submitted', 'approved']) || !$isKrsOpen ? 'disabled' : '' }}
-                                                >
-                                                    <x-icon name="plus" class="w-3.5 h-3.5" />
-                                                    <span>Ambil</span>
-                                                </button>
-                                            @endif
+                                            <button
+                                                type="button"
+                                                onclick="addCourse('{{ $c->id }}', '{{ addslashes($c->name) }}')"
+                                                class="px-3 py-1.5 {{ $sameCodeEnrolled ? 'btn-nice-navy' : 'btn-nice-primary' }} text-xs inline-flex items-center justify-center gap-1 disabled:opacity-50"
+                                                {{ $krs->status === 'approved' || !$isKrsOpen ? 'disabled' : '' }}
+                                            >
+                                                <x-icon name="{{ $sameCodeEnrolled ? 'arrow-path' : 'plus' }}" class="w-3.5 h-3.5" />
+                                                <span>{{ $sameCodeEnrolled ? 'Ganti ke ' . $c->kelas : 'Ambil' }}</span>
+                                            </button>
                                         @endif
                                     </td>
                                 </tr>
@@ -460,12 +458,12 @@
             </div>
         </div>
 
-        <!-- Right 4 Cols: Selected Cart & Submission -->
+        <!-- Right 4 Cols: Selected Cart (Read-only status, no student submit button) -->
         <div class="lg:col-span-4 space-y-5">
             <div class="nice-card mb-0! border-t-4 border-t-[#4154f1]!">
                 <div class="nice-card-body space-y-4">
                     <div class="flex items-center justify-between border-b border-[#ebeef4] pb-2">
-                        <h5 class="nice-card-title pb-1!">Draf KRS</h5>
+                        <h5 class="nice-card-title pb-1!">Draf KRS Diambil</h5>
                         <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-[4px] badge-soft-primary" id="cartTotalSksBadge">
                             {{ $totalSks }} SKS
                         </span>
@@ -476,7 +474,7 @@
                             <div class="p-3 rounded-[4px] bg-[#f6f9ff] border border-[#ebeef4] flex items-center justify-between gap-3 text-xs" id="cartItem_{{ $c->id }}">
                                 <div class="min-w-0">
                                     <div class="font-bold text-[#012970] truncate">{{ $c->name }}</div>
-                                    <div class="text-[11px] text-[#899bbd] flex items-center gap-2 mt-1">
+                                    <div class="text-[11px] text-[#51678f] flex items-center gap-2 mt-1">
                                         <span class="font-mono text-[#4154f1] font-bold">{{ $c->code }}</span>
                                         <span>|</span>
                                         <span class="font-semibold">{{ $c->sks }} SKS</span>
@@ -484,7 +482,7 @@
                                         <span class="font-bold text-[#012970]">{{ $c->kelas }}</span>
                                     </div>
                                 </div>
-                                @if(!in_array($krs->status, ['submitted', 'approved']))
+                                @if($krs->status !== 'approved' && $isKrsOpen)
                                     <button type="button" onclick="removeCourse('{{ $c->id }}', '{{ addslashes($c->name) }}')" class="w-8 h-8 flex items-center justify-center text-[#899bbd] hover:text-[#dc3545] rounded" title="Hapus dari KRS" aria-label="Hapus {{ $c->name }} dari KRS">
                                         <x-icon name="x-circle" class="w-4 h-4" />
                                     </button>
@@ -499,55 +497,54 @@
 
                     <div class="pt-3 border-t border-[#ebeef4] space-y-2">
                         <div class="flex items-center justify-between text-xs">
-                            <span class="text-[#899bbd]">Hak Beban Maksimal:</span>
+                            <span class="text-[#51678f]">Hak Beban Maksimal:</span>
                             <span class="font-bold text-[#012970]">{{ $user->max_sks }} SKS</span>
                         </div>
                         <div class="flex items-center justify-between text-xs">
-                            <span class="text-[#899bbd]">Sisa Kuota SKS:</span>
+                            <span class="text-[#51678f]">Sisa Kuota SKS:</span>
                             <span class="font-bold text-[#4154f1]" id="remainingSksText">{{ max(0, $user->max_sks - $totalSks) }} SKS</span>
                         </div>
                     </div>
 
                     <div class="pt-2">
-                        @if($krs->status === 'draft' || $krs->status === 'revision')
-                            <button
-                                type="button"
-                                onclick="submitKrsToAdvisor()"
-                                class="w-full py-2.5 px-4 btn-nice-primary text-[13px] flex items-center justify-center gap-2 {{ $krs->courses->count() === 0 ? 'opacity-50 pointer-events-none' : '' }}"
-                                id="btnSubmitKrs"
-                            >
-                                <x-icon name="paper-airplane" class="w-4 h-4" />
-                                <span>Ajukan KRS ke Dosen Wali</span>
-                            </button>
-                        @elseif($krs->status === 'submitted')
-                            <div class="space-y-2">
-                                <div class="p-3 rounded-[4px] badge-soft-warning text-xs flex items-center gap-2">
-                                    <x-icon name="clock" class="w-4 h-4 shrink-0" />
-                                    <span>KRS sedang ditinjau Dosen Wali. Silakan lengkapi berkas perwalian.</span>
-                                </div>
-                                <button
-                                    type="button"
-                                    onclick="cancelKrsSubmission()"
-                                    class="w-full py-2.5 px-4 btn-nice-outline text-xs"
-                                >
-                                    Tarik Kembali Pengajuan (Batal Kirim)
-                                </button>
-                            </div>
-                        @elseif($krs->status === 'approved')
+                        @if($krs->status === 'approved')
                             <div class="p-3 rounded-[4px] badge-soft-success text-xs flex items-center gap-2">
                                 <x-icon name="check-circle" class="w-4 h-4 shrink-0" />
-                                <span>KRS telah disahkan resmi oleh Dosen Wali (ACC). Lembar KRS siap dicetak.</span>
+                                <span>KRS telah disahkan resmi (ACC) oleh Dosen Wali / Sistem. Lembar KRS siap dicetak.</span>
+                            </div>
+                        @elseif($krs->status === 'revision')
+                            <div class="p-3 rounded-[4px] badge-soft-danger text-xs flex items-center gap-2">
+                                <x-icon name="exclamation-circle" class="w-4 h-4 shrink-0" />
+                                <span>Dosen Wali meminta penyesuaian mata kuliah. Silakan perbarui pilihan KRS Anda.</span>
+                            </div>
+                        @else
+                            <div class="p-3 rounded-[4px] bg-[#f6f6fe] border border-[#dfe2fe] text-[#012970] text-xs flex items-start gap-2">
+                                <x-icon name="clock" class="w-4 h-4 text-[#4154f1] shrink-0 mt-0.5" />
+                                <span>KRS tersimpan otomatis. Persetujuan (ACC) hanya dilakukan oleh Dosen Wali saat perwalian, atau otomatis ter-ACC ketika masa pengisian KRS ditutup oleh Kaprodi.</span>
                             </div>
                         @endif
                     </div>
                 </div>
             </div>
         </div>
+        </div>
 
     </div>
 
     <!-- 4. VIEW TAB: JALUR MBKM -->
-    <div id="view_mbkm" class="main-view hidden mt-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div id="view_mbkm" class="main-view hidden space-y-6">
+        <div class="pagetitle no-print">
+            <h1>Pendaftaran &amp; Konversi Jalur MBKM</h1>
+            <nav aria-label="Breadcrumb">
+                <ol class="nice-breadcrumb mb-0!">
+                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li class="breadcrumb-sep">/</li>
+                    <li class="active">Jalur MBKM (20 SKS)</li>
+                </ol>
+            </nav>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
         <!-- Left: Formulir Pengajuan Program MBKM -->
         <div class="lg:col-span-5 nice-card mb-0!">
@@ -687,11 +684,24 @@
                 </div>
             </div>
         </div>
+        </div>
 
     </div>
 
     <!-- 5. VIEW TAB: PERWALIAN & FORM BIMBINGAN -->
-    <div id="view_perwalian" class="main-view hidden mt-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div id="view_perwalian" class="main-view hidden space-y-6">
+        <div class="pagetitle no-print">
+            <h1>Perwalian Akademik &amp; Form Bimbingan</h1>
+            <nav aria-label="Breadcrumb">
+                <ol class="nice-breadcrumb mb-0!">
+                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li class="breadcrumb-sep">/</li>
+                    <li class="active">Perwalian &amp; Form Bimbingan</li>
+                </ol>
+            </nav>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
         <!-- Left: Jadwal Resmi Perwalian SIAKAD dari Dosen Wali -->
         <div class="lg:col-span-5 nice-card mb-0!">
@@ -814,11 +824,24 @@
                 </form>
             </div>
         </div>
+        </div>
 
     </div>
 
     <!-- 6. VIEW TAB: PERMINTAAN KUOTA SIAKAD -->
-    <div id="view_kuota" class="main-view hidden mt-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div id="view_kuota" class="main-view hidden space-y-6">
+        <div class="pagetitle no-print">
+            <h1>Permintaan Kuota Kelas Penuh</h1>
+            <nav aria-label="Breadcrumb">
+                <ol class="nice-breadcrumb mb-0!">
+                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li class="breadcrumb-sep">/</li>
+                    <li class="active">Permintaan Kuota SIAKAD</li>
+                </ol>
+            </nav>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
         <!-- Left: Form Permintaan Kuota SIAKAD -->
         <div class="lg:col-span-5 nice-card mb-0!">
@@ -921,7 +944,7 @@
 
                             <div class="text-[11px] text-[#919191] font-mono flex items-center justify-between pt-2 border-t border-[#ebeef4]">
                                 <span>Antrean Peminat: {{ $qr->system_peminat_count }} Mhs</span>
-                                <span>{{ $qr->created_at->format('d M Y, H:i') }} WIB</span>
+                                <span>{{ $qr->created_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y, H:i') }} WIB</span>
                             </div>
                         </div>
                     @empty
@@ -930,136 +953,163 @@
                 </div>
             </div>
         </div>
+        </div>
 
     </div>
 
     <!-- 7. VIEW TAB: CETAK LEMBAR KRS RESMI -->
-    <div id="view_cetak" class="main-view hidden mt-7 space-y-6">
+    <div id="view_cetak" class="main-view hidden space-y-6">
+        <div class="pagetitle no-print">
+            <h1>Cetak Lembar KRS Resmi</h1>
+            <nav aria-label="Breadcrumb">
+                <ol class="nice-breadcrumb mb-0!">
+                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li class="breadcrumb-sep">/</li>
+                    <li class="active">Cetak Lembar KRS</li>
+                </ol>
+            </nav>
+        </div>
 
-        <div class="no-print rounded-[5px] p-4 sm:p-5 border flex flex-col sm:flex-row sm:items-center justify-between gap-4 {{ $krs->status === 'approved' ? 'bg-[#e0f8e9] border-[#b8f0cd] text-[#0f5132]' : 'bg-[#fff3cd] border-[#ffe69c] text-[#664d03]' }}">
+        <div id="cetakStatusBanner" class="no-print rounded-[5px] p-4 sm:p-5 border flex flex-col lg:flex-row lg:items-center justify-between gap-4 {{ $krs->status === 'approved' ? 'bg-[#e0f8e9] border-[#b8f0cd] text-[#0f5132]' : 'bg-[#fff3cd] border-[#ffe69c] text-[#664d03]' }}">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full {{ $krs->status === 'approved' ? 'bg-[#2eca6a] text-white' : 'bg-[#ff771d] text-white' }} flex items-center justify-center shrink-0">
+                <div id="cetakStatusIconWrap" class="w-10 h-10 rounded-full {{ $krs->status === 'approved' ? 'bg-[#2eca6a] text-white' : 'bg-[#ff771d] text-white' }} flex items-center justify-center shrink-0">
                     <x-icon name="{{ $krs->status === 'approved' ? 'shield-check' : 'clock' }}" class="w-5 h-5" />
                 </div>
                 <div>
                     <div class="font-bold text-sm flex flex-wrap items-center gap-2">
-                        <span>{{ $krs->status === 'approved' ? 'Kartu Rencana Studi Telah Disahkan (ACC Resmi)' : 'Status KRS: Belum Disahkan Resmi oleh Dosen Wali' }}</span>
-                        <span class="text-[11px] font-bold px-2 py-0.5 rounded {{ $krs->status === 'approved' ? 'bg-[#198754] text-white' : 'bg-[#ff771d] text-white' }}">
+                        <span id="cetakStatusHeading">{{ $krs->status === 'approved' ? 'Kartu Rencana Studi Telah Disahkan (ACC Resmi)' : 'Status KRS: Belum Disahkan Resmi oleh Dosen Wali' }}</span>
+                        <span id="cetakStatusBadge" class="text-[11px] font-bold px-2 py-0.5 rounded {{ $krs->status === 'approved' ? 'bg-[#198754] text-white' : 'bg-[#ff771d] text-white' }}">
                             {{ $krs->status === 'approved' ? 'VALID' : 'DRAF' }}
                         </span>
                     </div>
-                    <p class="text-xs opacity-90 mt-0.5 mb-0">
-                        {{ $krs->status === 'approved' ? 'Dokumen ini memiliki stempel verifikasi digital sah Universitas Trunojoyo Madura.' : 'Anda dapat mencetak draf KRS ini untuk keperluan konsultasi bimbingan akademik.' }}
+                    <p id="cetakStatusDesc" class="text-xs opacity-90 mt-0.5 mb-0">
+                        {{ $krs->status === 'approved' ? 'Dokumen ini memiliki stempel verifikasi digital sah Universitas Trunojoyo Madura.' : 'Anda dapat memeriksa dan mencetak draf KRS ini untuk keperluan konsultasi bimbingan akademik.' }}
                     </p>
                 </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <a href="{{ route('student.print_krs') }}" target="_blank" rel="noopener" class="px-4 py-2 btn-nice-outline text-xs inline-flex items-center gap-2">
-                    <x-icon name="arrow-top-right-on-square" class="w-4 h-4" />
-                    <span>Buka Tab Cetak</span>
-                </a>
-                <button type="button" onclick="window.print()" class="px-4 py-2 btn-nice-primary text-xs inline-flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div class="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-[4px] border border-[#cbd5e1]">
+                    <label for="cetakSemesterSelect" class="text-xs font-bold text-[#012970] whitespace-nowrap">Pilih Semester:</label>
+                    <select id="cetakSemesterSelect" onchange="renderSelectedSemesterCetak()" class="nice-select py-1! text-xs! font-bold text-[#012970] min-w-[190px]">
+                        @foreach($semesterKrsMap as $semNum => $semInfo)
+                            <option value="{{ $semNum }}" {{ $semNum === 5 ? 'selected' : '' }}>
+                                {{ $semInfo['label'] }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <button type="button" onclick="window.print()" class="px-4 py-2 btn-nice-primary text-xs inline-flex items-center gap-2 font-bold">
                     <x-icon name="printer" class="w-4 h-4" />
                     <span>Cetak Lembar KRS (PDF)</span>
                 </button>
             </div>
         </div>
 
-        <!-- Official UTM Printable Sheet -->
-        <div class="nice-card p-8 sm:p-12 max-w-4xl mx-auto printable-sheet">
-            <div class="border-b-2 border-[#012970] pb-4 mb-6 text-center space-y-1">
-                <div class="text-xs uppercase font-bold tracking-wider text-[#899bbd]">Kementerian Pendidikan Tinggi, Sains, dan Teknologi</div>
-                <div class="text-xl font-bold tracking-tight text-[#012970] font-['Nunito',sans-serif]">UNIVERSITAS TRUNOJOYO MADURA</div>
-                <div class="text-sm font-bold text-[#4154f1]">FAKULTAS TEKNIK | PROGRAM STUDI S1 TEKNIK INFORMATIKA</div>
-                <div class="text-xs text-[#777777]">Jl. Raya Telang PO BOX 2 Kamal, Bangkalan 69162, Madura, Jawa Timur | Telp. (031) 3011146</div>
+        <!-- Official UTM Printable Sheet (High-Contrast Print-Safe 3-Column Layout) -->
+        <div class="nice-card p-8 sm:p-12 max-w-4xl mx-auto printable-sheet bg-white text-black">
+            <div class="border-b-2 border-black pb-4 mb-6 text-center space-y-1">
+                <div class="text-xs uppercase font-bold tracking-wider text-black">Kementerian Pendidikan Tinggi, Sains, dan Teknologi</div>
+                <div class="text-xl font-bold tracking-tight text-black font-['Nunito',sans-serif]">UNIVERSITAS TRUNOJOYO MADURA</div>
+                <div class="text-sm font-bold text-[#012970]">FAKULTAS TEKNIK | PROGRAM STUDI S1 TEKNIK INFORMATIKA</div>
+                <div class="text-xs font-medium text-black">Jl. Raya Telang PO BOX 2 Kamal, Bangkalan 69162, Madura, Jawa Timur | Telp. (031) 3011146</div>
                 <div class="pt-3">
-                    <span class="inline-block px-5 py-1.5 rounded-[4px] bg-[#012970] text-white font-bold text-xs uppercase tracking-widest">
+                    <span class="inline-block px-5 py-1.5 rounded-[4px] bg-[#f1f5f9] border-2 border-[#012970] text-[#012970] font-extrabold text-xs uppercase tracking-widest">
                         KARTU RENCANA STUDI (KRS)
                     </span>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs mb-6 border-b border-[#ebeef4] pb-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs mb-6 border-b border-black pb-4 text-black">
                 <div class="space-y-1.5">
-                    <div class="flex"><span class="w-36 text-[#899bbd] font-bold">Nama Mahasiswa</span><span class="font-bold text-[#012970]">: {{ $user->name }}</span></div>
-                    <div class="flex"><span class="w-36 text-[#899bbd] font-bold">Nomor Induk (NIM)</span><span class="font-mono font-bold text-[#012970]">: {{ $user->identifier }}</span></div>
-                    <div class="flex"><span class="w-36 text-[#899bbd] font-bold">Program Studi</span><span class="font-medium text-[#012970]">: S1 Teknik Informatika</span></div>
+                    <div class="flex"><span class="w-36 text-black font-bold">Nama Mahasiswa</span><span class="font-bold text-black">: {{ $user->name }}</span></div>
+                    <div class="flex"><span class="w-36 text-black font-bold">NIM</span><span class="font-mono font-bold text-black">: {{ $user->identifier }}</span></div>
+                    <div class="flex"><span class="w-36 text-black font-bold">Program Studi</span><span class="font-semibold text-black">: S1 Teknik Informatika</span></div>
+                    <div class="flex"><span class="w-36 text-black font-bold">Jalur KRS</span><span class="font-bold text-black" id="cetakMetaPath">: {{ strtoupper($krs->path ?? 'REGULER') }}</span></div>
                 </div>
                 <div class="space-y-1.5">
-                    <div class="flex"><span class="w-36 text-[#899bbd] font-bold">Semester / Tahun</span><span class="font-medium text-[#012970]">: Semester Gasal 2026/2027</span></div>
-                    <div class="flex"><span class="w-36 text-[#899bbd] font-bold">Dosen Pembimbing</span><span class="font-bold text-[#012970]">: {{ optional($user->advisor)->name }}</span></div>
-                    <div class="flex"><span class="w-36 text-[#899bbd] font-bold">Status Pembayaran</span><span class="text-[#2eca6a] font-bold">: UKT Lunas (Terverifikasi)</span></div>
+                    <div class="flex"><span class="w-36 text-black font-bold">Tahun Akademik</span><span class="font-bold text-black" id="cetakMetaYear">: 2026/2027 Ganjil</span></div>
+                    <div class="flex"><span class="w-36 text-black font-bold">Semester / Kelas</span><span class="font-bold text-black" id="cetakMetaSemKelas">: Semester {{ $user->semester ?? 5 }} / {{ $user->kelas ?? 'IF 7B' }}</span></div>
+                    <div class="flex"><span class="w-36 text-black font-bold">Dosen Pembimbing</span><span class="font-bold text-black">: {{ optional($user->advisor)->name }}</span></div>
+                    <div class="flex"><span class="w-36 text-black font-bold">Status Pengesahan</span><span class="font-bold text-black" id="cetakMetaStatus">: {{ strtoupper($krs->status) }} ({{ $krs->status === 'approved' ? 'VALID & SAH (ACC)' : 'BELUM DI-ACC' }})</span></div>
                 </div>
             </div>
 
-            <table class="w-full text-xs text-left border-collapse border border-[#ebeef4] mb-6">
+            <table class="w-full text-xs text-left border-collapse border border-black mb-6 text-black">
                 <thead>
-                    <tr class="bg-[#012970] text-white">
-                        <th class="p-2.5 border border-[#012970] text-center w-10 font-bold">No</th>
-                        <th class="p-2.5 border border-[#012970] text-center w-24 font-bold">Kode MK</th>
-                        <th class="p-2.5 border border-[#012970] font-bold">Nama Mata Kuliah</th>
-                        <th class="p-2.5 border border-[#012970] text-center w-14 font-bold">SKS</th>
-                        <th class="p-2.5 border border-[#012970] text-center w-20 font-bold">Kelas</th>
-                        <th class="p-2.5 border border-[#012970] font-bold">Jadwal &amp; Ruang</th>
-                        <th class="p-2.5 border border-[#012970] font-bold">Dosen Pengampu</th>
+                    <tr class="bg-[#e2e8f0] text-black border-b-2 border-black">
+                        <th class="p-2.5 border border-black text-center w-10 font-extrabold text-black">No</th>
+                        <th class="p-2.5 border border-black text-center w-24 font-extrabold text-black">Kode MK</th>
+                        <th class="p-2.5 border border-black font-extrabold text-black">Nama Mata Kuliah</th>
+                        <th class="p-2.5 border border-black text-center w-16 font-extrabold text-black">Kelas</th>
+                        <th class="p-2.5 border border-black text-center w-14 font-extrabold text-black">SKS</th>
+                        <th class="p-2.5 border border-black font-extrabold text-black">Dosen Pengampu</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-[#ebeef4]">
+                <tbody id="cetakCoursesTbody" class="divide-y divide-black">
                     @forelse($krs->courses as $index => $c)
                         <tr>
-                            <td class="p-2.5 border border-[#ebeef4] text-center font-mono font-bold">{{ $index + 1 }}</td>
-                            <td class="p-2.5 border border-[#ebeef4] text-center font-mono font-bold text-[#4154f1]">{{ $c->code }}</td>
-                            <td class="p-2.5 border border-[#ebeef4] font-bold text-[#012970]">{{ $c->name }}</td>
-                            <td class="p-2.5 border border-[#ebeef4] text-center font-mono font-bold">{{ $c->sks }}</td>
-                            <td class="p-2.5 border border-[#ebeef4] text-center font-bold">{{ $c->kelas }}</td>
-                            <td class="p-2.5 border border-[#ebeef4] text-[#444444]">{{ $c->schedule }} ({{ $c->room }})</td>
-                            <td class="p-2.5 border border-[#ebeef4] text-[#012970]">{{ $c->lecturer }}</td>
+                            <td class="p-2.5 border border-black text-center font-mono font-bold text-black">{{ $index + 1 }}</td>
+                            <td class="p-2.5 border border-black text-center font-mono font-bold text-[#012970]">{{ $c->code }}</td>
+                            <td class="p-2.5 border border-black font-bold text-black">{{ $c->name }}</td>
+                            <td class="p-2.5 border border-black text-center font-bold text-black">{{ $c->kelas }}</td>
+                            <td class="p-2.5 border border-black text-center font-mono font-bold text-black">{{ $c->sks }}</td>
+                            <td class="p-2.5 border border-black font-medium text-black">{{ $c->lecturer }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="p-6 text-center text-[#899bbd] italic">Belum ada mata kuliah yang disetujui dalam KRS.</td></tr>
+                        <tr><td colspan="6" class="p-6 text-center text-black italic">Belum ada mata kuliah dalam KRS semester ini.</td></tr>
                     @endforelse
                 </tbody>
                 <tfoot>
-                    <tr class="bg-[#f6f6fe] font-bold border-t-2 border-[#012970] text-[#012970]">
-                        <td colspan="3" class="p-2.5 text-right text-xs">Total Rencana Studi (SKS) :</td>
-                        <td class="p-2.5 text-center font-mono text-sm text-[#4154f1]">{{ $totalSks }}</td>
-                        <td colspan="3" class="p-2.5 text-[#777777] italic text-xs">Batas Beban Maksimal: {{ $user->max_sks }} SKS</td>
+                    <tr class="bg-[#f1f5f9] font-bold border-t-2 border-black text-black">
+                        <td colspan="4" class="p-2.5 border border-black text-right text-xs font-extrabold">TOTAL SKS DIAMBIL:</td>
+                        <td id="cetakTotalSksCell" class="p-2.5 border border-black text-center font-mono text-sm font-extrabold text-black">{{ $totalSks }} SKS</td>
+                        <td class="p-2.5 border border-black text-black text-xs font-bold">Maksimal Hak Beban: {{ $user->max_sks }} SKS</td>
                     </tr>
                 </tfoot>
             </table>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-6 text-xs text-center">
-                <div class="space-y-16">
-                    <div class="text-[#444444] font-medium">Mahasiswa Pemohon,</div>
-                    <div>
-                        <div class="font-bold underline text-[#012970] text-sm">{{ $user->name }}</div>
-                        <div class="text-xs font-mono text-[#899bbd] mt-0.5">NIM. {{ $user->identifier }}</div>
+            <!-- 3-Column Official Signatures matching Tab Cetak -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 text-xs text-center text-black">
+                <div>
+                    <div class="text-black font-medium">Bangkalan, {{ date('d F Y') }}</div>
+                    <div class="font-bold text-black mt-1">Mahasiswa Pemohon,</div>
+                    <div class="h-20 flex items-center justify-center">
+                        <span class="italic font-medium text-black">[Tanda Tangan Digital]</span>
                     </div>
+                    <div class="font-bold underline text-black text-sm">{{ $user->name }}</div>
+                    <div class="text-xs font-mono font-semibold text-black mt-0.5">NIM. {{ $user->identifier }}</div>
                 </div>
 
-                <div class="space-y-4">
-                    <div>
-                        <div class="text-[#899bbd]">Bangkalan, {{ date('d F Y') }}</div>
-                        <div class="text-[#444444] font-medium">Dosen Pembimbing Akademik,</div>
+                <div>
+                    <div class="text-black font-medium">Menyetujui,</div>
+                    <div class="font-bold text-black mt-1">Dosen Pembimbing Akademik (Wali)</div>
+                    <div id="cetakAdvisorStampBox" class="h-20 flex items-center justify-center">
+                        @if($krs->status === 'approved')
+                            <div class="border-2 border-[#15803d] text-[#14532d] bg-[#dcfce7] px-2.5 py-1.5 rounded text-[9px] font-extrabold uppercase -rotate-2">
+                                TERVERIFIKASI &amp; DISAHKAN (ACC)<br>
+                                UNIVERSITAS TRUNOJOYO MADURA<br>
+                                {{ $krs->validated_at ? $krs->validated_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y, H:i') . ' WIB' : '-' }}
+                            </div>
+                        @else
+                            <span class="text-black italic font-bold">[Belum Di-ACC Dosen Wali]</span>
+                        @endif
                     </div>
+                    <div class="font-bold underline text-black text-sm">{{ optional($user->advisor)->name }}</div>
+                    <div class="text-xs font-mono font-semibold text-black mt-0.5">NIP. {{ optional($user->advisor)->identifier }}</div>
+                </div>
 
-                    @if($krs->status === 'approved')
-                        <div class="w-32 h-32 mx-auto rounded-full border-2 border-dashed border-[#2eca6a] flex flex-col items-center justify-center p-2 text-[#198754] bg-[#e0f8e9]">
-                            <x-icon name="check-badge" class="w-7 h-7 text-[#2eca6a] mb-0.5" />
-                            <span class="text-[10px] font-bold uppercase tracking-wider">DISAHKAN (ACC)</span>
-                            <span class="text-[10px] font-mono font-bold">DIGITAL SIGNED</span>
-                            <span class="text-[10px] font-semibold">{{ optional($krs->validated_at)->format('d/m/Y') }}</span>
+                <div>
+                    <div class="text-black font-medium">Mengetahui,</div>
+                    <div class="font-bold text-black mt-1">Koordinator Program Studi S1 TI</div>
+                    <div id="cetakKaprodiStampBox" class="h-20 flex items-center justify-center">
+                        <div class="border-2 border-[#012970] text-[#012970] bg-[#eff6ff] px-2.5 py-1.5 rounded text-[9px] font-extrabold uppercase -rotate-2">
+                            TERDAFTAR RESMI<br>
+                            SIAKAD UTM TEKNIK INFORMATIKA<br>
+                            <span id="cetakKaprodiYearStamp">2026/2027 GANJIL</span>
                         </div>
-                    @else
-                        <div class="h-24 flex items-center justify-center text-[#ff771d] text-xs italic font-semibold">
-                            (Menunggu Pengesahan Dosen Wali)
-                        </div>
-                    @endif
-
-                    <div>
-                        <div class="font-bold underline text-[#012970] text-sm">{{ optional($user->advisor)->name }}</div>
-                        <div class="text-xs font-mono text-[#899bbd] mt-0.5">NIP. {{ optional($user->advisor)->identifier }}</div>
                     </div>
+                    <div class="font-bold underline text-black text-sm">Fika Hastarita Rachman, S.T., M.Eng.</div>
+                    <div class="text-xs font-mono font-semibold text-black mt-0.5">NIP. 197905142005012002</div>
                 </div>
             </div>
         </div>
@@ -1067,50 +1117,81 @@
     </div>
 </section>
 
-<!-- Modal Dialog Permintaan Kuota SIAKAD -->
-<div id="quotaRequestModal" role="dialog" aria-modal="true" aria-labelledby="quotaModalTitle" class="fixed inset-0 bg-[#012970]/50 backdrop-blur-xs z-[1050] hidden items-center justify-center p-4">
-    <div class="nice-card max-w-md w-full p-6 space-y-4 animate-view mb-0!">
-        <div class="flex items-center justify-between pb-2 border-b border-[#ebeef4]">
-            <div class="flex items-center gap-2">
-                <x-icon name="chat-bubble" class="w-5 h-5 text-[#ff771d]" />
-                <h3 id="quotaModalTitle" class="font-bold text-[15px] text-[#012970] m-0">Permintaan Kuota Penuh ke SIAKAD</h3>
-            </div>
-            <button type="button" onclick="closeQuotaModal()" aria-label="Tutup Modal Permintaan Kuota" class="w-8 h-8 flex items-center justify-center rounded text-[#899bbd] hover:text-[#4154f1] hover:bg-[#f6f9ff]">
-                <x-icon name="x-mark" class="w-5 h-5" />
-            </button>
-        </div>
+<script>
+    const semesterKrsData = @json($semesterKrsMap);
+    const studentBaseKelas = @json($user->kelas ?? 'IF 7B');
 
-        <p class="text-[13px] text-[#444444] leading-relaxed m-0">
-            Kapasitas kelas untuk <strong id="modalCourseName" class="text-[#012970]">Mata Kuliah</strong> sudah penuh. Kirim permintaan penambahan kuota ke Kaprodi.
-        </p>
+    function renderSelectedSemesterCetak() {
+        const select = document.getElementById('cetakSemesterSelect');
+        if (!select) return;
+        const sem = select.value;
+        const data = semesterKrsData[sem];
+        if (!data) return;
 
-        <form onsubmit="handleModalQuotaSubmit(event)" class="space-y-3.5">
-            <input type="hidden" id="modalCourseId" value="">
-            <div>
-                <label for="modalUrgency" class="block text-[13px] font-semibold text-[#012970] mb-1">Tingkat Urgensi</label>
-                <select id="modalUrgency" required class="nice-select font-semibold">
-                    <option value="Wajib Semester Ini (Prioritas Utama)">Wajib Semester Ini (Prioritas Utama)</option>
-                    <option value="Prasyarat Mata Kuliah Lanjutan">Prasyarat Mata Kuliah Lanjutan</option>
-                    <option value="Mengulang Mata Kuliah Semester Lalu">Mengulang Mata Kuliah Semester Lalu</option>
-                </select>
-            </div>
+        const isApproved = data.status === 'approved';
+        const banner = document.getElementById('cetakStatusBanner');
+        const heading = document.getElementById('cetakStatusHeading');
+        const badge = document.getElementById('cetakStatusBadge');
+        const desc = document.getElementById('cetakStatusDesc');
+        const iconWrap = document.getElementById('cetakStatusIconWrap');
 
-            <div>
-                <label for="modalNotes" class="block text-[13px] font-semibold text-[#012970] mb-1">Alasan Kebutuhan</label>
-                <textarea id="modalNotes" rows="3" required placeholder="Jelaskan kebutuhan Anda untuk mengambil mata kuliah ini..." class="nice-textarea">Kuota kelas IF 7B penuh 40/40. Membutuhkan tambahan kuota untuk memenuhi hak SKS wajib semester 5.</textarea>
-            </div>
+        if (isApproved) {
+            banner.className = 'no-print rounded-[5px] p-4 sm:p-5 border flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[#e0f8e9] border-[#b8f0cd] text-[#0f5132]';
+            iconWrap.className = 'w-10 h-10 rounded-full bg-[#2eca6a] text-white flex items-center justify-center shrink-0';
+            heading.textContent = `Kartu Rencana Studi Semester ${sem} Telah Disahkan (ACC Resmi)`;
+            badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-[#198754] text-white';
+            badge.textContent = 'VALID';
+            desc.textContent = 'Dokumen ini memiliki stempel verifikasi digital sah Universitas Trunojoyo Madura.';
+        } else {
+            banner.className = 'no-print rounded-[5px] p-4 sm:p-5 border flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[#fff3cd] border-[#ffe69c] text-[#664d03]';
+            iconWrap.className = 'w-10 h-10 rounded-full bg-[#ff771d] text-white flex items-center justify-center shrink-0';
+            heading.textContent = `Status KRS Semester ${sem}: Belum Disahkan Resmi oleh Dosen Wali`;
+            badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-[#ff771d] text-white';
+            badge.textContent = 'DRAF';
+            desc.textContent = 'Anda dapat memeriksa dan mencetak draf KRS ini untuk keperluan konsultasi bimbingan akademik.';
+        }
 
-            <div class="pt-2 flex items-center gap-2">
-                <button type="button" onclick="closeQuotaModal()" class="flex-1 py-2 btn-nice-outline text-xs">
-                    Batal
-                </button>
-                <button type="submit" class="flex-1 py-2 btn-nice-warning text-xs">
-                    Kirim Permintaan
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
+        document.getElementById('cetakMetaPath').textContent = ': ' + (data.path || 'REGULER');
+        document.getElementById('cetakMetaYear').textContent = ': ' + (data.academic_year || '2026/2027 Ganjil');
+        document.getElementById('cetakMetaSemKelas').textContent = `: Semester ${sem} / ${studentBaseKelas}`;
+        document.getElementById('cetakMetaStatus').textContent = ': ' + String(data.status).toUpperCase() + (isApproved ? ' (VALID & SAH (ACC))' : ' (BELUM DI-ACC)');
+        document.getElementById('cetakKaprodiYearStamp').textContent = (data.academic_year || '2026/2027 GANJIL').toUpperCase();
+
+        const tbody = document.getElementById('cetakCoursesTbody');
+        tbody.innerHTML = '';
+        if (data.courses && data.courses.length > 0) {
+            data.courses.forEach((c, idx) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="p-2.5 border border-black text-center font-mono font-bold text-black">${idx + 1}</td>
+                        <td class="p-2.5 border border-black text-center font-mono font-bold text-[#012970]">${c.code}</td>
+                        <td class="p-2.5 border border-black font-bold text-black">${c.name}</td>
+                        <td class="p-2.5 border border-black text-center font-bold text-black">${c.kelas}</td>
+                        <td class="p-2.5 border border-black text-center font-mono font-bold text-black">${c.sks}</td>
+                        <td class="p-2.5 border border-black font-medium text-black">${c.lecturer}</td>
+                    </tr>
+                `;
+            });
+        } else {
+            tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-black italic">Belum ada mata kuliah dalam KRS semester ini.</td></tr>';
+        }
+
+        document.getElementById('cetakTotalSksCell').textContent = (data.total_sks || 0) + ' SKS';
+
+        const stampBox = document.getElementById('cetakAdvisorStampBox');
+        if (isApproved) {
+            stampBox.innerHTML = `
+                <div class="border-2 border-[#15803d] text-[#14532d] bg-[#dcfce7] px-2.5 py-1.5 rounded text-[9px] font-extrabold uppercase -rotate-2">
+                    TERVERIFIKASI &amp; DISAHKAN (ACC)<br>
+                    UNIVERSITAS TRUNOJOYO MADURA<br>
+                    ${data.validated_at || ''} WIB
+                </div>
+            `;
+        } else {
+            stampBox.innerHTML = '<span class="text-[#b45309] italic font-bold">[Belum Di-ACC Dosen Wali]</span>';
+        }
+    }
+</script>
 
 <script>
     function switchMainTab(tab) {
@@ -1176,7 +1257,7 @@
             if (status === 200 && body.success) {
                 Swal.fire({
                     icon: 'success',
-                    title: 'Berhasil Ditambahkan!',
+                    title: body.swapped_from ? 'Kelas Berhasil Diganti!' : 'Berhasil Ditambahkan!',
                     text: body.message,
                     timer: 1500,
                     showConfirmButton: false
@@ -1202,16 +1283,9 @@
                     Swal.fire({
                         icon: 'warning',
                         title: 'Mata Kuliah Penuh (' + body.enrolled + '/' + body.quota + ' Kursi)',
-                        text: body.message,
-                        showCancelButton: true,
-                        confirmButtonColor: '#ff771d',
-                        cancelButtonColor: '#899bbd',
-                        confirmButtonText: 'Kirim Permintaan Matakuliah Penuh Ke SIAKAD',
-                        cancelButtonText: 'Kembali Ke Tampilan KRS'
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            promptQuotaRequest(courseId, courseName, body.course_code || '');
-                        }
+                        text: 'Kapasitas kelas sudah penuh. Silakan ajukan penambahan kuota melalui menu Permintaan Kuota di sidebar.',
+                        confirmButtonColor: '#4154f1',
+                        confirmButtonText: 'Kembali Ke Tampilan KRS'
                     });
                 } else {
                     Swal.fire({
@@ -1266,35 +1340,6 @@
                 });
             }
         });
-    }
-
-    function promptQuotaRequest(courseId, courseName, courseCode) {
-        document.getElementById('modalCourseId').value = courseId;
-        document.getElementById('modalCourseName').textContent = courseName + (courseCode ? ' (' + courseCode + ')' : '');
-        const modal = document.getElementById('quotaRequestModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-    }
-
-    function closeQuotaModal() {
-        const modal = document.getElementById('quotaRequestModal');
-        if (!modal) return;
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-    }
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeQuotaModal();
-    });
-
-    function handleModalQuotaSubmit(e) {
-        e.preventDefault();
-        const courseId = document.getElementById('modalCourseId').value;
-        const urgency = document.getElementById('modalUrgency').value;
-        const notes = document.getElementById('modalNotes').value;
-
-        sendQuotaRequest(courseId, urgency, notes);
-        closeQuotaModal();
     }
 
     function submitDirectQuotaRequest(e) {
@@ -1414,81 +1459,6 @@
                 }).then(() => window.location.reload());
             } else {
                 Swal.fire('Gagal!', data.message, 'error');
-            }
-        });
-    }
-
-    function submitKrsToAdvisor() {
-        Swal.fire({
-            title: 'Ajukan KRS ke Dosen Wali?',
-            text: 'Setelah diajukan, KRS akan ditinjau dan divalidasi oleh Dr. RIKA YUNITARINI ST., MT.',
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonColor: '#4154f1',
-            cancelButtonColor: '#899bbd',
-            confirmButtonText: 'Ya, Ajukan Sekarang',
-            cancelButtonText: 'Periksa Lagi'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                fetch('{{ route("student.submit_krs") }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                        'Accept': 'application/json'
-                    }
-                })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'KRS Berhasil Diajukan!',
-                            text: data.message,
-                            confirmButtonColor: '#4154f1'
-                        }).then(() => window.location.reload());
-                    } else {
-                        Swal.fire('Gagal Mengajukan!', data.message, 'error');
-                    }
-                });
-            }
-        });
-    }
-
-    function cancelKrsSubmission() {
-        Swal.fire({
-            title: 'Tarik Pengajuan KRS?',
-            text: 'Status KRS akan kembali ke Draf sehingga Anda dapat mengubah pilihan mata kuliah.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#ff771d',
-            cancelButtonColor: '#899bbd',
-            confirmButtonText: 'Ya, Tarik Pengajuan',
-            cancelButtonText: 'Batal'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                fetch('{{ route("student.cancel_krs") }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                        'Accept': 'application/json'
-                    }
-                })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Pengajuan Ditarik',
-                            text: data.message,
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => window.location.reload());
-                    } else {
-                        Swal.fire('Gagal!', data.message, 'error');
-                    }
-                });
             }
         });
     }

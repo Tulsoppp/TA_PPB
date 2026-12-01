@@ -19,25 +19,61 @@ use App\Models\ActivityLog;
 
 class KaprodiController extends Controller
 {
-    // BPMN: Kaprodi Membuka Masa KRS / Sistem Memvalidasi Pembukaan Masa KRS
+    // Kaprodi: Membuka / Menutup Masa Pengisian KRS (Auto-ACC saat ditutup)
     public function toggleMasaKrs(Request $request)
     {
+        $user = Auth::user();
+        if (!$user || !in_array($user->role, ['kaprodi', 'admin'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Pembukaan dan penutupan masa pengisian KRS hanya dapat dilakukan oleh Kaprodi.'
+            ], 403);
+        }
+
         $current = SystemSetting::isKrsOpen();
         $newStatus = !$current;
         SystemSetting::set('krs_open', $newStatus ? '1' : '0');
 
         $statusText = $newStatus ? 'RESMI DIBUKA' : 'DITUTUP';
-        $user = Auth::user();
+        $autoAccCount = 0;
 
-        // Broadcast otomatis
         if ($newStatus) {
+            StudentKrs::where('status', 'approved')
+                ->where('advisor_note', 'like', 'Disahkan otomatis (ACC) oleh Sistem SIAKAD%')
+                ->update([
+                    'status' => 'draft',
+                    'validated_at' => null,
+                    'advisor_note' => null,
+                ]);
+
             BroadcastMessage::query()->update(['is_active' => false]);
             BroadcastMessage::create([
                 'sender_id' => $user->id,
                 'sender_name' => $user->name,
                 'sender_role' => 'kaprodi',
                 'type' => 'info_krs',
-                'message' => "Pengumuman Kaprodi: Masa Pengisian Kartu Rencana Studi (KRS) Semester Gasal 2026/2027 telah RESMI DIBUKA. Mahasiswa dan Dosen Wali dipersilakan memulai proses KRS dan perwalian.",
+                'message' => "Pengumuman Kaprodi: Masa Pengisian Kartu Rencana Studi (KRS) Semester Gasal 2026/2027 telah RESMI DIBUKA. Mahasiswa dipersilakan memilih mata kuliah di SIAKAD.",
+                'is_active' => true,
+            ]);
+        } else {
+            // Masa KRS selesai/ditutup -> semua KRS aktif yang belum di-ACC otomatis disahkan (ACC)
+            $pendingKrsList = StudentKrs::where('status', '!=', 'approved')->get();
+            foreach ($pendingKrsList as $pendingKrs) {
+                $pendingKrs->update([
+                    'status' => 'approved',
+                    'validated_at' => now(),
+                    'advisor_note' => $pendingKrs->advisor_note ?: 'Disahkan otomatis (ACC) oleh Sistem SIAKAD karena masa pengisian KRS telah berakhir.',
+                ]);
+                $autoAccCount++;
+            }
+
+            BroadcastMessage::query()->update(['is_active' => false]);
+            BroadcastMessage::create([
+                'sender_id' => $user->id,
+                'sender_name' => $user->name,
+                'sender_role' => 'kaprodi',
+                'type' => 'info_krs',
+                'message' => "Pengumuman Kaprodi: Masa Pengisian KRS Semester Gasal 2026/2027 telah DITUTUP. Sebanyak {$autoAccCount} KRS mahasiswa yang belum disahkan telah di-ACC otomatis oleh sistem.",
                 'is_active' => true,
             ]);
         }
@@ -45,21 +81,34 @@ class KaprodiController extends Controller
         ActivityLog::create([
             'user_id' => $user->id,
             'portal' => 'kaprodi',
-            'title' => "Masa KRS {$statusText}",
-            'detail' => "Kaprodi telah mengubah status masa pengisian KRS menjadi {$statusText} dan sistem telah memvalidasi perubahan ini.",
-            'badge_type' => $newStatus ? 'success' : 'danger',
+            'title' => "Masa KRS {$statusText}" . (!$newStatus ? " (Auto-ACC {$autoAccCount} KRS)" : ''),
+            'detail' => $newStatus
+                ? "Kaprodi telah membuka masa pengisian KRS Semester Gasal 2026/2027."
+                : "Kaprodi telah menutup masa pengisian KRS. Sistem otomatis mengesahkan (ACC) {$autoAccCount} KRS mahasiswa yang belum disetujui.",
+            'badge_type' => $newStatus ? 'success' : 'warning',
         ]);
 
         return response()->json([
             'success' => true,
             'is_open' => $newStatus,
-            'message' => "Masa pengisian KRS berhasil {$statusText} dan telah divalidasi oleh Sistem SIAKAD."
+            'auto_approved_count' => $autoAccCount,
+            'message' => $newStatus
+                ? "Masa pengisian KRS berhasil {$statusText} oleh Kaprodi."
+                : "Masa pengisian KRS berhasil {$statusText}. Sebanyak {$autoAccCount} KRS mahasiswa otomatis di-ACC oleh sistem."
         ]);
     }
 
-    // BPMN Sub-process: Memasukkan Mata Kuliah (Menambah Kuota & Menambah Jadwal Mata Kuliah)
+    // Memasukkan Mata Kuliah & Jadwal Baru (Kaprodi saat kelas penuh / Admin saat awal penjadwalan)
     public function storeCourse(Request $request)
     {
+        $user = Auth::user();
+        if (!$user || !in_array($user->role, ['kaprodi', 'admin'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Penambahan mata kuliah hanya dapat dilakukan oleh Kaprodi atau Admin.',
+            ], 403);
+        }
+
         $request->validate([
             'id' => 'required|string|max:20|unique:courses,id',
             'code' => 'required|string|max:20',
@@ -67,13 +116,52 @@ class KaprodiController extends Controller
             'sks' => 'required|integer|min:1|max:6',
             'kelas' => 'required|string|max:20',
             'day' => 'required|string',
-            'time_start' => 'required|string',
-            'time_end' => 'required|string',
+            'time_start' => 'required|date_format:H:i',
+            'time_end' => 'required|date_format:H:i',
             'room' => 'required|string',
             'lecturer' => 'required|string',
             'quota' => 'required|integer|min:10|max:100',
             'is_mandatory' => 'required|boolean',
         ]);
+
+        if ($request->time_end <= $request->time_start) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Jam selesai harus lebih akhir daripada jam mulai.',
+            ], 422);
+        }
+
+        $dayCourses = Course::where('day', $request->day)->get();
+        $overlapCheck = fn (Course $c) => $c->time_start < $request->time_end && $c->time_end > $request->time_start;
+
+        $clashingCourse = $dayCourses
+            ->where('room', $request->room)
+            ->first($overlapCheck);
+
+        if ($clashingCourse) {
+            $allRooms = \App\Models\Room::pluck('name')
+                ->merge(Course::pluck('room'))
+                ->unique()
+                ->sort()
+                ->values();
+
+            $busyRooms = $dayCourses
+                ->filter($overlapCheck)
+                ->pluck('room')
+                ->unique();
+
+            $availableRooms = $allRooms->diff($busyRooms)->values();
+            $suggestion = $availableRooms->isNotEmpty()
+                ? 'Ruangan yang tersedia di hari & jam tersebut: ' . $availableRooms->implode(', ') . '.'
+                : 'Semua ruangan terpakai pada hari & jam tersebut. Silakan pilih jam atau hari lain.';
+
+            return response()->json([
+                'success' => false,
+                'error_type' => 'room_conflict',
+                'available_rooms' => $availableRooms,
+                'message' => "Bentrok ruangan! {$request->room} sudah dipakai oleh {$clashingCourse->code} - {$clashingCourse->name} (Kelas {$clashingCourse->kelas}, {$clashingCourse->schedule}). {$suggestion}",
+            ], 422);
+        }
 
         $schedule = "{$request->day}, {$request->time_start} - {$request->time_end} WIB";
 
@@ -94,11 +182,12 @@ class KaprodiController extends Controller
             'is_mandatory' => $request->is_mandatory,
         ]);
 
+        $actorLabel = $user->role === 'admin' ? 'Admin Prodi' : 'Kaprodi';
         ActivityLog::create([
-            'user_id' => Auth::id(),
-            'portal' => 'kaprodi',
+            'user_id' => $user->id,
+            'portal' => $user->role === 'admin' ? 'admin' : 'kaprodi',
             'title' => 'Input Mata Kuliah Baru',
-            'detail' => "Kaprodi menambahkan mata kuliah {$course->code} - {$course->name} (Kelas {$course->kelas}, Kuota {$course->quota}). Sistem menyimpan detail ke basis data.",
+            'detail' => "{$actorLabel} menambahkan mata kuliah {$course->code} - {$course->name} (Kelas {$course->kelas}, Kuota {$course->quota}, {$course->schedule} di {$course->room}).",
             'badge_type' => 'info',
         ]);
 

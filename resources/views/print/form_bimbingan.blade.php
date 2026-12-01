@@ -61,31 +61,31 @@
     <div class="sheet w-full max-w-4xl nice-card p-8 sm:p-12 space-y-6">
 
         <!-- Header Kop Surat UTM -->
-        <div class="border-b-2 border-[#012970] pb-4 text-center space-y-1">
-            <div class="text-xs uppercase font-bold tracking-widest text-[#899bbd]">Kementerian Pendidikan Tinggi, Sains, dan Teknologi</div>
-            <div class="text-xl font-bold tracking-tight text-[#012970] font-['Nunito',sans-serif]">UNIVERSITAS TRUNOJOYO MADURA</div>
-            <div class="text-sm font-bold text-[#4154f1]">FAKULTAS TEKNIK | PROGRAM STUDI S1 TEKNIK INFORMATIKA</div>
-            <div class="text-[11px] text-[#777777]">Jl. Raya Telang PO BOX 2 Kamal, Bangkalan - Madura | Laman: trunojoyo.ac.id</div>
+        <div class="border-b-2 border-black pb-4 text-center space-y-1 text-black">
+            <div class="text-xs uppercase font-bold tracking-widest text-black">Kementerian Pendidikan Tinggi, Sains, dan Teknologi</div>
+            <div class="text-xl font-bold tracking-tight text-black font-['Nunito',sans-serif]">UNIVERSITAS TRUNOJOYO MADURA</div>
+            <div class="text-sm font-bold text-[#012970]">FAKULTAS TEKNIK | PROGRAM STUDI S1 TEKNIK INFORMATIKA</div>
+            <div class="text-[11px] text-black">Jl. Raya Telang PO BOX 2 Kamal, Bangkalan - Madura | Laman: trunojoyo.ac.id</div>
             <div class="pt-3">
-                <span class="inline-block px-4 py-1.5 rounded-[4px] bg-[#012970] text-white font-bold text-xs uppercase tracking-wider">
+                <span class="inline-block px-4 py-1.5 rounded-[4px] bg-[#f1f5f9] border-2 border-black text-black font-extrabold text-xs uppercase tracking-wider">
                     FORMULIR EVALUASI &amp; PROGRESS BIMBINGAN PERWALIAN AKADEMIK
                 </span>
             </div>
         </div>
 
         <!-- Student Details -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[#012970] bg-[#f6f9ff] p-4 rounded-[5px] border border-[#ebeef4]">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-black bg-[#f8fafc] p-4 rounded-[5px] border border-black">
             <div class="space-y-1.5">
-                <div class="flex"><span class="w-36 text-[#899bbd] font-semibold">Nama Mahasiswa</span><span class="font-bold">: {{ $user->name }}</span></div>
-                <div class="flex"><span class="w-36 text-[#899bbd] font-semibold">Nomor Induk (NIM)</span><span class="font-mono font-bold">: {{ $user->identifier }}</span></div>
-                <div class="flex"><span class="w-36 text-[#899bbd] font-semibold">Kelas / Semester</span><span>: {{ $user->kelas ?? 'IF 7B' }} / Semester 5</span></div>
-                <div class="flex"><span class="w-36 text-[#899bbd] font-semibold">Program Studi</span><span>: S1 Teknik Informatika</span></div>
+                <div class="flex"><span class="w-36 text-black font-bold">Nama Mahasiswa</span><span class="font-bold">: {{ $user->name }}</span></div>
+                <div class="flex"><span class="w-36 text-black font-bold">Nomor Induk (NIM)</span><span class="font-mono font-bold">: {{ $user->identifier }}</span></div>
+                <div class="flex"><span class="w-36 text-black font-bold">Kelas / Semester</span><span>: {{ $user->kelas ?? 'IF 7B' }} / Semester 5</span></div>
+                <div class="flex"><span class="w-36 text-black font-bold">Program Studi</span><span>: S1 Teknik Informatika</span></div>
             </div>
             <div class="space-y-1.5">
-                <div class="flex"><span class="w-36 text-[#899bbd] font-semibold">IPK Kumulatif</span><span class="font-mono font-bold">: {{ number_format($user->ipk, 2) }}</span></div>
-                <div class="flex"><span class="w-36 text-[#899bbd] font-semibold">Total SKS Ditempuh</span><span class="font-mono font-bold">: {{ $progress->sks_completed ?? 88 }} SKS</span></div>
-                <div class="flex"><span class="w-36 text-[#899bbd] font-semibold">Dosen Pembimbing</span><span class="font-bold">: {{ optional($user->advisor)->name }}</span></div>
-                <div class="flex"><span class="w-36 text-[#899bbd] font-semibold">Metode Perwalian</span><span class="font-bold uppercase text-[#4154f1]">: {{ $progress->method ?? 'Offline' }}</span></div>
+                <div class="flex"><span class="w-36 text-black font-bold">IPK Kumulatif</span><span class="font-mono font-bold">: {{ number_format($user->ipk, 2) }}</span></div>
+                <div class="flex"><span class="w-36 text-black font-bold">Total SKS Ditempuh</span><span class="font-mono font-bold">: {{ $progress->sks_completed ?? 88 }} SKS</span></div>
+                <div class="flex"><span class="w-36 text-black font-bold">Dosen Pembimbing</span><span class="font-bold">: {{ optional($user->advisor)->name }}</span></div>
+                <div class="flex"><span class="w-36 text-black font-bold">Metode Perwalian</span><span class="font-bold uppercase text-black">: {{ $progress->method ?? 'Offline' }}</span></div>
             </div>
         </div>
 
@@ -109,24 +109,24 @@
         @if($krs && $krs->courses->count() > 0)
             <div class="space-y-2 text-xs">
                 <h4 class="font-bold text-sm text-[#012970] border-b border-[#ebeef4] pb-1">3. Daftar Mata Kuliah yang Diajukan pada KRS (Total: {{ $krs->courses->sum('sks') }} SKS)</h4>
-                <table class="w-full text-xs text-left border-collapse border border-[#ebeef4]">
+                <table class="w-full text-xs text-left border-collapse border border-black text-black">
                     <thead>
-                        <tr class="bg-[#012970] text-white font-bold">
-                            <th class="p-2 border border-[#012970] text-center w-8">No</th>
-                            <th class="p-2 border border-[#012970]">Kode</th>
-                            <th class="p-2 border border-[#012970]">Nama Mata Kuliah</th>
-                            <th class="p-2 border border-[#012970] text-center">SKS</th>
-                            <th class="p-2 border border-[#012970]">Jadwal &amp; Ruang</th>
+                        <tr class="bg-[#e2e8f0] text-black font-bold">
+                            <th class="p-2 border border-black text-center w-8">No</th>
+                            <th class="p-2 border border-black">Kode</th>
+                            <th class="p-2 border border-black">Nama Mata Kuliah</th>
+                            <th class="p-2 border border-black text-center">SKS</th>
+                            <th class="p-2 border border-black">Jadwal &amp; Ruang</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($krs->courses as $idx => $c)
                             <tr>
-                                <td class="p-2 border border-[#ebeef4] text-center font-mono">{{ $idx + 1 }}</td>
-                                <td class="p-2 border border-[#ebeef4] font-mono font-bold text-[#4154f1]">{{ $c->code }}</td>
-                                <td class="p-2 border border-[#ebeef4] font-bold text-[#012970]">{{ $c->name }}</td>
-                                <td class="p-2 border border-[#ebeef4] text-center font-mono">{{ $c->sks }}</td>
-                                <td class="p-2 border border-[#ebeef4] text-[#777777]">{{ $c->schedule }} ({{ $c->room }})</td>
+                                <td class="p-2 border border-black text-center font-mono">{{ $idx + 1 }}</td>
+                                <td class="p-2 border border-black font-mono font-bold text-black">{{ $c->code }}</td>
+                                <td class="p-2 border border-black font-bold text-black">{{ $c->name }}</td>
+                                <td class="p-2 border border-black text-center font-mono">{{ $c->sks }}</td>
+                                <td class="p-2 border border-black text-black">{{ $c->schedule }} ({{ $c->room }})</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -143,23 +143,23 @@
         </div>
 
         <!-- Tanda Tangan Pengesahan -->
-        <div class="grid grid-cols-2 gap-8 pt-6 text-xs text-center">
+        <div class="grid grid-cols-2 gap-8 pt-6 text-xs text-center text-black">
             <div class="space-y-16">
-                <div class="text-[#777777]">Mahasiswa Pemohon,</div>
+                <div class="text-black font-semibold">Mahasiswa Pemohon,</div>
                 <div>
-                    <div class="font-bold underline text-[#012970]">{{ $user->name }}</div>
-                    <div class="text-[11px] font-mono text-[#899bbd]">NIM. {{ $user->identifier }}</div>
+                    <div class="font-bold underline text-black">{{ $user->name }}</div>
+                    <div class="text-[11px] font-mono font-semibold text-black">NIM. {{ $user->identifier }}</div>
                 </div>
             </div>
 
             <div class="space-y-16">
                 <div>
-                    <div class="text-[#899bbd]">Bangkalan, {{ date('d F Y') }}</div>
-                    <div class="text-[#777777]">Dosen Pembimbing Akademik (Wali),</div>
+                    <div class="text-black">Bangkalan, {{ date('d F Y') }}</div>
+                    <div class="text-black font-semibold">Dosen Pembimbing Akademik (Wali),</div>
                 </div>
                 <div>
-                    <div class="font-bold underline text-[#012970]">{{ optional($user->advisor)->name }}</div>
-                    <div class="text-[11px] font-mono text-[#899bbd]">NIP. {{ optional($user->advisor)->identifier }}</div>
+                    <div class="font-bold underline text-black">{{ optional($user->advisor)->name }}</div>
+                    <div class="text-[11px] font-mono font-semibold text-black">NIP. {{ optional($user->advisor)->identifier }}</div>
                 </div>
             </div>
         </div>

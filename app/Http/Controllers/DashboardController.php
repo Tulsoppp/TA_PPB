@@ -79,10 +79,12 @@ class DashboardController extends Controller
             ->take(10)
             ->get();
 
+        $semesterKrsMap = StudentController::getSemesterKrsMap($user, $krs);
+
         return view('dashboard.student', compact(
             'user', 'krs', 'courses', 'selectedCourseIds', 'totalSks',
             'quotaRequests', 'mbkm', 'advisingSchedule', 'advisingProgress',
-            'studentLogs', 'broadcast', 'allUsers', 'isKrsOpen'
+            'studentLogs', 'broadcast', 'allUsers', 'isKrsOpen', 'semesterKrsMap'
         ));
     }
 
@@ -102,18 +104,19 @@ class DashboardController extends Controller
 
         $stats = [
             'total' => $advisees->count(),
-            'pending' => $advisees->filter(fn($m) => optional($m->krs)->status === 'submitted')->count(),
+            'pending' => $advisees->filter(fn($m) => optional($m->krs)->status !== 'approved')->count(),
             'approved' => $advisees->filter(fn($m) => optional($m->krs)->status === 'approved')->count(),
             'revision' => $advisees->filter(fn($m) => optional($m->krs)->status === 'revision')->count(),
             'bimbingan_verified' => $advisees->filter(fn($m) => optional($m->advisingProgress)->document_status === 'verified_archived')->count(),
         ];
 
         $schedule = AdvisingSchedule::where('advisor_id', $user->id)->where('is_active', true)->latest()->first();
+        $allSchedules = AdvisingSchedule::where('advisor_id', $user->id)->latest()->get();
         $courses = Course::orderBy('code')->get();
         $logs = ActivityLog::where('portal', 'advisor')->latest()->take(20)->get();
 
         return view('dashboard.advisor', compact(
-            'user', 'advisees', 'stats', 'schedule', 'courses', 'logs', 'broadcast', 'allUsers', 'isKrsOpen'
+            'user', 'advisees', 'stats', 'schedule', 'allSchedules', 'courses', 'logs', 'broadcast', 'allUsers', 'isKrsOpen'
         ));
     }
 
@@ -125,6 +128,7 @@ class DashboardController extends Controller
         $allCourses = Course::orderBy('semester')->orderBy('code')->get();
         $rooms = Room::all();
         $lecturers = Lecturer::all();
+        $students = User::where('role', 'mahasiswa')->with('krs.courses')->get();
         $logs = ActivityLog::whereIn('portal', ['kaprodi', 'system', 'admin'])->latest()->take(25)->get();
 
         $stats = [
@@ -135,11 +139,38 @@ class DashboardController extends Controller
             'pending_mbkm' => $mbkmApplications->where('status', 'pending')->count(),
             'approved_mbkm' => $mbkmApplications->where('status', 'approved')->count(),
             'total_courses' => $allCourses->count(),
+            'total_students' => $students->count(),
+            'approved_krs' => $students->filter(fn($s) => optional($s->krs)->status === 'approved')->count(),
+            'unapproved_krs' => $students->filter(fn($s) => optional($s->krs)->status !== 'approved')->count(),
         ];
 
         return view('dashboard.kaprodi', compact(
             'user', 'quotaRequests', 'mbkmApplications', 'fullCourses', 'allCourses',
-            'rooms', 'lecturers', 'logs', 'stats', 'broadcast', 'allUsers', 'isKrsOpen'
+            'rooms', 'lecturers', 'students', 'logs', 'stats', 'broadcast', 'allUsers', 'isKrsOpen'
+        ));
+    }
+
+    private function adminDashboard(User $user, $broadcast, $allUsers, bool $isKrsOpen)
+    {
+        $allCourses = Course::orderBy('semester')->orderBy('code')->get();
+        $fullCourses = Course::whereRaw('enrolled >= quota')->get();
+        $students = User::where('role', 'mahasiswa')->with('krs.courses')->get();
+        $rooms = Room::all();
+        $lecturers = Lecturer::all();
+        $logs = ActivityLog::whereIn('portal', ['admin', 'kaprodi', 'system'])->latest()->take(25)->get();
+
+        $stats = [
+            'is_krs_open' => $isKrsOpen,
+            'total_classes' => $allCourses->count(),
+            'full_classes' => $fullCourses->count(),
+            'total_students' => $students->count(),
+            'approved_krs' => $students->filter(fn($s) => optional($s->krs)->status === 'approved')->count(),
+            'unapproved_krs' => $students->filter(fn($s) => optional($s->krs)->status !== 'approved')->count(),
+        ];
+
+        return view('dashboard.admin', compact(
+            'user', 'allCourses', 'fullCourses', 'students', 'rooms', 'lecturers',
+            'logs', 'stats', 'broadcast', 'allUsers', 'isKrsOpen'
         ));
     }
 }

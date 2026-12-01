@@ -55,6 +55,7 @@ Route::middleware('auth')->group(function () {
     // Alias routes for Admin (backward compatibility)
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/toggle-krs', [KaprodiController::class, 'toggleMasaKrs'])->name('toggle_krs');
+        Route::post('/store-course', [KaprodiController::class, 'storeCourse'])->name('store_course');
         Route::post('/execute-quota', function (\Illuminate\Http\Request $request) {
             $qr = \App\Models\QuotaRequest::where('course_id', $request->course_id)->first();
             if ($qr) {

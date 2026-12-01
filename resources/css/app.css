@@ -1199,7 +1199,10 @@
 @media print {
     body {
         background: #ffffff !important;
+        color: #000000 !important;
         padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
     }
     #header,
     #sidebar,
@@ -1220,5 +1223,17 @@
         padding: 0 !important;
         max-width: 100% !important;
         border-radius: 0 !important;
+        color: #000000 !important;
+    }
+    .printable-sheet * {
+        color: #000000 !important;
+    }
+    .printable-sheet th,
+    .printable-sheet td {
+        border-color: #000000 !important;
+    }
+    .printable-sheet thead tr {
+        background-color: #f1f5f9 !important;
+        color: #000000 !important;
     }
 }

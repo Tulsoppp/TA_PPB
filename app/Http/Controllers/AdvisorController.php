@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\StudentKrs;
 use App\Models\AdvisingSchedule;
 use App\Models\AdvisingProgress;
+use App\Models\MbkmApplication;
 use App\Models\BroadcastMessage;
 use App\Models\ActivityLog;
 
@@ -179,6 +180,7 @@ class AdvisorController extends Controller
                     'code' => $c->code,
                     'name' => $c->name,
                     'sks' => $c->sks,
+                    'kelas' => $c->kelas,
                     'schedule' => $c->schedule,
                     'room' => $c->room,
                     'lecturer' => $c->lecturer,
@@ -192,7 +194,17 @@ class AdvisorController extends Controller
     public function approveKrs(Request $request, User $student)
     {
         $advisor = Auth::user();
-        $krs = StudentKrs::where('user_id', $student->id)->with('courses')->firstOrFail();
+        $krs = StudentKrs::firstOrCreate(
+            ['user_id' => $student->id],
+            ['advisor_id' => $advisor->id, 'status' => 'draft', 'path' => 'reguler']
+        );
+        if ($krs->status === 'approved') {
+            return response()->json([
+                'success' => false,
+                'message' => 'KRS mahasiswa ini sudah disahkan (ACC) dan terkunci. Tidak dapat ditinjau atau diubah kembali.',
+            ], 422);
+        }
+        $krs->load('courses');
 
         $note = $request->input('note', 'KRS telah ditinjau dan disetujui sesuai rencana studi. Pertahankan prestasi dan fokus pada capaian pembelajaran semester 5.');
 
@@ -237,6 +249,13 @@ class AdvisorController extends Controller
 
         $advisor = Auth::user();
         $krs = StudentKrs::where('user_id', $student->id)->firstOrFail();
+
+        if ($krs->status === 'approved') {
+            return response()->json([
+                'success' => false,
+                'message' => 'KRS mahasiswa ini sudah disahkan (ACC) dan terkunci. Tidak dapat diminta revisi kembali.',
+            ], 422);
+        }
 
         $krs->update([
             'status' => 'revision',

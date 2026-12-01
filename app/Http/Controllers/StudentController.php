@@ -33,12 +33,12 @@ class StudentController extends Controller
             ], 422);
         }
 
-        // 2. Verifikasi Pembukaan Masa KRS (BPMN: Masa KRS Sudah Dibuka?)
+        // 2. Verifikasi Pembukaan Masa KRS (Dikelola oleh Kaprodi)
         if (!SystemSetting::isKrsOpen()) {
             return response()->json([
                 'success' => false,
                 'error_type' => 'krs_closed',
-                'message' => 'Masa pengisian KRS Semester Gasal 2026/2027 saat ini belum dibuka oleh Koordinator Program Studi (Kaprodi). Mohon menunggu pengumuman resmi.'
+                'message' => 'Masa pengisian KRS Semester Gasal 2026/2027 saat ini ditutup oleh Kaprodi. Perubahan mata kuliah dikunci.'
             ], 422);
         }
 
@@ -47,11 +47,11 @@ class StudentController extends Controller
             ['status' => 'draft', 'advisor_id' => $user->advisor_id, 'path' => 'reguler']
         );
 
-        if (in_array($krs->status, ['submitted', 'approved'])) {
+        if ($krs->status === 'approved') {
             return response()->json([
                 'success' => false,
                 'error_type' => 'krs_locked',
-                'message' => 'KRS sudah diajukan atau telah disahkan oleh Dosen Wali. Tidak dapat menambah mata kuliah.'
+                'message' => 'KRS telah disahkan (ACC) oleh Dosen Wali / Sistem. Tidak dapat menambah mata kuliah.'
             ], 422);
         }
 
@@ -61,12 +61,17 @@ class StudentController extends Controller
             return response()->json([
                 'success' => false,
                 'error_type' => 'already_enrolled',
-                'message' => 'Mata kuliah ini sudah ada di dalam draf KRS Anda.'
+                'message' => "Mata kuliah {$course->name} ({$course->code} - Kelas {$course->kelas}) sudah ada di dalam draf KRS Anda."
             ], 422);
         }
 
+        $swapOldCourse = $krs->courses()
+            ->where('courses.code', $course->code)
+            ->where('courses.id', '!=', $course->id)
+            ->first();
+
         // 3. Pengecekan Batas Maksimum SKS (BPMN: Batas SKS Terlampaui)
-        $currentSks = $krs->courses()->sum('sks');
+        $currentSks = $krs->courses()->sum('sks') - ($swapOldCourse ? $swapOldCourse->sks : 0);
         if (($currentSks + $course->sks) > $user->max_sks) {
             return response()->json([
                 'success' => false,
@@ -93,7 +98,7 @@ class StudentController extends Controller
         }
 
         // 5. Pengecekan Jadwal Bertabrakan (BPMN: Jadwal Bertabrakan dengan Mata Kuliah Lain)
-        $enrolledCourses = $krs->courses;
+        $enrolledCourses = $krs->courses->reject(fn ($ec) => $swapOldCourse && $ec->id === $swapOldCourse->id);
         foreach ($enrolledCourses as $ec) {
             if ($ec->day === $course->day) {
                 // Periksa irisan waktu
@@ -129,7 +134,15 @@ class StudentController extends Controller
         }
 
         // Lolos seluruh pengecekan sistem (BPMN: Hasil Sistem -> Berhasil)
-        DB::transaction(function () use ($krs, $course) {
+        DB::transaction(function () use ($krs, $course, $swapOldCourse) {
+            if ($swapOldCourse) {
+                KrsItem::where('student_krs_id', $krs->id)
+                    ->where('course_id', $swapOldCourse->id)
+                    ->delete();
+                if ($swapOldCourse->enrolled > 0) {
+                    $swapOldCourse->decrement('enrolled');
+                }
+            }
             KrsItem::create([
                 'student_krs_id' => $krs->id,
                 'course_id' => $course->id,
@@ -138,9 +151,14 @@ class StudentController extends Controller
             $course->increment('enrolled');
         });
 
+        $msg = $swapOldCourse
+            ? "Berhasil mengganti kelas {$course->name} dari {$swapOldCourse->kelas} ke {$course->kelas}."
+            : "Mata kuliah {$course->name} berhasil ditambahkan ke KRS.";
+
         return response()->json([
             'success' => true,
-            'message' => "Mata kuliah {$course->name} berhasil ditambahkan ke KRS.",
+            'message' => $msg,
+            'swapped_from' => $swapOldCourse?->kelas,
             'course' => $course,
             'total_sks' => $krs->fresh()->courses()->sum('sks')
         ]);
@@ -153,10 +171,10 @@ class StudentController extends Controller
 
         $krs = StudentKrs::where('user_id', $user->id)->firstOrFail();
 
-        if (in_array($krs->status, ['submitted', 'approved'])) {
+        if ($krs->status === 'approved') {
             return response()->json([
                 'success' => false,
-                'message' => 'KRS sudah diajukan atau disahkan. Tidak dapat membatalkan mata kuliah.'
+                'message' => 'KRS telah disahkan (ACC). Tidak dapat membatalkan mata kuliah.'
             ], 422);
         }
 
@@ -352,36 +370,10 @@ class StudentController extends Controller
 
     public function submitKrs(Request $request)
     {
-        $user = Auth::user();
-        $krs = StudentKrs::where('user_id', $user->id)->firstOrFail();
-
-        if ($krs->courses()->count() === 0) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Pilih minimal 1 mata kuliah sebelum mengajukan KRS ke Dosen Wali.'
-            ], 422);
-        }
-
-        $totalSks = $krs->courses()->sum('sks');
-
-        $krs->update([
-            'status' => 'submitted',
-            'submitted_at' => now(),
-            'advisor_id' => $user->advisor_id,
-        ]);
-
-        ActivityLog::create([
-            'user_id' => $user->id,
-            'portal' => 'advisor',
-            'title' => 'Pengajuan KRS Mahasiswa',
-            'detail' => "{$user->name} ({$user->identifier}) mengajukan draf KRS ({$totalSks} SKS) ke Dosen Wali untuk peninjauan dan pengesahan (ACC).",
-            'badge_type' => 'info',
-        ]);
-
         return response()->json([
-            'success' => true,
-            'message' => 'KRS berhasil diajukan ke Dosen Wali. Silakan ikuti perwalian sesuai jadwal yang ditentukan.',
-        ]);
+            'success' => false,
+            'message' => 'Mahasiswa tidak perlu mengajukan KRS secara manual. Pengesahan (ACC) dilakukan oleh Dosen Wali atau otomatis saat masa KRS ditutup oleh Kaprodi.'
+        ], 403);
     }
 
     public function cancelKrs(Request $request)
@@ -407,14 +399,113 @@ class StudentController extends Controller
         ]);
     }
 
-    public function printKrs()
+    public static function getSemesterKrsMap(User $user, StudentKrs $activeKrs): array
+    {
+        $activeCourses = $activeKrs->courses->map(fn ($c) => [
+            'code' => $c->code,
+            'name' => $c->name,
+            'sks' => $c->sks,
+            'kelas' => $c->kelas,
+            'schedule' => $c->schedule,
+            'room' => $c->room,
+            'lecturer' => $c->lecturer,
+        ])->values()->all();
+
+        $historical = [
+            1 => [
+                'semester' => 1,
+                'label' => 'Semester 1 (Gasal 2024/2025)',
+                'academic_year' => '2024/2025 Ganjil',
+                'path' => 'REGULER',
+                'status' => 'approved',
+                'validated_at' => '2024-09-05 14:10',
+                'courses' => [
+                    ['code' => 'IF24101', 'name' => 'Algoritma & Pemrograman', 'sks' => 4, 'kelas' => 'IF 1B', 'schedule' => 'Senin, 07.30 - 10.50 WIB', 'room' => 'Lab Dasar Pemrograman', 'lecturer' => 'Achmad Jauhari ST., M.Kom.'],
+                    ['code' => 'IF24102', 'name' => 'Matematika Diskrit', 'sks' => 3, 'kelas' => 'IF 1B', 'schedule' => 'Selasa, 08.00 - 10.30 WIB', 'room' => 'R. Gedung F-101', 'lecturer' => 'Dr. Arif Muntasa S.Si., M.T.'],
+                    ['code' => 'IF24103', 'name' => 'Pengantar Teknologi Informasi', 'sks' => 3, 'kelas' => 'IF 1B', 'schedule' => 'Rabu, 10.00 - 12.30 WIB', 'room' => 'R. Gedung F-102', 'lecturer' => 'Hermawan ST., M.Kom.'],
+                    ['code' => 'IF24104', 'name' => 'Organisasi & Arsitektur Komputer', 'sks' => 3, 'kelas' => 'IF 1B', 'schedule' => 'Kamis, 08.00 - 10.30 WIB', 'room' => 'R. Gedung F-103', 'lecturer' => 'Dr. Kautsar Sophan ST., MT.'],
+                    ['code' => 'UN24101', 'name' => 'Pendidikan Pancasila & Kewarganegaraan', 'sks' => 2, 'kelas' => 'IF 1B', 'schedule' => 'Jumat, 08.00 - 09.40 WIB', 'room' => 'R. Gedung C-201', 'lecturer' => 'Tim Dosen MKU UTM'],
+                    ['code' => 'IF24105', 'name' => 'Bahasa Inggris Teknik', 'sks' => 3, 'kelas' => 'IF 1B', 'schedule' => 'Jumat, 13.00 - 15.30 WIB', 'room' => 'R. Gedung F-104', 'lecturer' => 'Fika Hastarita Rachman ST., M.Eng.'],
+                ],
+            ],
+            2 => [
+                'semester' => 2,
+                'label' => 'Semester 2 (Genap 2024/2025)',
+                'academic_year' => '2024/2025 Genap',
+                'path' => 'REGULER',
+                'status' => 'approved',
+                'validated_at' => '2025-02-14 10:25',
+                'courses' => [
+                    ['code' => 'IF24201', 'name' => 'Struktur Data', 'sks' => 4, 'kelas' => 'IF 2B', 'schedule' => 'Senin, 07.30 - 10.50 WIB', 'room' => 'Lab Pemrograman Lanjut', 'lecturer' => 'Dr. Budi Dwi Satoto ST., M.Kom.'],
+                    ['code' => 'IF24202', 'name' => 'Logika Informatika', 'sks' => 3, 'kelas' => 'IF 2B', 'schedule' => 'Selasa, 09.30 - 12.00 WIB', 'room' => 'R. Gedung F-201', 'lecturer' => 'Dr. RIKA YUNITARINI ST., MT.'],
+                    ['code' => 'IF24203', 'name' => 'Basis Data', 'sks' => 4, 'kelas' => 'IF 2B', 'schedule' => 'Rabu, 08.00 - 11.20 WIB', 'room' => 'Lab Basis Data', 'lecturer' => 'Dr. Arik Kurniawati, S.Kom., M.T.'],
+                    ['code' => 'IF24204', 'name' => 'Matematika Komputasi', 'sks' => 3, 'kelas' => 'IF 2B', 'schedule' => 'Kamis, 08.00 - 10.30 WIB', 'room' => 'R. Gedung F-202', 'lecturer' => 'Dr. Arif Muntasa S.Si., M.T.'],
+                    ['code' => 'IF24205', 'name' => 'Sistem Digital', 'sks' => 3, 'kelas' => 'IF 2B', 'schedule' => 'Jumat, 08.00 - 10.30 WIB', 'room' => 'Lab Sistem Tertanam', 'lecturer' => 'Dr. Kautsar Sophan ST., MT.'],
+                    ['code' => 'UN24201', 'name' => 'Bahasa Indonesia Akademik', 'sks' => 2, 'kelas' => 'IF 2B', 'schedule' => 'Jumat, 13.00 - 14.40 WIB', 'room' => 'R. Gedung C-102', 'lecturer' => 'Tim Dosen MKU UTM'],
+                ],
+            ],
+            3 => [
+                'semester' => 3,
+                'label' => 'Semester 3 (Gasal 2025/2026)',
+                'academic_year' => '2025/2026 Ganjil',
+                'path' => 'REGULER',
+                'status' => 'approved',
+                'validated_at' => '2025-09-08 11:40',
+                'courses' => [
+                    ['code' => 'IF24301', 'name' => 'Sistem Informasi Manajemen', 'sks' => 3, 'kelas' => 'IF 3B', 'schedule' => 'Senin, 08.00 - 10.30 WIB', 'room' => 'R. Gedung F-201', 'lecturer' => 'Dr. RIKA YUNITARINI ST., MT.'],
+                    ['code' => 'IF24302', 'name' => 'Desain & Analisis Algoritma', 'sks' => 3, 'kelas' => 'IF 3B', 'schedule' => 'Selasa, 09.30 - 12.00 WIB', 'room' => 'R. Gedung F-203', 'lecturer' => 'Dr. Budi Dwi Satoto ST., M.Kom.'],
+                    ['code' => 'IF24303', 'name' => 'Pemrograman Berorientasi Objek', 'sks' => 4, 'kelas' => 'IF 3B', 'schedule' => 'Rabu, 08.00 - 11.20 WIB', 'room' => 'Lab Rekayasa Perangkat Lunak', 'lecturer' => 'Achmad Jauhari ST., M.Kom.'],
+                    ['code' => 'IF24304', 'name' => 'Jaringan Komputer Lanjut', 'sks' => 4, 'kelas' => 'IF 3B', 'schedule' => 'Kamis, 08.00 - 11.20 WIB', 'room' => 'Lab Jaringan Komputer', 'lecturer' => 'Dr. Kautsar Sophan ST., MT.'],
+                    ['code' => 'IF24305', 'name' => 'Sistem Operasi', 'sks' => 3, 'kelas' => 'IF 3B', 'schedule' => 'Jumat, 08.00 - 10.30 WIB', 'room' => 'Lab Jaringan Komputer', 'lecturer' => 'Hermawan ST., M.Kom.'],
+                    ['code' => 'IF24306', 'name' => 'Interaksi Manusia & Komputer', 'sks' => 3, 'kelas' => 'IF 3B', 'schedule' => 'Senin, 13.00 - 15.30 WIB', 'room' => 'R. Gedung F-205', 'lecturer' => 'Fika Hastarita Rachman ST., M.Eng.'],
+                ],
+            ],
+            4 => [
+                'semester' => 4,
+                'label' => 'Semester 4 (Genap 2025/2026)',
+                'academic_year' => '2025/2026 Genap',
+                'path' => 'REGULER',
+                'status' => 'approved',
+                'validated_at' => '2026-02-12 15:05',
+                'courses' => [
+                    ['code' => 'IF24401', 'name' => 'Rekayasa Perangkat Lunak', 'sks' => 4, 'kelas' => 'IF 4B', 'schedule' => 'Senin, 07.30 - 10.50 WIB', 'room' => 'Lab Rekayasa Perangkat Lunak', 'lecturer' => 'Fika Hastarita Rachman ST., M.Eng.'],
+                    ['code' => 'IF24402', 'name' => 'Pemrograman Web', 'sks' => 3, 'kelas' => 'IF 4B', 'schedule' => 'Selasa, 09.30 - 12.00 WIB', 'room' => 'Lab Pemrograman Web', 'lecturer' => 'Achmad Jauhari ST., M.Kom.'],
+                    ['code' => 'IF24403', 'name' => 'Grafika Komputer', 'sks' => 3, 'kelas' => 'IF 4B', 'schedule' => 'Rabu, 10.00 - 12.30 WIB', 'room' => 'Lab Komputer Multimedia', 'lecturer' => 'Dr. Arif Muntasa S.Si., M.T.'],
+                    ['code' => 'IF24404', 'name' => 'Teori Bahasa & Automata', 'sks' => 3, 'kelas' => 'IF 4B', 'schedule' => 'Kamis, 08.00 - 10.30 WIB', 'room' => 'R. Gedung F-204', 'lecturer' => 'Dr. Arik Kurniawati, S.Kom., M.T.'],
+                    ['code' => 'IF24405', 'name' => 'Statistika & Probabilitas', 'sks' => 3, 'kelas' => 'IF 4B', 'schedule' => 'Jumat, 08.00 - 10.30 WIB', 'room' => 'R. Gedung F-202', 'lecturer' => 'Hermawan ST., M.Kom.'],
+                    ['code' => 'IF24406', 'name' => 'Komputasi Numerik', 'sks' => 3, 'kelas' => 'IF 4B', 'schedule' => 'Jumat, 13.00 - 15.30 WIB', 'room' => 'R. Gedung F-205', 'lecturer' => 'Dr. Budi Dwi Satoto ST., M.Kom.'],
+                ],
+            ],
+            5 => [
+                'semester' => 5,
+                'label' => 'Semester 5 (Gasal 2026/2027 — Aktif)',
+                'academic_year' => '2026/2027 Ganjil',
+                'path' => strtoupper($activeKrs->path ?? 'REGULER'),
+                'status' => $activeKrs->status,
+                'validated_at' => optional($activeKrs->validated_at)->format('Y-m-d H:i'),
+                'courses' => $activeCourses,
+            ],
+        ];
+
+        foreach ($historical as $sem => &$entry) {
+            $entry['total_sks'] = collect($entry['courses'])->sum('sks');
+        }
+
+        return $historical;
+    }
+
+    public function printKrs(Request $request)
     {
         $user = Auth::user();
         $krs = StudentKrs::where('user_id', $user->id)->with('courses')->firstOrFail();
         $advisor = $user->advisor;
         $kaprodi = User::where('role', 'kaprodi')->first();
 
-        return view('print.krs', compact('user', 'krs', 'advisor', 'kaprodi'));
+        $semester = (int) $request->query('semester', $user->semester ?? 5);
+        $semesterMap = self::getSemesterKrsMap($user, $krs);
+        $selectedData = $semesterMap[$semester] ?? $semesterMap[5];
+
+        return view('print.krs', compact('user', 'krs', 'advisor', 'kaprodi', 'selectedData', 'semester'));
     }
 
     public function printFormBimbingan()

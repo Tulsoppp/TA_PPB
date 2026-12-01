@@ -1,121 +1,116 @@
 @extends('layouts.app', ['title' => 'Portal Dosen Wali | SIAKAD KRS UTM'])
 
 @section('content')
-<div class="pagetitle flex flex-col md:flex-row md:items-center justify-between gap-4 animate-view">
-    <div>
-        <h1>Portal Dosen Wali &mdash; {{ $user->name }}</h1>
-        <nav aria-label="Breadcrumb">
-            <ol class="nice-breadcrumb mb-0!">
-                <li><a href="{{ route('dashboard') }}">Home</a></li>
-                <li class="breadcrumb-sep">/</li>
-                <li>Dosen Pembimbing Akademik</li>
-                <li class="breadcrumb-sep">/</li>
-                <li class="active">NIP. <span class="font-mono">{{ $user->identifier }}</span> &middot; Kelas IF 7B</li>
-            </ol>
-        </nav>
-    </div>
-    <div class="flex items-center gap-2">
-        <button type="button" onclick="switchAdvisorTab('queue')" class="px-4 py-2 btn-nice-primary text-[13px] inline-flex items-center gap-2">
-            <x-icon name="clipboard-check" class="w-4 h-4" />
-            <span>Antrean Pengesahan (ACC)</span>
-        </button>
-    </div>
-</div>
-
-<section class="section dashboard animate-view mt-4">
-    <!-- 1. TOP KPI INFO CARDS (NiceAdmin .info-card) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 w-full">
-
-        <!-- Card 1: Advisees Count -->
-        <div class="nice-card info-card sales-card mb-0!">
-            <div class="nice-card-body">
-                <h5 class="nice-card-title">Mahasiswa Bimbingan</h5>
-                <div class="flex items-center">
-                    <div class="card-icon">
-                        <x-icon name="users" class="w-7 h-7" />
-                    </div>
-                    <div class="ps-4">
-                        <h6 class="tabular-nums">{{ $stats['total'] }}</h6>
-                        <span class="text-[#4154f1] text-[13px] font-bold pt-1">Aktif</span>
-                        <span class="text-[#899bbd] text-[13px] pt-1 ps-1">Mahasiswa</span>
-                    </div>
-                </div>
+<section class="section dashboard animate-view">
+    <!-- 2. TAB 1: ANTREAN VALIDASI & PENGESAHAN KRS (Pagetitle & KPI cards ONLY here!) -->
+    <div id="dsnView_queue" class="dsn-view space-y-6">
+        <div class="pagetitle flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h1>Portal Dosen Wali &mdash; {{ $user->name }}</h1>
+                <nav aria-label="Breadcrumb">
+                    <ol class="nice-breadcrumb mb-0!">
+                        <li><a href="{{ route('dashboard') }}">Home</a></li>
+                        <li class="breadcrumb-sep">/</li>
+                        <li>Dosen Pembimbing Akademik</li>
+                        <li class="breadcrumb-sep">/</li>
+                        <li class="active">NIP. <span class="font-mono">{{ $user->identifier }}</span> &middot; Kelas IF 7B</li>
+                    </ol>
+                </nav>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="focusPendingQueue()" class="px-4 py-2 btn-nice-primary text-[13px] inline-flex items-center gap-2">
+                    <x-icon name="clipboard-check" class="w-4 h-4" />
+                    <span>Antrean Pengesahan (ACC) ({{ $stats['pending'] }})</span>
+                </button>
             </div>
         </div>
 
-        <!-- Card 2: Pending ACC Queue -->
-        <div class="nice-card info-card customers-card mb-0!">
-            <div class="nice-card-body">
-                <h5 class="nice-card-title">Menunggu ACC</h5>
-                <div class="flex items-center">
-                    <div class="card-icon">
-                        <x-icon name="clipboard-check" class="w-7 h-7" />
-                    </div>
-                    <div class="ps-4">
-                        <h6 class="tabular-nums">{{ $stats['pending'] }}</h6>
-                        <span class="text-[#dc3545] text-[13px] font-bold pt-1">{{ $stats['revision'] }} Revisi</span>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <!-- TOP KPI INFO CARDS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 w-full">
 
-        <!-- Card 3: Validation Rate Progress -->
-        @php
-            $rate = min(100, round(($stats['approved'] / max(1, $stats['total'])) * 100));
-        @endphp
-        <div class="nice-card info-card revenue-card mb-0!">
-            <div class="nice-card-body">
-                <h5 class="nice-card-title">KRS Disahkan</h5>
-                <div class="flex items-center">
-                    <div class="card-icon">
-                        <x-icon name="check-circle" class="w-7 h-7" />
-                    </div>
-                    <div class="ps-4">
-                        <h6 class="tabular-nums">{{ $stats['approved'] }}</h6>
-                        <span class="text-[#2eca6a] text-[13px] font-bold pt-1">{{ $rate }}%</span>
-                        <span class="text-[#899bbd] text-[13px] pt-1 ps-1">tuntas</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Card 4: Form Bimbingan Status -->
-        <div class="nice-card info-card sales-card mb-0!">
-            <div class="nice-card-body">
-                <h5 class="nice-card-title">Arsip Bimbingan</h5>
-                <div class="flex items-center">
-                    <div class="card-icon">
-                        <x-icon name="document-text" class="w-7 h-7" />
-                    </div>
-                    <div class="ps-4">
-                        <h6 class="tabular-nums">{{ $stats['bimbingan_verified'] }}</h6>
-                        <span class="text-[#4154f1] text-[13px] font-bold pt-1">dari {{ $stats['total'] }}</span>
-                        <span class="text-[#899bbd] text-[13px] pt-1 ps-1">arsip</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- 2. TAB 1: ANTREAN VALIDASI & PENGESAHAN KRS -->
-    <div id="dsnView_queue" class="dsn-view mt-7">
-        <div class="nice-card">
-            <div class="nice-card-body">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <h5 class="nice-card-title">Daftar Mahasiswa Bimbingan</h5>
-                    <div class="w-full sm:w-64 relative my-2 sm:my-0">
-                        <label for="adviseeSearchInput" class="sr-only">Cari Nama atau NIM</label>
-                        <input
-                            type="text"
-                            id="adviseeSearchInput"
-                            onkeyup="searchAdvisees()"
-                            placeholder="Cari Nama atau NIM..."
-                            class="nice-input pl-9! text-[13px]!"
-                        />
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#899bbd]">
-                            <x-icon name="magnifying-glass" class="w-4 h-4" />
+            <!-- Card 1: Advisees Count -->
+            <div class="nice-card info-card sales-card mb-0!">
+                <div class="nice-card-body">
+                    <h5 class="nice-card-title">Mahasiswa Bimbingan</h5>
+                    <div class="flex items-center">
+                        <div class="card-icon">
+                            <x-icon name="users" class="w-7 h-7" />
                         </div>
+                        <div class="ps-4">
+                            <h6 class="tabular-nums">{{ $stats['total'] }}</h6>
+                            <span class="text-[#4154f1] text-[13px] font-bold pt-1">Aktif</span>
+                            <span class="text-[#899bbd] text-[13px] pt-1 ps-1">Mahasiswa</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Pending ACC Queue -->
+            <div class="nice-card info-card customers-card mb-0!">
+                <div class="nice-card-body">
+                    <h5 class="nice-card-title">Menunggu ACC</h5>
+                    <div class="flex items-center">
+                        <div class="card-icon">
+                            <x-icon name="clipboard-check" class="w-7 h-7" />
+                        </div>
+                        <div class="ps-4">
+                            <h6 class="tabular-nums">{{ $stats['pending'] }}</h6>
+                            <span class="text-[#dc3545] text-[13px] font-bold pt-1">{{ $stats['revision'] }} Revisi</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Validation Rate Progress -->
+            @php
+                $rate = min(100, round(($stats['approved'] / max(1, $stats['total'])) * 100));
+            @endphp
+            <div class="nice-card info-card revenue-card mb-0!">
+                <div class="nice-card-body">
+                    <h5 class="nice-card-title">KRS Disahkan</h5>
+                    <div class="flex items-center">
+                        <div class="card-icon">
+                            <x-icon name="check-circle" class="w-7 h-7" />
+                        </div>
+                        <div class="ps-4">
+                            <h6 class="tabular-nums">{{ $stats['approved'] }}</h6>
+                            <span class="text-[#2eca6a] text-[13px] font-bold pt-1">{{ $rate }}%</span>
+                            <span class="text-[#899bbd] text-[13px] pt-1 ps-1">tuntas</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 4: Form Bimbingan Status -->
+            <div class="nice-card info-card sales-card mb-0!">
+                <div class="nice-card-body">
+                    <h5 class="nice-card-title">Arsip Bimbingan</h5>
+                    <div class="flex items-center">
+                        <div class="card-icon">
+                            <x-icon name="document-text" class="w-7 h-7" />
+                        </div>
+                        <div class="ps-4">
+                            <h6 class="tabular-nums">{{ $stats['bimbingan_verified'] }}</h6>
+                            <span class="text-[#4154f1] text-[13px] font-bold pt-1">dari {{ $stats['total'] }}</span>
+                            <span class="text-[#899bbd] text-[13px] pt-1 ps-1">arsip</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="nice-card" id="adviseeQueueCard">
+            <div class="nice-card-body">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-3">
+                    <h5 class="nice-card-title pb-0!">Daftar Mahasiswa Bimbingan</h5>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="adviseeStatusFilter" onchange="searchAdvisees()" class="nice-select text-xs! font-semibold w-auto!">
+                            <option value="all">Semua Status</option>
+                            <option value="pending">Menunggu ACC</option>
+                            <option value="approved">Telah Di-ACC</option>
+                            <option value="revision">Minta Revisi</option>
+                        </select>
                     </div>
                 </div>
 
@@ -137,19 +132,20 @@
                                     $k = $adv->krs;
                                     $p = $adv->advisingProgress;
                                     $kStatus = $k->status ?? 'draft';
+                                    $filterStatus = $kStatus === 'approved' ? 'approved' : ($kStatus === 'revision' ? 'revision' : 'pending');
                                     $sksTotal = $k ? $k->courses->sum('sks') : 0;
                                 @endphp
-                                <tr class="advisee-row" data-name="{{ strtolower($adv->name) }}" data-nim="{{ $adv->identifier }}">
+                                <tr class="advisee-row" data-name="{{ strtolower($adv->name) }}" data-nim="{{ $adv->identifier }}" data-status="{{ $filterStatus }}">
                                     <td>
                                         <div class="font-bold text-[#012970] text-[14px]">{{ $adv->name }}</div>
-                                        <div class="text-xs text-[#899bbd] font-mono mt-1 flex flex-wrap items-center gap-2">
+                                        <div class="text-xs text-[#51678f] font-mono mt-1 flex flex-wrap items-center gap-2">
                                             <span>{{ $adv->identifier }}</span>
                                             <span class="inline-flex items-center px-2 py-0.5 rounded font-bold text-[11px] badge-soft-primary">Kelas {{ $adv->kelas }}</span>
                                         </div>
                                     </td>
                                     <td class="text-center">
                                         <div class="font-mono font-bold text-[#012970]">{{ number_format($adv->ipk, 2) }}</div>
-                                        <div class="text-[11px] text-[#899bbd]">IPS: {{ number_format($adv->ips, 2) }}</div>
+                                        <div class="text-[11px] text-[#51678f]">IPS: {{ number_format($adv->ips, 2) }}</div>
                                     </td>
                                     <td class="text-center">
                                         <span class="font-mono font-bold badge-soft-primary px-2.5 py-1 rounded-[4px] text-xs">
@@ -171,31 +167,38 @@
                                     <td>
                                         @php
                                             $badgeClass = [
-                                                'draft' => 'badge-soft-secondary',
+                                                'draft' => 'badge-soft-warning',
                                                 'submitted' => 'badge-soft-warning',
                                                 'approved' => 'badge-soft-success',
                                                 'revision' => 'badge-soft-danger',
                                             ];
                                             $label = [
-                                                'draft' => 'Draf (Belum Diajukan)',
+                                                'draft' => 'Menunggu ACC',
                                                 'submitted' => 'Menunggu ACC',
                                                 'approved' => 'Telah Di-ACC (Resmi)',
                                                 'revision' => 'Minta Revisi',
                                             ];
                                         @endphp
-                                        <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-[4px] {{ $badgeClass[$kStatus] ?? 'badge-soft-secondary' }}">
+                                        <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-[4px] {{ $badgeClass[$kStatus] ?? 'badge-soft-warning' }}">
                                             {{ $label[$kStatus] ?? $kStatus }}
                                         </span>
                                     </td>
                                     <td class="text-center">
-                                        <button
-                                            type="button"
-                                            onclick="openReviewModal('{{ $adv->id }}')"
-                                            class="px-3.5 py-1.5 btn-nice-primary text-xs inline-flex items-center justify-center gap-1.5"
-                                        >
-                                            <x-icon name="clipboard-check" class="w-3.5 h-3.5" />
-                                            <span>Tinjau KRS</span>
-                                        </button>
+                                        @if($kStatus === 'approved')
+                                            <span class="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-[4px] text-xs font-bold badge-soft-success cursor-not-allowed" title="KRS sudah di-ACC dan tidak dapat ditinjau ulang">
+                                                <x-icon name="lock-closed" class="w-3.5 h-3.5" />
+                                                <span>Terkunci (Sudah ACC)</span>
+                                            </span>
+                                        @else
+                                            <button
+                                                type="button"
+                                                onclick="openReviewModal('{{ $adv->id }}')"
+                                                class="px-3.5 py-1.5 btn-nice-primary text-xs inline-flex items-center justify-center gap-1.5"
+                                            >
+                                                <x-icon name="clipboard-check" class="w-3.5 h-3.5" />
+                                                <span>Tinjau KRS</span>
+                                            </button>
+                                        @endif
                                     </td>
                                 </tr>
                             @endforeach
@@ -207,10 +210,21 @@
     </div>
 
     <!-- 3. TAB 2: PEMERIKSAAN FORM BIMBINGAN -->
-    <div id="dsnView_bimbingan" class="dsn-view hidden mt-7">
+    <div id="dsnView_bimbingan" class="dsn-view hidden space-y-6">
+        <div class="pagetitle">
+            <h1>Pemeriksaan Form Bimbingan</h1>
+            <nav aria-label="Breadcrumb">
+                <ol class="nice-breadcrumb mb-0!">
+                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li class="breadcrumb-sep">/</li>
+                    <li class="active">Pemeriksaan Form Bimbingan</li>
+                </ol>
+            </nav>
+        </div>
+
         <div class="nice-card">
             <div class="nice-card-body space-y-5">
-                <h5 class="nice-card-title">Pemeriksaan Form Bimbingan</h5>
+                <h5 class="nice-card-title">Daftar Form Progress Bimbingan Mahasiswa</h5>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     @foreach($advisees as $adv)
@@ -289,94 +303,190 @@
     </div>
 
     <!-- 4. TAB 3: PENJADWALAN PERWALIAN SIAKAD -->
-    <div id="dsnView_schedule" class="dsn-view hidden mt-7">
-        <div class="max-w-2xl nice-card">
-            <div class="nice-card-body space-y-4">
-                <h5 class="nice-card-title">Jadwal Perwalian</h5>
+    <div id="dsnView_schedule" class="dsn-view hidden space-y-6">
+        <div class="pagetitle">
+            <h1>Jadwal Perwalian Akademik SIAKAD</h1>
+            <nav aria-label="Breadcrumb">
+                <ol class="nice-breadcrumb mb-0!">
+                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li class="breadcrumb-sep">/</li>
+                    <li class="active">Jadwal Perwalian</li>
+                </ol>
+            </nav>
+        </div>
 
-                <form onsubmit="saveScheduleForm(event)" class="space-y-4">
-                    <div>
-                        <label for="schedTitle" class="block text-[13px] font-semibold text-[#012970] mb-1">Judul / Agenda Perwalian</label>
-                        <input
-                            type="text"
-                            id="schedTitle"
-                            required
-                            value="{{ $schedule->title ?? 'Perwalian Akademik Pengesahan KRS Semester Gasal 2026/2027' }}"
-                            class="nice-input font-semibold"
-                        />
-                    </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-7 nice-card mb-0!">
+                <div class="nice-card-body space-y-4">
+                    <h5 class="nice-card-title">Atur &amp; Siarkan Jadwal Perwalian</h5>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <form onsubmit="saveScheduleForm(event)" class="space-y-4">
                         <div>
-                            <label for="schedDate" class="block text-[13px] font-semibold text-[#012970] mb-1">Hari &amp; Tanggal Pelaksanaan</label>
+                            <label for="schedTitle" class="block text-[13px] font-semibold text-[#012970] mb-1">Judul / Agenda Perwalian</label>
                             <input
                                 type="text"
-                                id="schedDate"
+                                id="schedTitle"
                                 required
-                                value="{{ $schedule->schedule_date ?? 'Senin - Rabu, 10 - 12 November 2026' }}"
+                                value="{{ $schedule->title ?? 'Perwalian Akademik Pengesahan KRS Semester Gasal 2026/2027' }}"
                                 class="nice-input font-semibold"
                             />
                         </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="schedDate" class="block text-[13px] font-semibold text-[#012970] mb-1">Hari &amp; Tanggal Pelaksanaan</label>
+                                <input
+                                    type="text"
+                                    id="schedDate"
+                                    required
+                                    value="{{ $schedule->schedule_date ?? 'Senin - Rabu, 10 - 12 November 2026' }}"
+                                    class="nice-input font-semibold"
+                                />
+                            </div>
+                            <div>
+                                <label for="schedTime" class="block text-[13px] font-semibold text-[#012970] mb-1">Rentang Jam / Sesi</label>
+                                <input
+                                    type="text"
+                                    id="schedTime"
+                                    required
+                                    value="{{ $schedule->time_range ?? '09.00 - 15.00 WIB' }}"
+                                    class="nice-input font-semibold"
+                                />
+                            </div>
+                        </div>
+
                         <div>
-                            <label for="schedTime" class="block text-[13px] font-semibold text-[#012970] mb-1">Rentang Jam / Sesi</label>
-                            <input
-                                type="text"
-                                id="schedTime"
-                                required
-                                value="{{ $schedule->time_range ?? '09.00 - 15.00 WIB' }}"
-                                class="nice-input font-semibold"
-                            />
+                            <label for="schedMethod" class="block text-[13px] font-semibold text-[#012970] mb-1">Metode Perwalian</label>
+                            <select id="schedMethod" class="nice-select font-semibold">
+                                <option value="both" {{ ($schedule->method ?? 'both') === 'both' ? 'selected' : '' }}>Hybrid (Tatap Muka &amp; Daring Tersedia)</option>
+                                <option value="offline" {{ ($schedule->method ?? 'both') === 'offline' ? 'selected' : '' }}>Hanya Tatap Muka (Offline di Kampus)</option>
+                                <option value="online" {{ ($schedule->method ?? 'both') === 'online' ? 'selected' : '' }}>Hanya Daring (Online via Google Meet)</option>
+                            </select>
                         </div>
-                    </div>
 
-                    <div>
-                        <label for="schedMethod" class="block text-[13px] font-semibold text-[#012970] mb-1">Metode Perwalian</label>
-                        <select id="schedMethod" class="nice-select font-semibold">
-                            <option value="both" {{ ($schedule->method ?? 'both') === 'both' ? 'selected' : '' }}>Hybrid (Tatap Muka &amp; Daring Tersedia)</option>
-                            <option value="offline" {{ ($schedule->method ?? 'both') === 'offline' ? 'selected' : '' }}>Hanya Tatap Muka (Offline di Kampus)</option>
-                            <option value="online" {{ ($schedule->method ?? 'both') === 'online' ? 'selected' : '' }}>Hanya Daring (Online via Google Meet)</option>
-                        </select>
-                    </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="schedOffline" class="block text-[13px] font-semibold text-[#012970] mb-1">Lokasi Tatap Muka</label>
+                                <input
+                                    type="text"
+                                    id="schedOffline"
+                                    value="{{ $schedule->location_offline ?? 'Ruang Dosen F-203, Gedung Fakultas Teknik UTM' }}"
+                                    class="nice-input font-semibold"
+                                />
+                            </div>
+                            <div>
+                                <label for="schedOnline" class="block text-[13px] font-semibold text-[#012970] mb-1">Tautan Daring (Online Meeting)</label>
+                                <input
+                                    type="text"
+                                    id="schedOnline"
+                                    value="{{ $schedule->link_online ?? 'https://meet.google.com/utm-krs-wali' }}"
+                                    class="nice-input font-semibold"
+                                />
+                            </div>
+                        </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label for="schedOffline" class="block text-[13px] font-semibold text-[#012970] mb-1">Lokasi Tatap Muka</label>
-                            <input
-                                type="text"
-                                id="schedOffline"
-                                value="{{ $schedule->location_offline ?? 'Ruang Dosen F-203, Gedung Fakultas Teknik UTM' }}"
-                                class="nice-input font-semibold"
-                            />
+                            <label for="schedNotes" class="block text-[13px] font-semibold text-[#012970] mb-1">Instruksi / Catatan Khusus untuk Mahasiswa</label>
+                            <textarea id="schedNotes" rows="2" class="nice-textarea">{{ $schedule->notes ?? 'Harap mahasiswa mengisi Form Progress Bimbingan Akademik digital, mencetak hard file form bimbingan, dan membawa draf KRS saat perwalian.' }}</textarea>
                         </div>
-                        <div>
-                            <label for="schedOnline" class="block text-[13px] font-semibold text-[#012970] mb-1">Tautan Daring (Online Meeting)</label>
-                            <input
-                                type="text"
-                                id="schedOnline"
-                                value="{{ $schedule->link_online ?? 'https://meet.google.com/utm-krs-wali' }}"
-                                class="nice-input font-semibold"
-                            />
+
+                        <div class="pt-1">
+                            <button type="submit" class="w-full py-2.5 px-4 btn-nice-primary text-[13px] flex items-center justify-center gap-2">
+                                <x-icon name="paper-airplane" class="w-4 h-4" />
+                                <span>Simpan Jadwal &amp; Siarkan Pengumuman ke Mahasiswa</span>
+                            </button>
                         </div>
-                    </div>
+                    </form>
+                </div>
+            </div>
 
-                    <div>
-                        <label for="schedNotes" class="block text-[13px] font-semibold text-[#012970] mb-1">Instruksi / Catatan Khusus untuk Mahasiswa</label>
-                        <textarea id="schedNotes" rows="2" class="nice-textarea">{{ $schedule->notes ?? 'Harap mahasiswa mengisi Form Progress Bimbingan Akademik digital, mencetak hard file form bimbingan, dan membawa draf KRS saat perwalian.' }}</textarea>
-                    </div>
+            <!-- Panel Jadwal yang Sudah Dibuat -->
+            <div class="lg:col-span-5 space-y-5">
+                <div class="nice-card mb-0!">
+                    <div class="nice-card-body space-y-4">
+                        <div class="flex items-center justify-between border-b border-[#ebeef4] pb-2">
+                            <h5 class="nice-card-title pb-0!">Jadwal yang Sudah Dibuat</h5>
+                            @if($schedule)
+                                <span class="px-2.5 py-0.5 rounded text-[11px] font-bold badge-soft-success">Aktif &amp; Disiarkan</span>
+                            @endif
+                        </div>
 
-                    <div class="pt-1">
-                        <button type="submit" class="w-full py-2.5 px-4 btn-nice-primary text-[13px] flex items-center justify-center gap-2">
-                            <x-icon name="paper-airplane" class="w-4 h-4" />
-                            <span>Simpan Jadwal &amp; Siarkan Pengumuman ke Mahasiswa</span>
-                        </button>
+                        @if($schedule)
+                            <div class="p-4 rounded-[5px] bg-[#e0f8e9]/60 border border-[#b8f0cd] text-[13px] space-y-2.5">
+                                <div class="font-bold text-[#012970] text-[15px]">{{ $schedule->title }}</div>
+                                <div class="space-y-1.5 text-[#012970]">
+                                    <div class="flex items-center gap-2">
+                                        <x-icon name="calendar" class="w-4 h-4 text-[#198754] shrink-0" />
+                                        <span><strong>Tanggal:</strong> {{ $schedule->schedule_date }}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <x-icon name="clock" class="w-4 h-4 text-[#198754] shrink-0" />
+                                        <span><strong>Waktu:</strong> {{ $schedule->time_range }}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <x-icon name="adjustments-horizontal" class="w-4 h-4 text-[#198754] shrink-0" />
+                                        <span><strong>Metode:</strong> {{ strtoupper($schedule->method) }}</span>
+                                    </div>
+                                    @if($schedule->location_offline)
+                                        <div class="flex items-center gap-2">
+                                            <x-icon name="building-office" class="w-4 h-4 text-[#198754] shrink-0" />
+                                            <span><strong>Tatap Muka:</strong> {{ $schedule->location_offline }}</span>
+                                        </div>
+                                    @endif
+                                    @if($schedule->link_online)
+                                        <div class="flex items-center gap-2">
+                                            <x-icon name="video-camera" class="w-4 h-4 text-[#198754] shrink-0" />
+                                            <span><strong>Daring:</strong> <a href="{{ $schedule->link_online }}" target="_blank" rel="noopener" class="underline font-bold text-[#198754]">{{ $schedule->link_online }}</a></span>
+                                        </div>
+                                    @endif
+                                </div>
+                                @if($schedule->notes)
+                                    <div class="pt-2 border-t border-[#b8f0cd] text-[#334155] text-xs italic">
+                                        "{{ $schedule->notes }}"
+                                    </div>
+                                @endif
+                            </div>
+                        @else
+                            <div class="py-6 text-center text-[#899bbd] text-[13px]">
+                                Belum ada jadwal perwalian yang disimpan.
+                            </div>
+                        @endif
+
+                        @if(isset($allSchedules) && $allSchedules->count() > 1)
+                            <div class="pt-2 border-t border-[#ebeef4] space-y-2">
+                                <div class="text-xs font-bold text-[#012970]">Riwayat Jadwal Tersimpan ({{ $allSchedules->count() }})</div>
+                                <div class="space-y-2 max-h-48 overflow-y-auto">
+                                    @foreach($allSchedules->skip(1) as $oldSched)
+                                        <div class="p-3 rounded-[4px] bg-[#f6f9ff] border border-[#ebeef4] text-xs space-y-0.5">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <strong class="text-[#012970]">{{ $oldSched->title }}</strong>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-bold badge-soft-secondary">Arsip</span>
+                                            </div>
+                                            <div class="text-[#51678f]">{{ $oldSched->schedule_date }} | {{ $oldSched->time_range }} ({{ strtoupper($oldSched->method) }})</div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
                     </div>
-                </form>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- 5. TAB 4: MONITORING KELAS & KUOTA -->
-    <div id="dsnView_monitoring" class="dsn-view hidden mt-7">
+    <div id="dsnView_monitoring" class="dsn-view hidden space-y-6">
+        <div class="pagetitle">
+            <h1>Monitoring Kapasitas Kelas</h1>
+            <nav aria-label="Breadcrumb">
+                <ol class="nice-breadcrumb mb-0!">
+                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li class="breadcrumb-sep">/</li>
+                    <li class="active">Monitoring Kuota</li>
+                </ol>
+            </nav>
+        </div>
+
         <div class="nice-card">
             <div class="nice-card-body space-y-4">
                 <h5 class="nice-card-title">Monitoring Kapasitas Kelas</h5>
@@ -470,7 +580,7 @@
             </div>
         </div>
 
-        <div class="nice-card-footer flex flex-wrap items-center justify-between gap-3">
+        <div id="modalReviewActions" class="nice-card-footer flex flex-wrap items-center justify-between gap-3">
             <button type="button" onclick="submitRevision()" class="px-4 py-2 btn-nice-danger-soft text-xs inline-flex items-center gap-1.5">
                 <x-icon name="arrow-path" class="w-4 h-4" />
                 <span>Minta Revisi KRS</span>
@@ -479,6 +589,10 @@
                 <x-icon name="check-badge" class="w-4 h-4" />
                 <span>Sahkan KRS (ACC Resmi)</span>
             </button>
+        </div>
+        <div id="modalReviewLocked" class="hidden nice-card-footer bg-[#e0f8e9] text-[#146c43] text-xs font-semibold flex items-center justify-between gap-3">
+            <span>KRS mahasiswa ini sudah disahkan (ACC) dan terkunci. Tidak dapat ditinjau atau diubah kembali.</span>
+            <button type="button" onclick="closeReviewModal()" class="px-4 py-1.5 btn-nice-navy text-xs">Tutup</button>
         </div>
     </div>
 </div>
@@ -499,20 +613,43 @@
         }
     }
 
+    function focusPendingQueue() {
+        switchAdvisorTab('queue');
+        const statusSel = document.getElementById('adviseeStatusFilter');
+        if (statusSel) {
+            statusSel.value = 'pending';
+        }
+        searchAdvisees();
+        const card = document.getElementById('adviseeQueueCard');
+        if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
     function searchAdvisees() {
-        const query = document.getElementById('adviseeSearchInput').value.toLowerCase();
+        const statusFilter = document.getElementById('adviseeStatusFilter')?.value || 'all';
         document.querySelectorAll('.advisee-row').forEach(row => {
-            const name = row.getAttribute('data-name');
-            const nim = row.getAttribute('data-nim');
-            row.style.display = (name.includes(query) || nim.includes(query)) ? '' : 'none';
+            const rowStatus = row.getAttribute('data-status') || '';
+            const matchStatus = (statusFilter === 'all') || (rowStatus === statusFilter);
+            row.style.display = matchStatus ? '' : 'none';
         });
     }
 
     function openReviewModal(studentId) {
         activeStudentId = studentId;
 
-        fetch(`/advisor/student/${studentId}`)
-        .then(res => res.json())
+        fetch(`/advisor/student/${studentId}`, {
+            headers: {
+                'Accept': 'application/json'
+            }
+        })
+        .then(async res => {
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(`HTTP ${res.status}: ${text.slice(0, 120)}`);
+            }
+            return res.json();
+        })
         .then(data => {
             if (data.success) {
                 const s = data.student;
@@ -533,7 +670,7 @@
                             <div class="p-3 bg-white flex items-center justify-between text-xs border-b border-[#ebeef4] last:border-0">
                                 <div>
                                     <div class="font-bold text-[#012970]">${c.name}</div>
-                                    <div class="text-[11px] text-[#899bbd] font-mono mt-1 flex flex-wrap items-center gap-1.5">
+                                    <div class="text-[11px] text-[#51678f] font-mono mt-1 flex flex-wrap items-center gap-1.5">
                                         <span class="text-[#4154f1] font-bold">${c.code}</span>
                                         <span>|</span>
                                         <span class="font-bold text-[#012970]">${c.kelas || 'IF 7B'}</span>
@@ -557,14 +694,22 @@
                     document.getElementById('revDocStatusBadge').textContent = 'Belum Ada Form';
                 }
 
-                if (k && k.advisor_note) {
-                    document.getElementById('revAdvisorNote').value = k.advisor_note;
-                }
+                const defaultNote = 'KRS telah ditinjau dan disetujui sesuai rencana studi. Pertahankan prestasi dan fokus pada capaian pembelajaran semester 5.';
+                document.getElementById('revAdvisorNote').value = (k && k.advisor_note) ? k.advisor_note : defaultNote;
+                const isApproved = k && k.status === 'approved';
+                document.getElementById('revAdvisorNote').readOnly = !!isApproved;
+                document.getElementById('modalReviewActions').classList.toggle('hidden', !!isApproved);
+                document.getElementById('modalReviewLocked').classList.toggle('hidden', !isApproved);
 
                 const modal = document.getElementById('reviewModal');
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
+            } else {
+                Swal.fire('Gagal!', data.message || 'Data mahasiswa tidak dapat dimuat.', 'error');
             }
+        })
+        .catch((err) => {
+            Swal.fire('Gagal Memuat Review!', 'Terjadi kesalahan saat mengambil data KRS mahasiswa: ' + err.message, 'error');
         });
     }
 

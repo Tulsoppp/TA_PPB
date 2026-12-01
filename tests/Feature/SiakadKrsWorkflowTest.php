@@ -29,9 +29,9 @@ class SiakadKrsWorkflowTest extends TestCase
         $response->assertSee('SIAKAD KRS Terintegrasi');
         $response->assertSee('Universitas Trunojoyo Madura');
         $response->assertSee('BPMN_SIAKAD_FIX');
-        $response->assertSee('Kaprodi');
-        $response->assertSee('Dosen Wali');
-        $response->assertSee('Mahasiswa');
+        $response->assertSee('Masuk ke Portal SIAKAD');
+        $response->assertSee('Email Resmi UTM');
+        $response->assertSee('Kata Sandi');
     }
 
     public function test_login_validation_invalid_credentials(): void
@@ -50,7 +50,7 @@ class SiakadKrsWorkflowTest extends TestCase
             ['email' => '240411100157@student.trunojoyo.ac.id', 'password' => 'utm2026', 'role' => 'mahasiswa'],
             ['email' => 'rika.yunitarini@trunojoyo.ac.id', 'password' => 'dosen2026', 'role' => 'dosen_wali'],
             ['email' => 'kaprodi.informatika@trunojoyo.ac.id', 'password' => 'kaprodi2026', 'role' => 'kaprodi'],
-            ['email' => 'admin.informatika@trunojoyo.ac.id', 'password' => 'admin2026', 'role' => 'kaprodi'],
+            ['email' => 'admin.informatika@trunojoyo.ac.id', 'password' => 'admin2026', 'role' => 'admin'],
         ];
 
         foreach ($actors as $actor) {
@@ -105,19 +105,31 @@ class SiakadKrsWorkflowTest extends TestCase
     public function test_kaprodi_can_toggle_krs_and_store_course(): void
     {
         $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->first();
+        $student = User::where('email', '240411100157@student.trunojoyo.ac.id')->first();
 
-        // 1. Kaprodi toggle masa KRS (BPMN: Kaprodi Membuka Masa KRS / Sistem Memvalidasi)
-        $toggleRes = $this->actingAs($kaprodi)->postJson('/kaprodi/toggle-krs');
-        $toggleRes->assertStatus(200);
-        $toggleRes->assertJsonFragment(['success' => true]);
+        // 1. Mahasiswa tidak memiliki otoritas buka/tutup masa KRS (hanya Kaprodi)
+        $studentToggleRes = $this->actingAs($student)->postJson('/kaprodi/toggle-krs');
+        $studentToggleRes->assertStatus(403);
 
-        // Toggle back to open
-        if (!SystemSetting::isKrsOpen()) {
-            $this->actingAs($kaprodi)->postJson('/kaprodi/toggle-krs');
-        }
+        // 2. Kaprodi menutup masa KRS -> otomatis meng-ACC KRS mahasiswa yang belum disahkan
+        $kaprodiCloseRes = $this->actingAs($kaprodi)->postJson('/kaprodi/toggle-krs');
+        $kaprodiCloseRes->assertStatus(200);
+        $kaprodiCloseRes->assertJsonFragment(['success' => true, 'is_open' => false]);
+        $this->assertEquals(0, StudentKrs::where('status', '!=', 'approved')->count());
+
+        // Buka kembali masa KRS oleh Kaprodi
+        $kaprodiOpenRes = $this->actingAs($kaprodi)->postJson('/kaprodi/toggle-krs');
+        $kaprodiOpenRes->assertStatus(200);
         $this->assertTrue(SystemSetting::isKrsOpen());
 
-        // 2. Sub-process: Memasukkan Mata Kuliah (Menambah Jadwal & Kuota)
+        // 3. Kaprodi memiliki tampilan Kendali Masa KRS dan Status KRS Mahasiswa di portalnya
+        $kpDashboard = $this->actingAs($kaprodi)->get('/dashboard');
+        $kpDashboard->assertStatus(200);
+        $kpDashboard->assertSee('Kendali Masa Pengisian KRS');
+        $kpDashboard->assertSee('Status KRS Mahasiswa Saat Ini');
+        $kpDashboard->assertSee('Jadwal &amp; Tambah Mata Kuliah', false);
+
+        // 4. Kaprodi menambahkan mata kuliah / jadwal baru
         $storeRes = $this->actingAs($kaprodi)->postJson('/kaprodi/store-course', [
             'id' => 'MK99',
             'code' => 'IF24599',
@@ -128,7 +140,7 @@ class SiakadKrsWorkflowTest extends TestCase
             'time_start' => '15:30',
             'time_end' => '18:00',
             'room' => 'R. Gedung F-205',
-            'lecturer' => 'Dr. Arik Kurniawati, S.Kom., M.T.',
+            'lecturer' => 'Fika Hastarita Rachman, S.T., M.Eng.',
             'quota' => 35,
             'is_mandatory' => 0,
         ]);
@@ -284,12 +296,14 @@ class SiakadKrsWorkflowTest extends TestCase
         ]);
         $formRes->assertStatus(200);
 
-        // 2. Mahasiswa mengajukan KRS ke Dosen Wali
+        // 2. Mahasiswa tidak dapat mengajukan KRS secara manual (ACC hanya dilakukan Dosen Wali / sistem)
         $submitKrsRes = $this->actingAs($student)->postJson('/student/submit-krs');
-        $submitKrsRes->assertStatus(200);
+        $submitKrsRes->assertStatus(403);
 
-        $studentKrs = StudentKrs::where('user_id', $student->id)->first();
-        $this->assertEquals('submitted', $studentKrs->status);
+        // 2b. Dosen Wali dapat langsung meninjau detail KRS mahasiswa via API modal review
+        $reviewDetailRes = $this->actingAs($dosen)->getJson("/advisor/student/{$student->id}");
+        $reviewDetailRes->assertStatus(200);
+        $reviewDetailRes->assertJsonFragment(['success' => true, 'nim' => $student->identifier]);
 
         // 3. Dosen Wali memeriksa Form Bimbingan (BPMN: Dokumen Lengkap? -> Simpan sebagai Arsip)
         $verifyDocRes = $this->actingAs($dosen)->postJson("/advisor/verify-document/{$student->id}", [
@@ -307,16 +321,20 @@ class SiakadKrsWorkflowTest extends TestCase
         ]);
         $approveRes->assertStatus(200);
 
-        $studentKrs->refresh();
+        $studentKrs = StudentKrs::where('user_id', $student->id)->first();
         $this->assertEquals('approved', $studentKrs->status);
         $this->assertNotNull($studentKrs->validated_at);
         $this->assertEquals('KRS disetujui. Pertahankan IPK dan sukses menempuh semester 5.', $studentKrs->advisor_note);
 
-        // 5. Mahasiswa dapat mencetak dokumen resmi KRS berstempel digital
-        $printKrsRes = $this->actingAs($student)->get('/student/print-krs');
+        // 5. Mahasiswa dapat mencetak dokumen resmi KRS berstempel digital (termasuk pilih semester)
+        $printKrsRes = $this->actingAs($student)->get('/student/print-krs?semester=5');
         $printKrsRes->assertStatus(200);
         $printKrsRes->assertSee('KARTU RENCANA STUDI');
         $printKrsRes->assertSee('TERVERIFIKASI');
+
+        $printSem1Res = $this->actingAs($student)->get('/student/print-krs?semester=1');
+        $printSem1Res->assertStatus(200);
+        $printSem1Res->assertSee('Algoritma');
 
         // 6. Mahasiswa dapat mencetak dokumen resmi Form Progress Bimbingan
         $printFormRes = $this->actingAs($student)->get('/student/print-form-bimbingan');
@@ -382,5 +400,126 @@ class SiakadKrsWorkflowTest extends TestCase
 
         $this->assertGuest();
         $this->assertFalse(session()->has('custom_temp_state'));
+    }
+
+    public function test_dosen_wali_cannot_review_or_modify_krs_after_acc(): void
+    {
+        $dosen = User::where('email', 'rika.yunitarini@trunojoyo.ac.id')->first();
+        $student = User::where('email', '240411100157@student.trunojoyo.ac.id')->first();
+
+        $approveRes = $this->actingAs($dosen)->postJson("/advisor/approve/{$student->id}", [
+            'note' => 'ACC resmi pertama.',
+        ]);
+        $approveRes->assertStatus(200)->assertJson(['success' => true]);
+
+        // Setelah ACC, tidak dapat di-ACC ulang maupun diminta revisi
+        $reApproveRes = $this->actingAs($dosen)->postJson("/advisor/approve/{$student->id}", [
+            'note' => 'Mencoba ACC ulang.',
+        ]);
+        $reApproveRes->assertStatus(422)->assertJson(['success' => false]);
+
+        $reRevisionRes = $this->actingAs($dosen)->postJson("/advisor/revision/{$student->id}", [
+            'note' => 'Mencoba revisi setelah ACC.',
+        ]);
+        $reRevisionRes->assertStatus(422)->assertJson(['success' => false]);
+
+        $advisorPage = $this->actingAs($dosen)->get('/dashboard');
+        $advisorPage->assertStatus(200);
+        $advisorPage->assertSee('Terkunci (Sudah ACC)');
+    }
+
+    public function test_mahasiswa_can_add_swap_and_remove_courses_after_kaprodi_reopens_krs(): void
+    {
+        $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->first();
+        $student = User::where('email', '240411100157@student.trunojoyo.ac.id')->first();
+
+        // Kaprodi menutup masa KRS (auto-ACC), lalu membuka kembali
+        $this->actingAs($kaprodi)->postJson('/kaprodi/toggle-krs')->assertStatus(200);
+        $this->actingAs($kaprodi)->postJson('/kaprodi/toggle-krs')->assertStatus(200);
+
+        // Mahasiswa dapat mengganti kelas paralel IF24501 (IF 7B -> kelas paralel lain)
+        $altCourse = \App\Models\Course::where('code', 'IF24501')->where('kelas', '!=', 'IF 7B')->firstOrFail();
+        $swapRes = $this->actingAs($student)->postJson('/student/add-course', [
+            'course_id' => $altCourse->id,
+        ]);
+        $swapRes->assertStatus(200)->assertJsonFragment(['success' => true, 'swapped_from' => 'IF 7B']);
+
+        // Mahasiswa dapat menambah mata kuliah lain & menghapusnya
+        $addRes = $this->actingAs($student)->postJson('/student/add-course', [
+            'course_id' => 'MK09',
+        ]);
+        $addRes->assertStatus(200)->assertJson(['success' => true]);
+
+        $removeRes = $this->actingAs($student)->postJson('/student/remove-course', [
+            'course_id' => 'MK09',
+        ]);
+        $removeRes->assertStatus(200)->assertJson(['success' => true]);
+    }
+
+    public function test_kaprodi_can_create_initial_schedule_and_room_conflicts_are_rejected(): void
+    {
+        $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->first();
+
+        // Jadwal bentrok dengan MK01 (Senin, 07:30 - 10:00, R. Gedung F-201) harus ditolak + beri opsi ruang tersedia
+        $conflictRes = $this->actingAs($kaprodi)->postJson('/kaprodi/store-course', [
+            'id' => 'MK88',
+            'code' => 'IF24588',
+            'name' => 'Kecerdasan Komputasional',
+            'sks' => 3,
+            'kelas' => 'IF 7C',
+            'day' => 'Senin',
+            'time_start' => '08:00',
+            'time_end' => '09:30',
+            'room' => 'R. Gedung F-201',
+            'lecturer' => 'Fika Hastarita Rachman, S.T., M.Eng.',
+            'quota' => 40,
+            'is_mandatory' => 1,
+        ]);
+        $conflictRes->assertStatus(422)
+            ->assertJson(['success' => false, 'error_type' => 'room_conflict'])
+            ->assertJsonStructure(['available_rooms']);
+
+        // Kaprodi dapat menambahkan jadwal mata kuliah awal pada ruangan & jam kosong
+        $kpStoreRes = $this->actingAs($kaprodi)->postJson('/kaprodi/store-course', [
+            'id' => 'MK77',
+            'code' => 'IF24577',
+            'name' => 'Sistem Informasi Geografis',
+            'sks' => 3,
+            'kelas' => 'IF 7A',
+            'day' => 'Jumat',
+            'time_start' => '09:30',
+            'time_end' => '12:00',
+            'room' => 'R. Gedung F-301',
+            'lecturer' => 'Dr. RIKA YUNITARINI ST., MT.',
+            'quota' => 40,
+            'is_mandatory' => 0,
+        ]);
+        $kpStoreRes->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertDatabaseHas('courses', ['id' => 'MK77', 'room' => 'R. Gedung F-301']);
+    }
+
+    public function test_search_and_activity_logs_removed_from_all_portals(): void
+    {
+        $emails = [
+            '240411100157@student.trunojoyo.ac.id',
+            'rika.yunitarini@trunojoyo.ac.id',
+            'kaprodi.informatika@trunojoyo.ac.id',
+            'admin.informatika@trunojoyo.ac.id',
+        ];
+
+        foreach ($emails as $email) {
+            $user = User::where('email', $email)->first();
+            $res = $this->actingAs($user)->get('/dashboard');
+            $res->assertStatus(200);
+            $res->assertDontSee('globalSearchInput');
+            $res->assertDontSee('adviseeSearchInput');
+            $res->assertDontSee('Log Sistem &amp; Audit', false);
+            $res->assertDontSee('Rekam Jejak Sistem', false);
+            $res->assertDontSee('Aktivitas Terbaru', false);
+            $res->assertSee('BPMN_SIAKAD_TO-BE.png');
+            $res->assertSee('BPMN_SIAKAD_AS-IS.png');
+        }
+        $this->assertFileExists(public_path('BPMN_SIAKAD_TO-BE.png'));
+        $this->assertFileExists(public_path('BPMN_SIAKAD_AS-IS.png'));
     }
 }

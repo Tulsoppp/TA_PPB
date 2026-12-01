@@ -48,21 +48,6 @@ class AuthController extends Controller
             return redirect()->intended(route('dashboard'));
         }
 
-        // Flexible testing fallback: allows 'utm2026', 'password', or actor-specific passwords
-        $user = User::where('email', $request->email)->first();
-        if ($user && in_array($request->password, ['utm2026', 'password', 'kaprodi2026', 'dosen2026', 'admin2026'])) {
-            Auth::login($user);
-            $request->session()->regenerate();
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Login berhasil sebagai ' . $user->name,
-                    'redirect' => route('dashboard')
-                ]);
-            }
-            return redirect()->intended(route('dashboard'));
-        }
-
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => false,
