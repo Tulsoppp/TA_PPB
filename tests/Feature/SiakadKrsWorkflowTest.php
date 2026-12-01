@@ -51,6 +51,9 @@ class SiakadKrsWorkflowTest extends TestCase
             ['email' => 'rika.yunitarini@trunojoyo.ac.id', 'password' => 'dosen2026', 'role' => 'dosen_wali'],
             ['email' => 'kaprodi.informatika@trunojoyo.ac.id', 'password' => 'kaprodi2026', 'role' => 'kaprodi'],
             ['email' => 'admin.informatika@trunojoyo.ac.id', 'password' => 'admin2026', 'role' => 'admin'],
+            // UC-01 SSO via NIM / NIP
+            ['email' => '240411100157', 'password' => 'utm2026', 'role' => 'mahasiswa'],
+            ['email' => '197905142005012002', 'password' => 'kaprodi2026', 'role' => 'kaprodi'],
         ];
 
         foreach ($actors as $actor) {
@@ -175,7 +178,7 @@ class SiakadKrsWorkflowTest extends TestCase
     {
         $student = User::where('email', '240411100137@student.trunojoyo.ac.id')->first(); // Deo Candra
 
-        // 1. Mahasiswa mengajukan MBKM (BPMN: Mengajukan Program MBKM & Bukti Penerimaan)
+        // 1. Mahasiswa mengajukan MBKM + rencana konversi (UC-04)
         $mbkmRes = $this->actingAs($student)->postJson('/student/submit-mbkm', [
             'program_name' => 'Magang Bersertifikat MSIB Batch 7',
             'mitra' => 'PT Telekomunikasi Indonesia (Persero) Tbk',
@@ -187,8 +190,23 @@ class SiakadKrsWorkflowTest extends TestCase
         $this->assertNotNull($mbkm);
         $this->assertEquals('pending', $mbkm->status);
 
-        // 2. Kaprodi memvalidasi dan menyetujui konversi 20 SKS (BPMN: Kaprodi Memvalidasi Konversi MBKM & Menginput ke KRS)
+        // Kaprodi tidak dapat memvalidasi sebelum Dosen Wali menyetujui konversi (UC-08)
         $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->first();
+        $earlyValRes = $this->actingAs($kaprodi)->postJson("/kaprodi/validate-mbkm/{$mbkm->id}", [
+            'action' => 'setuju',
+        ]);
+        $earlyValRes->assertStatus(422);
+
+        // 2. Dosen Wali menyetujui mata kuliah konversi MBKM (UC-08 tahap 1)
+        $dosen = User::where('email', 'rika.yunitarini@trunojoyo.ac.id')->first();
+        $advValRes = $this->actingAs($dosen)->postJson("/advisor/mbkm/{$mbkm->id}", [
+            'action' => 'setuju',
+        ]);
+        $advValRes->assertStatus(200);
+        $mbkm->refresh();
+        $this->assertEquals('advisor_approved', $mbkm->status);
+
+        // 3. Kaprodi memvalidasi & sistem Auto-Sync 20 SKS ke KRS (UC-08 tahap 2)
         $valRes = $this->actingAs($kaprodi)->postJson("/kaprodi/validate-mbkm/{$mbkm->id}", [
             'action' => 'setuju',
         ]);
@@ -235,6 +253,15 @@ class SiakadKrsWorkflowTest extends TestCase
         $req = QuotaRequest::where('user_id', $student->id)->where('course_id', $fullCourse->id)->first();
         $this->assertNotNull($req);
         $this->assertTrue((bool)$req->system_validation_passed);
+
+        // 3b. PP-2 Validation: Mahasiswa yang sudah mengambil MK IF24501 (IF 7B) tidak boleh masuk Waiting List kelas paralel MK yang sama
+        $parallelSameCode = Course::where('code', 'IF24501')->where('kelas', '!=', 'IF 7B')->firstOrFail();
+        $dupWaitRes = $this->actingAs($student)->postJson('/student/quota-request', [
+            'course_id' => $parallelSameCode->id,
+            'urgency' => 'Pindah kelas',
+            'notes' => 'Ingin pindah kelas paralel saja.',
+        ]);
+        $dupWaitRes->assertStatus(422);
 
         // 4. Kaprodi evaluates and approves (+15 seats)
         $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->first();

@@ -214,6 +214,17 @@
                     </button>
                 </li>
                 <li class="nav-item">
+                    <button type="button" onclick="switchAdvisorTab('mbkm')" id="dsnNavBtn_mbkm" class="sidebar-nav-btn nav-link collapsed">
+                        <span class="flex items-center">
+                            <x-icon name="academic-cap" class="nav-link-icon" />
+                            <span>Persetujuan MBKM</span>
+                        </span>
+                        <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-soft-primary">
+                            {{ $stats['pending_mbkm'] ?? 0 }}
+                        </span>
+                    </button>
+                </li>
+                <li class="nav-item">
                     <button type="button" onclick="switchAdvisorTab('monitoring')" id="dsnNavBtn_monitoring" class="sidebar-nav-btn nav-link collapsed">
                         <span class="flex items-center">
                             <x-icon name="chart-bar" class="nav-link-icon" />

@@ -233,6 +233,16 @@ class AdvisorController extends Controller
             'badge_type' => 'success',
         ]);
 
+        BroadcastMessage::query()->update(['is_active' => false]);
+        BroadcastMessage::create([
+            'sender_id' => $advisor->id,
+            'sender_name' => $advisor->name,
+            'sender_role' => 'dosen_wali',
+            'type' => 'status_krs',
+            'message' => "Notifikasi Status KRS ({$student->name}): KRS Anda sejumlah {$totalSks} SKS telah resmi di-ACC oleh Dosen Wali ({$advisor->name}).",
+            'is_active' => true,
+        ]);
+
         return response()->json([
             'success' => true,
             'message' => "KRS Mahasiswa {$student->name} resmi disahkan (ACC). Lembar KRS berstempel digital siap dicetak.",
@@ -279,10 +289,83 @@ class AdvisorController extends Controller
             'badge_type' => 'warning',
         ]);
 
+        BroadcastMessage::query()->update(['is_active' => false]);
+        BroadcastMessage::create([
+            'sender_id' => $advisor->id,
+            'sender_name' => $advisor->name,
+            'sender_role' => 'dosen_wali',
+            'type' => 'status_krs',
+            'message' => "Notifikasi Revisi KRS ({$student->name}): Dosen Wali meminta perbaikan KRS — {$request->note}.",
+            'is_active' => true,
+        ]);
+
         return response()->json([
             'success' => true,
             'message' => "Catatan revisi berhasil dikirim kepada {$student->name}.",
             'krs' => $krs
+        ]);
+    }
+
+    // BPMN To-Be & UC-08: Dosen Wali Meninjau & Menyetujui Mata Kuliah Konversi Hasil MBKM
+    public function validateMbkm(Request $request, MbkmApplication $mbkm)
+    {
+        $request->validate([
+            'action' => 'required|in:setuju,tolak',
+            'note' => 'nullable|string',
+        ]);
+
+        $advisor = Auth::user();
+        $student = $mbkm->user;
+
+        if ($request->action === 'setuju') {
+            $note = $request->input('note', 'Rencana konversi mata kuliah MBKM disetujui oleh Dosen Wali dan diteruskan ke Kaprodi untuk validasi akhir.');
+
+            $mbkm->update([
+                'status' => 'advisor_approved',
+                'advisor_approved_by' => $advisor->id,
+                'advisor_approved_at' => now(),
+                'advisor_note' => $note,
+                'rejection_note' => null,
+            ]);
+
+            BroadcastMessage::query()->update(['is_active' => false]);
+            BroadcastMessage::create([
+                'sender_id' => $advisor->id,
+                'sender_name' => $advisor->name,
+                'sender_role' => 'dosen_wali',
+                'type' => 'mbkm_status',
+                'message' => "Notifikasi MBKM ({$student->name}): Dosen Wali menyetujui konversi MK MBKM Anda ({$mbkm->program_name}). Pengajuan diteruskan untuk validasi Kaprodi.",
+                'is_active' => true,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => "Konversi MK MBKM {$student->name} disetujui Dosen Wali dan diteruskan ke Kaprodi untuk Auto-Sync ke KRS.",
+                'mbkm' => $mbkm->fresh()
+            ]);
+        }
+
+        $note = $request->input('note') ?: 'Rencana konversi mata kuliah MBKM perlu disesuaikan kembali dengan capaian pembelajaran semester 5.';
+
+        $mbkm->update([
+            'status' => 'rejected',
+            'rejection_note' => $note,
+        ]);
+
+        BroadcastMessage::query()->update(['is_active' => false]);
+        BroadcastMessage::create([
+            'sender_id' => $advisor->id,
+            'sender_name' => $advisor->name,
+            'sender_role' => 'dosen_wali',
+            'type' => 'mbkm_status',
+            'message' => "Notifikasi Perbaikan MBKM ({$student->name}): Dosen Wali meminta revisi konversi MK MBKM — {$note}.",
+            'is_active' => true,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Pengajuan konversi MBKM dikembalikan kepada {$student->name} untuk perbaikan.",
+            'mbkm' => $mbkm->fresh()
         ]);
     }
 }

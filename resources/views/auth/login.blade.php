@@ -84,21 +84,21 @@
 
                             <div>
                                 <label for="inputEmail" class="block text-[13px] font-semibold text-[#012970] mb-1.5">
-                                    Email Resmi UTM
+                                    Email Resmi UTM / NIM / NIP
                                 </label>
                                 <div class="relative">
                                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#899bbd]">
                                         <x-icon name="envelope" class="w-4 h-4" />
                                     </div>
                                     <input
-                                        type="email"
+                                        type="text"
                                         id="inputEmail"
                                         name="email"
                                         required
                                         autofocus
-                                        autocomplete="email"
+                                        autocomplete="username"
                                         value="{{ old('email') }}"
-                                        placeholder="contoh@trunojoyo.ac.id"
+                                        placeholder="NIM / NIP atau contoh@trunojoyo.ac.id"
                                         class="nice-input pl-9! font-mono text-[13px]!"
                                     />
                                 </div>

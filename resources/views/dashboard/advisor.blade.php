@@ -474,6 +474,88 @@
         </div>
     </div>
 
+    <!-- 4B. TAB: PERSETUJUAN KONVERSI MBKM (UC-08) -->
+    <div id="dsnView_mbkm" class="dsn-view hidden space-y-6">
+        <div class="pagetitle">
+            <h1>Persetujuan Konversi Mata Kuliah MBKM</h1>
+            <nav aria-label="Breadcrumb">
+                <ol class="nice-breadcrumb mb-0!">
+                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li class="breadcrumb-sep">/</li>
+                    <li class="active">Persetujuan MBKM</li>
+                </ol>
+            </nav>
+        </div>
+
+        <div class="nice-card">
+            <div class="nice-card-body space-y-4">
+                <h5 class="nice-card-title">Daftar Pengajuan Konversi MK MBKM Mahasiswa <span>| Persetujuan Tahap Dosen Wali</span></h5>
+
+                <div class="space-y-4">
+                    @forelse($mbkmApplications ?? [] as $mb)
+                        @php
+                            $isPendingAdvisor = $mb->status === 'pending';
+                            $badgeClass = $mb->status === 'approved'
+                                ? 'badge-soft-success'
+                                : ($mb->status === 'advisor_approved'
+                                    ? 'badge-soft-primary'
+                                    : ($mb->status === 'rejected' ? 'badge-soft-danger' : 'badge-soft-warning'));
+                            $statusLabel = $mb->status === 'approved'
+                                ? 'Selesai (Divalidasi Kaprodi & Auto-Sync)'
+                                : ($mb->status === 'advisor_approved'
+                                    ? 'Disetujui Dosen Wali (Menunggu Kaprodi)'
+                                    : ($mb->status === 'rejected' ? 'Ditolak / Perlu Revisi' : 'Menunggu Persetujuan Dosen Wali'));
+                            $convCourses = is_array($mb->converted_courses) && count($mb->converted_courses) > 0 ? $mb->converted_courses : [
+                                ['code' => 'MBKM501', 'name' => 'Praktik Industri Telekomunikasi & Awan', 'sks' => 4],
+                                ['code' => 'MBKM502', 'name' => 'Proyek Rekayasa Perangkat Lunak Industri', 'sks' => 6],
+                                ['code' => 'MBKM503', 'name' => 'Analisis dan Arsitektur Sistem Terapan', 'sks' => 4],
+                                ['code' => 'MBKM504', 'name' => 'Komunikasi Profesional & Budaya Kerja TI', 'sks' => 3],
+                                ['code' => 'MBKM505', 'name' => 'Etika Profesi & Tata Kelola Digital', 'sks' => 3],
+                            ];
+                        @endphp
+                        <div class="p-5 rounded-[5px] border {{ $isPendingAdvisor ? 'border-[#dfe2fe] bg-[#f6f6fe]/60' : 'border-[#ebeef4] bg-[#f6f9ff]' }} space-y-3 text-[13px]">
+                            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                                <div>
+                                    <span class="font-bold text-[#444444]">{{ $mb->user->name }} (NIM: {{ $mb->user->identifier }} | Kelas {{ $mb->user->kelas }})</span>
+                                    <h3 class="font-bold text-[#012970] text-[15px] mt-1 mb-0">{{ $mb->program_name }} ({{ $mb->mitra }})</h3>
+                                    <div class="text-xs text-[#899bbd] mt-0.5">Posisi: <strong class="text-[#012970]">{{ $mb->role_position }}</strong> | Durasi: {{ $mb->duration }}</div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-[4px] font-bold text-[11px] shrink-0 {{ $badgeClass }}">{{ $statusLabel }}</span>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <div class="font-bold text-[#012970]">Rencana Mata Kuliah Konversi ({{ collect($convCourses)->sum('sks') }} SKS):</div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                    @foreach($convCourses as $cv)
+                                        <div class="p-2.5 rounded-[4px] bg-white text-[#012970] border border-[#ebeef4]">{{ $cv['code'] }} | {{ $cv['name'] }} ({{ $cv['sks'] }} SKS)</div>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            @if($isPendingAdvisor)
+                                <div class="pt-3 border-t border-[#ebeef4] flex flex-wrap items-center gap-2">
+                                    <button type="button" onclick="validateAdvisorMbkm('{{ $mb->id }}', 'setuju', '{{ addslashes($mb->user->name) }}')" class="py-2 px-4 btn-nice-success text-xs inline-flex items-center gap-1.5">
+                                        <x-icon name="check-circle" class="w-4 h-4" />
+                                        <span>Setujui Konversi MK MBKM</span>
+                                    </button>
+                                    <button type="button" onclick="promptRejectAdvisorMbkm('{{ $mb->id }}', '{{ addslashes($mb->user->name) }}')" class="py-2 px-3.5 btn-nice-danger-soft text-xs">
+                                        Tolak / Minta Perbaikan
+                                    </button>
+                                </div>
+                            @elseif($mb->advisor_note)
+                                <div class="p-3 rounded-[4px] bg-[#e0f8e9] border border-[#b8f0cd] text-[#0f5132] text-xs">
+                                    <strong>Catatan Dosen Wali:</strong> {{ $mb->advisor_note }}
+                                </div>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="py-10 text-center text-[#899bbd] text-[13px]">Belum ada pengajuan konversi MK MBKM dari mahasiswa bimbingan.</div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 5. TAB 4: MONITORING KELAS & KUOTA -->
     <div id="dsnView_monitoring" class="dsn-view hidden space-y-6">
         <div class="pagetitle">
@@ -890,6 +972,69 @@
                 }).then(() => window.location.reload());
             } else {
                 Swal.fire('Gagal!', data.message, 'error');
+            }
+        });
+    }
+
+    function validateAdvisorMbkm(mbkmId, action, studentName) {
+        Swal.fire({
+            title: `Setujui Konversi MK MBKM ${studentName}?`,
+            text: 'Pengajuan konversi akan disetujui oleh Dosen Wali dan diteruskan ke Kaprodi untuk validasi akhir & Auto-Sync KRS.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#2eca6a',
+            cancelButtonColor: '#899bbd',
+            confirmButtonText: 'Ya, Setujui Konversi',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch(`/advisor/mbkm/${mbkmId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ action })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        Swal.fire({ icon: 'success', title: 'Disetujui Dosen Wali!', text: data.message, confirmButtonColor: '#4154f1' })
+                            .then(() => window.location.reload());
+                    } else {
+                        Swal.fire('Gagal!', data.message, 'error');
+                    }
+                });
+            }
+        });
+    }
+
+    function promptRejectAdvisorMbkm(mbkmId, studentName) {
+        Swal.fire({
+            title: `Minta Perbaikan Konversi MBKM ${studentName}?`,
+            input: 'textarea',
+            inputLabel: 'Catatan Revisi Konversi MK',
+            inputPlaceholder: 'Tuliskan penyesuaian mata kuliah konversi yang perlu diperbaiki mahasiswa...',
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545',
+            confirmButtonText: 'Kirim Revisi',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch(`/advisor/mbkm/${mbkmId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ action: 'tolak', note: result.value })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    Swal.fire('Dikembalikan', data.message, 'info').then(() => window.location.reload());
+                });
             }
         });
     }

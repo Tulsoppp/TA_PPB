@@ -15,6 +15,7 @@ class MbkmApplication extends Model
     protected $casts = [
         'converted_courses' => 'array',
         'approved_at' => 'datetime',
+        'advisor_approved_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -25,5 +26,10 @@ class MbkmApplication extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function advisorApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'advisor_approved_by');
     }
 }

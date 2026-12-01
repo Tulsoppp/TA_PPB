@@ -42,6 +42,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/verify-document/{student}', [AdvisorController::class, 'verifyBimbinganDocument'])->name('verify_document');
         Route::post('/approve/{student}', [AdvisorController::class, 'approveKrs'])->name('approve');
         Route::post('/revision/{student}', [AdvisorController::class, 'revisionKrs'])->name('revision');
+        Route::post('/mbkm/{mbkm}', [AdvisorController::class, 'validateMbkm'])->name('validate_mbkm');
     });
 
     // Kaprodi Portal Routes (BPMN: Lane Kaprodi)

@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use App\Models\User;
 
@@ -30,13 +31,17 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'email' => 'required|email',
+            'email' => 'required|string',
             'password' => 'required',
         ]);
 
-        $credentials = $request->only('email', 'password');
+        $loginId = trim($request->input('email'));
+        $user = User::where('email', $loginId)
+            ->orWhere('identifier', $loginId)
+            ->first();
 
-        if (Auth::attempt($credentials)) {
+        if ($user && Hash::check($request->input('password'), $user->password)) {
+            Auth::login($user);
             $request->session()->regenerate();
             if ($request->wantsJson()) {
                 return response()->json([
@@ -51,12 +56,12 @@ class AuthController extends Controller
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Alamat email atau kata sandi tidak sesuai dengan pangkalan data SIAKAD UTM.'
+                'message' => 'Email / NIM / NIP atau kata sandi tidak sesuai dengan pangkalan data SIAKAD UTM.'
             ], 422);
         }
 
         return back()->withErrors([
-            'email' => 'Alamat email atau kata sandi tidak valid.',
+            'email' => 'Email / NIM / NIP atau kata sandi tidak valid.',
         ])->withInput($request->only('email'));
     }
 

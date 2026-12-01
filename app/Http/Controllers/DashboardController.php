@@ -102,12 +102,15 @@ class DashboardController extends Controller
                 ->get();
         }
 
+        $mbkmApplications = MbkmApplication::with('user')->latest()->get();
+
         $stats = [
             'total' => $advisees->count(),
             'pending' => $advisees->filter(fn($m) => optional($m->krs)->status !== 'approved')->count(),
             'approved' => $advisees->filter(fn($m) => optional($m->krs)->status === 'approved')->count(),
             'revision' => $advisees->filter(fn($m) => optional($m->krs)->status === 'revision')->count(),
             'bimbingan_verified' => $advisees->filter(fn($m) => optional($m->advisingProgress)->document_status === 'verified_archived')->count(),
+            'pending_mbkm' => $mbkmApplications->whereIn('status', ['pending', 'advisor_approved'])->count(),
         ];
 
         $schedule = AdvisingSchedule::where('advisor_id', $user->id)->where('is_active', true)->latest()->first();
@@ -116,7 +119,7 @@ class DashboardController extends Controller
         $logs = ActivityLog::where('portal', 'advisor')->latest()->take(20)->get();
 
         return view('dashboard.advisor', compact(
-            'user', 'advisees', 'stats', 'schedule', 'allSchedules', 'courses', 'logs', 'broadcast', 'allUsers', 'isKrsOpen'
+            'user', 'advisees', 'mbkmApplications', 'stats', 'schedule', 'allSchedules', 'courses', 'logs', 'broadcast', 'allUsers', 'isKrsOpen'
         ));
     }
 
@@ -136,7 +139,7 @@ class DashboardController extends Controller
             'full_classes' => $fullCourses->count(),
             'pending_quota_requests' => $quotaRequests->where('kaprodi_decision', 'pending')->count(),
             'resolved_quota_requests' => $quotaRequests->where('kaprodi_decision', '!=', 'pending')->count(),
-            'pending_mbkm' => $mbkmApplications->where('status', 'pending')->count(),
+            'pending_mbkm' => $mbkmApplications->whereIn('status', ['pending', 'advisor_approved'])->count(),
             'approved_mbkm' => $mbkmApplications->where('status', 'approved')->count(),
             'total_courses' => $allCourses->count(),
             'total_students' => $students->count(),

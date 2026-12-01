@@ -349,15 +349,24 @@ class KaprodiController extends Controller
         $student = $mbkm->user;
 
         if ($request->action === 'setuju') {
+            if ($mbkm->status === 'pending') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Konversi mata kuliah MBKM ini harus disetujui terlebih dahulu oleh Dosen Wali sebelum divalidasi oleh Kaprodi.'
+                ], 422);
+            }
+
             DB::transaction(function () use ($mbkm, $student, $kaprodi) {
-                // Daftar mata kuliah konversi MBKM 20 SKS
-                $conversions = [
+                $defaultConversions = [
                     ['code' => 'MBKM501', 'name' => 'Praktik Industri Telekomunikasi & Awan', 'sks' => 4],
                     ['code' => 'MBKM502', 'name' => 'Proyek Rekayasa Perangkat Lunak Industri', 'sks' => 6],
                     ['code' => 'MBKM503', 'name' => 'Analisis dan Arsitektur Sistem Terapan', 'sks' => 4],
                     ['code' => 'MBKM504', 'name' => 'Komunikasi Profesional & Budaya Kerja TI', 'sks' => 3],
                     ['code' => 'MBKM505', 'name' => 'Etika Profesi & Tata Kelola Digital', 'sks' => 3],
                 ];
+                $conversions = (is_array($mbkm->converted_courses) && count($mbkm->converted_courses) > 0)
+                    ? $mbkm->converted_courses
+                    : $defaultConversions;
 
                 $mbkm->update([
                     'status' => 'approved',
@@ -366,11 +375,12 @@ class KaprodiController extends Controller
                     'converted_courses' => $conversions,
                 ]);
 
-                // Buat/ambil student KRS dan inputkan mata kuliah konversi
+                // Buat/ambil student KRS dan Auto-Sync mata kuliah konversi
                 $krs = StudentKrs::firstOrCreate(
                     ['user_id' => $student->id],
                     ['advisor_id' => $student->advisor_id, 'path' => 'mbkm', 'status' => 'draft']
                 );
+                $krs->update(['path' => 'mbkm']);
 
                 // Tambahkan atau pastikan course konversi ada di table courses
                 foreach ($conversions as $conv) {
@@ -402,18 +412,28 @@ class KaprodiController extends Controller
                     ]);
                 }
 
+                BroadcastMessage::query()->update(['is_active' => false]);
+                BroadcastMessage::create([
+                    'sender_id' => $kaprodi->id,
+                    'sender_name' => $kaprodi->name,
+                    'sender_role' => 'kaprodi',
+                    'type' => 'mbkm_approved',
+                    'message' => "Notifikasi Auto-Sync MBKM ({$student->name}): Kaprodi telah memvalidasi konversi MK MBKM Anda dan sistem otomatis melakukan sinkronisasi ke KRS SIAKAD.",
+                    'is_active' => true,
+                ]);
+
                 ActivityLog::create([
                     'user_id' => $kaprodi->id,
                     'portal' => 'kaprodi',
-                    'title' => 'Konversi Mata Kuliah MBKM Disetujui',
-                    'detail' => "Kaprodi mengesahkan 20 SKS konversi program {$mbkm->program_name} ({$mbkm->mitra}) untuk mahasiswa {$student->name} ({$student->identifier}). Berkas dimasukkan langsung ke KRS mahasiswa.",
+                    'title' => 'Konversi Mata Kuliah MBKM Disetujui & Auto-Sync',
+                    'detail' => "Kaprodi memvalidasi konversi program {$mbkm->program_name} ({$mbkm->mitra}) untuk mahasiswa {$student->name} ({$student->identifier}). Sistem Auto-Sync ke KRS.",
                     'badge_type' => 'success',
                 ]);
             });
 
             return response()->json([
                 'success' => true,
-                'message' => "Pengajuan MBKM {$student->name} berhasil disetujui. Paket 20 SKS konversi mata kuliah telah otomatis diinputkan ke KRS mahasiswa.",
+                'message' => "Pengajuan MBKM {$student->name} berhasil divalidasi Kaprodi. Paket konversi mata kuliah telah otomatis Auto-Sync ke KRS mahasiswa.",
                 'mbkm' => $mbkm->fresh()
             ]);
         } else {

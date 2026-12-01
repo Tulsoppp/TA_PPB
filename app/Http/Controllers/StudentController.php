@@ -228,12 +228,12 @@ class StudentController extends Controller
         }
 
         // Pengecekan Sistem Otomatis (BPMN: Sistem Memvalidasi dan Membandingkan KRS yang Sudah Diambil)
-        // Pastikan mahasiswa belum mengambil mata kuliah ini dan bukan sekadar iseng pindah kelas
+        // Pastikan mahasiswa belum mengambil mata kuliah ini (baik kelas yang sama maupun paralel)
         $krs = StudentKrs::where('user_id', $user->id)->first();
-        if ($krs && $krs->courses()->where('courses.id', $course->id)->exists()) {
+        if ($krs && $krs->courses()->where(fn ($q) => $q->where('courses.id', $course->id)->orWhere('courses.code', $course->code))->exists()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Hasil Validasi Sistem SIAKAD: Anda sudah terdaftar pada mata kuliah ini. Pengajuan tidak dapat diproses.'
+                'message' => 'Hasil Validasi Sistem SIAKAD: Anda sudah mengambil mata kuliah ini pada KRS Anda. Permintaan Waiting List hanya untuk mahasiswa yang belum mengambil mata kuliah tersebut.'
             ], 422);
         }
 
@@ -292,11 +292,29 @@ class StudentController extends Controller
             'role_position' => 'nullable|string|max:255',
             'duration' => 'required|string|max:100',
             'notes' => 'nullable|string',
+            'converted_codes' => 'nullable|array',
         ]);
 
         $user = Auth::user();
 
-        // Cari atau buat MBKM Application
+        $catalogConversions = [
+            ['code' => 'MBKM501', 'name' => 'Praktik Industri Telekomunikasi & Awan', 'sks' => 4],
+            ['code' => 'MBKM502', 'name' => 'Proyek Rekayasa Perangkat Lunak Industri', 'sks' => 6],
+            ['code' => 'MBKM503', 'name' => 'Analisis dan Arsitektur Sistem Terapan', 'sks' => 4],
+            ['code' => 'MBKM504', 'name' => 'Komunikasi Profesional & Budaya Kerja TI', 'sks' => 3],
+            ['code' => 'MBKM505', 'name' => 'Etika Profesi & Tata Kelola Digital', 'sks' => 3],
+        ];
+
+        $selectedCodes = $request->input('converted_codes');
+        $chosenConversions = is_array($selectedCodes) && count($selectedCodes) > 0
+            ? array_values(array_filter($catalogConversions, fn ($c) => in_array($c['code'], $selectedCodes)))
+            : $catalogConversions;
+
+        if (empty($chosenConversions)) {
+            $chosenConversions = $catalogConversions;
+        }
+
+        // Cari atau buat MBKM Application (Tahap 1 -> Menunggu Persetujuan Dosen Wali)
         $mbkm = MbkmApplication::updateOrCreate(
             ['user_id' => $user->id],
             [
@@ -307,6 +325,10 @@ class StudentController extends Controller
                 'acceptance_letter_path' => 'SURAT-PENERIMAAN-' . strtoupper(str_replace(' ', '-', $request->mitra)) . '-' . $user->identifier . '.pdf',
                 'status' => 'pending',
                 'rejection_note' => null,
+                'converted_courses' => $chosenConversions,
+                'advisor_approved_by' => null,
+                'advisor_approved_at' => null,
+                'advisor_note' => null,
             ]
         );
 
@@ -316,15 +338,15 @@ class StudentController extends Controller
 
         ActivityLog::create([
             'user_id' => $user->id,
-            'portal' => 'kaprodi',
-            'title' => 'Pengajuan Program MBKM Mahasiswa',
-            'detail' => "{$user->name} ({$user->identifier}) mengajukan program MBKM: {$request->program_name} di {$request->mitra} untuk validasi konversi mata kuliah.",
+            'portal' => 'advisor',
+            'title' => 'Pengajuan Program & Konversi MBKM Mahasiswa',
+            'detail' => "{$user->name} ({$user->identifier}) mengajukan lowongan MBKM: {$request->program_name} di {$request->mitra} beserta rencana konversi mata kuliah untuk persetujuan Dosen Wali.",
             'badge_type' => 'proposal',
         ]);
 
         return response()->json([
             'success' => true,
-            'message' => 'Berkas pengajuan program MBKM dan bukti penerimaan berhasil diunggah. Menunggu validasi konversi mata kuliah oleh Kaprodi.',
+            'message' => 'Pengajuan lowongan MBKM & rencana konversi mata kuliah berhasil dikirim. Menunggu persetujuan Dosen Wali sebelum validasi Kaprodi.',
             'mbkm' => $mbkm
         ]);
     }

@@ -321,6 +321,16 @@
             </div>
         @endif
 
+        @if(isset($advisingSchedule) && $advisingSchedule)
+            <div class="p-3.5 rounded-[5px] bg-[#f6f6fe] border border-[#dfe2fe] text-[#012970] text-xs flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <x-icon name="calendar" class="w-4 h-4 text-[#4154f1] shrink-0" />
+                    <span><strong>Jadwal Perwalian Dosen Wali:</strong> {{ $advisingSchedule->schedule_date }} ({{ $advisingSchedule->time_range }}) &middot; Metode: <strong>{{ strtoupper($advisingSchedule->method) }}</strong></span>
+                </div>
+                <button type="button" onclick="switchStudentTab('perwalian')" class="text-[#4154f1] font-bold hover:underline">Isi Form Bimbingan &rarr;</button>
+            </div>
+        @endif
+
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
         <!-- Left 8 Cols: Offerings Table -->
@@ -435,9 +445,21 @@
                                                 <span>Batal</span>
                                             </button>
                                         @elseif($isFull)
-                                            <span class="inline-flex items-center px-2.5 py-1 rounded-[4px] text-[11px] font-bold badge-soft-danger" title="Ajukan penambahan kuota melalui menu Permintaan Kuota">
-                                                Penuh
-                                            </span>
+                                            @if(!$sameCodeEnrolled && $isKrsOpen && $krs->status !== 'approved')
+                                                <button
+                                                    type="button"
+                                                    onclick="quickWaitingList('{{ $c->id }}', '{{ addslashes($c->name) }}')"
+                                                    class="px-2.5 py-1.5 btn-nice-warning text-xs inline-flex items-center justify-center gap-1"
+                                                    title="Kelas penuh — ajukan masuk antrean Waiting List kuota ke Kaprodi"
+                                                >
+                                                    <x-icon name="clock" class="w-3.5 h-3.5" />
+                                                    <span>Waiting List</span>
+                                                </button>
+                                            @else
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-[4px] text-[11px] font-bold badge-soft-danger" title="Kelas penuh">
+                                                    Penuh
+                                                </span>
+                                            @endif
                                         @else
                                             <button
                                                 type="button"
@@ -546,14 +568,25 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        <!-- Left: Formulir Pengajuan Program MBKM -->
+        <!-- Left: Formulir Pengajuan Program & Lowongan MBKM -->
         <div class="lg:col-span-5 nice-card mb-0!">
             <div class="nice-card-body space-y-4">
                 <div>
-                    <h5 class="nice-card-title pb-1!">Pengajuan Program MBKM</h5>
+                    <h5 class="nice-card-title pb-1!">Daftar Lowongan &amp; Konversi MBKM</h5>
                 </div>
 
                 <form onsubmit="submitMbkmForm(event)" class="space-y-4">
+                    <div>
+                        <label for="mbkmLowonganPreset" class="block text-[13px] font-semibold text-[#012970] mb-1">Pilih Lowongan MBKM Internal</label>
+                        <select id="mbkmLowonganPreset" onchange="applyMbkmLowongan()" class="nice-select text-xs font-semibold">
+                            <option value="msib">Magang Bersertifikat MSIB Batch 7 — PT Telkom Indonesia</option>
+                            <option value="bangkit">Studi Independen Bangkit Academy — Google / GoTo / Traveloka</option>
+                            <option value="pmm">Pertukaran Mahasiswa Merdeka (PMM) — PTN Mitra Kemdikbud</option>
+                            <option value="riset">Proyek Riset &amp; Pengabdian Desa Informatika — LPPM UTM</option>
+                            <option value="custom">Input Mandiri Lowongan Lainnya...</option>
+                        </select>
+                    </div>
+
                     <div>
                         <label for="mbkmProgramName" class="block text-[13px] font-semibold text-[#012970] mb-1">Nama Program MBKM</label>
                         <input
@@ -606,40 +639,92 @@
                             <x-icon name="document-text" class="w-4 h-4 shrink-0" />
                             <span>{{ $mbkm->acceptance_letter_path ?? 'SURAT-PENERIMAAN-MSIB-2026.pdf' }}</span>
                         </div>
-                        <p class="text-[11px] text-[#899bbd] m-0">Berkas digital tersimpan pada pangkalan data verifikasi Kaprodi.</p>
+                        <p class="text-[11px] text-[#899bbd] m-0">Berkas digital tersimpan pada pangkalan data verifikasi Dosen Wali &amp; Kaprodi.</p>
                     </div>
 
                     <div class="pt-1">
                         <button type="submit" class="w-full py-2.5 px-4 btn-nice-primary text-[13px] flex items-center justify-center gap-2">
                             <x-icon name="paper-airplane" class="w-4 h-4" />
-                            <span>{{ isset($mbkm) && $mbkm->status === 'rejected' ? 'Perbaiki & Kirim Ulang Pengajuan MBKM' : 'Unggah & Ajukan Program MBKM' }}</span>
+                            <span>{{ isset($mbkm) && $mbkm->status === 'rejected' ? 'Perbaiki & Kirim Ulang Pengajuan MBKM' : 'Daftar Lowongan & Ajukan Konversi MBKM' }}</span>
                         </button>
                     </div>
                 </form>
             </div>
         </div>
 
-        <!-- Right: Status Konversi & Rincian 20 SKS -->
+        <!-- Right: Pelacak Berjenjang & Rincian Konversi SKS -->
         <div class="lg:col-span-7 nice-card mb-0!">
             <div class="nice-card-body space-y-4">
+                @php
+                    $mbkmStatus = $mbkm->status ?? null;
+                    $mbkmBadgeClass = match($mbkmStatus) {
+                        'approved' => 'badge-soft-success',
+                        'advisor_approved' => 'badge-soft-primary',
+                        'rejected' => 'badge-soft-danger',
+                        'pending' => 'badge-soft-warning',
+                        default => 'badge-soft-secondary',
+                    };
+                    $mbkmBadgeText = match($mbkmStatus) {
+                        'approved' => 'Disahkan & Auto-Sync ke KRS',
+                        'advisor_approved' => 'Disetujui Dosen Wali (Menunggu Kaprodi)',
+                        'rejected' => 'Perlu Perbaikan',
+                        'pending' => 'Menunggu Persetujuan Dosen Wali',
+                        default => 'Belum Ada Pengajuan',
+                    };
+                    $step1Done = isset($mbkm);
+                    $step2Done = in_array($mbkmStatus, ['advisor_approved', 'approved']);
+                    $step3Done = ($mbkmStatus === 'approved');
+                    $mbkmCatalog = [
+                        ['code' => 'MBKM501', 'name' => 'Praktik Industri Telekomunikasi & Awan', 'sks' => 4],
+                        ['code' => 'MBKM502', 'name' => 'Proyek Rekayasa Perangkat Lunak Industri', 'sks' => 6],
+                        ['code' => 'MBKM503', 'name' => 'Analisis dan Arsitektur Sistem Terapan', 'sks' => 4],
+                        ['code' => 'MBKM504', 'name' => 'Komunikasi Profesional & Budaya Kerja TI', 'sks' => 3],
+                        ['code' => 'MBKM505', 'name' => 'Etika Profesi & Tata Kelola Digital', 'sks' => 3],
+                    ];
+                    $chosenCodes = isset($mbkm) && is_array($mbkm->converted_courses)
+                        ? collect($mbkm->converted_courses)->pluck('code')->all()
+                        : collect($mbkmCatalog)->pluck('code')->all();
+                @endphp
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#ebeef4] pb-2">
-                    <h5 class="nice-card-title pb-1!">Status Validasi &amp; Konversi <span>| 20 SKS</span></h5>
-                    @if(isset($mbkm))
-                        <span class="text-xs font-bold px-3 py-1 rounded-[4px] {{ $mbkm->status === 'approved' ? 'badge-soft-success' : ($mbkm->status === 'rejected' ? 'badge-soft-danger' : 'badge-soft-warning') }}">
-                            {{ $mbkm->status === 'approved' ? 'Disetujui (20 SKS Diinput)' : ($mbkm->status === 'rejected' ? 'Perlu Perbaikan' : 'Menunggu Validasi Kaprodi') }}
-                        </span>
-                    @else
-                        <span class="text-xs font-bold px-3 py-1 rounded-[4px] badge-soft-secondary">Belum Ada Pengajuan</span>
-                    @endif
+                    <h5 class="nice-card-title pb-1!">Status Validasi &amp; Konversi <span>| Auto-Sync KRS</span></h5>
+                    <span class="text-xs font-bold px-3 py-1 rounded-[4px] {{ $mbkmBadgeClass }}">
+                        {{ $mbkmBadgeText }}
+                    </span>
+                </div>
+
+                <!-- Pelacak Status Berjenjang 4 Tahap (Sesuai Subbab 4.2.3) -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                    <div class="p-2.5 rounded-[4px] border {{ $step1Done ? 'bg-[#e0f8e9] border-[#b8f0cd] text-[#0f5132]' : 'bg-[#f6f9ff] border-[#ebeef4] text-[#899bbd]' }} font-bold text-center">
+                        1. Pengajuan<br><span class="font-normal">{{ $step1Done ? 'Terkirim' : 'Belum' }}</span>
+                    </div>
+                    <div class="p-2.5 rounded-[4px] border {{ $step2Done ? 'bg-[#e0f8e9] border-[#b8f0cd] text-[#0f5132]' : ($mbkmStatus === 'pending' ? 'bg-[#fff3cd] border-[#ffe69c] text-[#664d03]' : 'bg-[#f6f9ff] border-[#ebeef4] text-[#899bbd]') }} font-bold text-center">
+                        2. Dosen Wali<br><span class="font-normal">{{ $step2Done ? 'Disetujui' : ($mbkmStatus === 'pending' ? 'Menunggu' : '-') }}</span>
+                    </div>
+                    <div class="p-2.5 rounded-[4px] border {{ $step3Done ? 'bg-[#e0f8e9] border-[#b8f0cd] text-[#0f5132]' : ($mbkmStatus === 'advisor_approved' ? 'bg-[#fff3cd] border-[#ffe69c] text-[#664d03]' : 'bg-[#f6f9ff] border-[#ebeef4] text-[#899bbd]') }} font-bold text-center">
+                        3. Kaprodi<br><span class="font-normal">{{ $step3Done ? 'Tervalidasi' : ($mbkmStatus === 'advisor_approved' ? 'Menunggu' : '-') }}</span>
+                    </div>
+                    <div class="p-2.5 rounded-[4px] border {{ $step3Done ? 'bg-[#f6f6fe] border-[#4154f1] text-[#012970]' : 'bg-[#f6f9ff] border-[#ebeef4] text-[#899bbd]' }} font-bold text-center">
+                        4. Auto-Sync KRS<br><span class="font-normal">{{ $step3Done ? 'Masuk KRS' : 'Menunggu' }}</span>
+                    </div>
                 </div>
 
                 @if(isset($mbkm) && $mbkm->status === 'rejected')
                     <div class="p-3.5 rounded-[4px] bg-[#f8d7da] border border-[#f5c2c7] text-[#842029] text-xs space-y-1">
                         <div class="font-bold flex items-center gap-1.5">
                             <x-icon name="exclamation-circle" class="w-4 h-4 text-[#dc3545]" />
-                            <span>Catatan Evaluasi Kaprodi (Perbaikan Diperlukan):</span>
+                            <span>Catatan Evaluasi (Perbaikan Diperlukan):</span>
                         </div>
                         <p class="m-0">{{ $mbkm->rejection_note }}</p>
+                    </div>
+                @endif
+
+                @if(isset($mbkm) && $mbkm->status === 'advisor_approved')
+                    <div class="p-3.5 rounded-[4px] bg-[#f6f6fe] border border-[#dfe2fe] text-[#012970] text-xs space-y-1">
+                        <div class="font-bold flex items-center gap-1.5">
+                            <x-icon name="check-circle" class="w-4 h-4 text-[#4154f1]" />
+                            <span>Rencana Konversi Disetujui Dosen Wali</span>
+                        </div>
+                        <p class="m-0">Menunggu validasi akhir oleh Kaprodi agar mata kuliah konversi ter-Auto-Sync ke KRS Anda.</p>
                     </div>
                 @endif
 
@@ -647,39 +732,28 @@
                     <div class="p-3.5 rounded-[4px] bg-[#e0f8e9] border border-[#b8f0cd] text-[#0f5132] text-xs space-y-1">
                         <div class="font-bold flex items-center gap-1.5">
                             <x-icon name="check-circle" class="w-4 h-4 text-[#2eca6a]" />
-                            <span>Paket 20 SKS Telah Diinputkan Kaprodi ke KRS Anda</span>
+                            <span>Konversi Telah Auto-Sync ke KRS Anda</span>
                         </div>
-                        <p class="m-0">Mahasiswa dapat langsung mengikuti proses perwalian dengan Dosen Wali.</p>
+                        <p class="m-0">Mahasiswa dapat langsung melanjutkan pengisian Form Bimbingan Digital &amp; perwalian dengan Dosen Wali.</p>
                     </div>
                 @endif
 
                 <div class="space-y-2">
-                    <div class="text-xs font-bold text-[#012970]">Daftar Mata Kuliah Ekivalensi / Konversi MBKM (20 SKS):</div>
+                    <div class="text-xs font-bold text-[#012970]">Rencana Mata Kuliah Ekivalensi / Konversi MBKM (centang yang diajukan):</div>
                     <div class="divide-y divide-[#ebeef4] border border-[#ebeef4] rounded-[5px] overflow-hidden text-xs">
                         <div class="p-3 bg-[#f6f6fe] flex items-center justify-between font-bold text-[#012970]">
-                            <span>Mata Kuliah Konversi</span>
+                            <span>Pilih &amp; Mata Kuliah Konversi</span>
                             <span>Bobot</span>
                         </div>
-                        <div class="p-3 flex items-center justify-between gap-3">
-                            <div class="font-bold text-[#012970]">MBKM501 | Praktik Industri Telekomunikasi &amp; Awan</div>
-                            <span class="font-mono font-bold badge-soft-primary px-2.5 py-1 rounded shrink-0">4 SKS</span>
-                        </div>
-                        <div class="p-3 flex items-center justify-between gap-3">
-                            <div class="font-bold text-[#012970]">MBKM502 | Proyek Rekayasa Perangkat Lunak Industri</div>
-                            <span class="font-mono font-bold badge-soft-primary px-2.5 py-1 rounded shrink-0">6 SKS</span>
-                        </div>
-                        <div class="p-3 flex items-center justify-between gap-3">
-                            <div class="font-bold text-[#012970]">MBKM503 | Analisis dan Arsitektur Sistem Terapan</div>
-                            <span class="font-mono font-bold badge-soft-primary px-2.5 py-1 rounded shrink-0">4 SKS</span>
-                        </div>
-                        <div class="p-3 flex items-center justify-between gap-3">
-                            <div class="font-bold text-[#012970]">MBKM504 | Komunikasi Profesional &amp; Budaya Kerja TI</div>
-                            <span class="font-mono font-bold badge-soft-primary px-2.5 py-1 rounded shrink-0">3 SKS</span>
-                        </div>
-                        <div class="p-3 flex items-center justify-between gap-3">
-                            <div class="font-bold text-[#012970]">MBKM505 | Etika Profesi &amp; Tata Kelola Digital</div>
-                            <span class="font-mono font-bold badge-soft-primary px-2.5 py-1 rounded shrink-0">3 SKS</span>
-                        </div>
+                        @foreach($mbkmCatalog as $item)
+                            <label class="p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-[#f6f9ff]">
+                                <span class="flex items-center gap-2.5 font-bold text-[#012970]">
+                                    <input type="checkbox" name="mbkmConvertCheck" value="{{ $item['code'] }}" class="rounded border-[#ced4da] text-[#4154f1]" {{ in_array($item['code'], $chosenCodes) ? 'checked' : '' }}>
+                                    <span>{{ $item['code'] }} | {{ $item['name'] }}</span>
+                                </span>
+                                <span class="font-mono font-bold badge-soft-primary px-2.5 py-1 rounded shrink-0">{{ $item['sks'] }} SKS</span>
+                            </label>
+                        @endforeach
                     </div>
                 </div>
             </div>
@@ -1387,21 +1461,79 @@
         });
     }
 
+    function quickWaitingList(courseId, courseName) {
+        Swal.fire({
+            title: `Masuk Waiting List ${courseName}?`,
+            text: 'Sistem akan memvalidasi Anda belum mengambil mata kuliah ini dan mencatat pengajuan ke antrean evaluasi Kaprodi.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#4154f1',
+            cancelButtonColor: '#899bbd',
+            confirmButtonText: 'Ya, Ajukan Waiting List',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                sendQuotaRequest(
+                    courseId,
+                    'Wajib Semester Ini (Prioritas Utama)',
+                    `Pengajuan Waiting List langsung dari KRS Reguler karena kuota kelas ${courseName} sudah penuh.`
+                );
+            }
+        });
+    }
+
+    function applyMbkmLowongan() {
+        const presets = {
+            msib: {
+                program: 'Magang Bersertifikat Kampus Merdeka (MSIB Batch 7)',
+                mitra: 'PT Telkom Indonesia (Persero) Tbk',
+                role: 'Software Engineer Intern - Cloud Platform Division',
+                duration: '1 Semester (20 SKS Konversi)'
+            },
+            bangkit: {
+                program: 'Studi Independen Bersertifikat Bangkit Academy',
+                mitra: 'Google, GoTo & Traveloka',
+                role: 'Cloud Computing Cohort',
+                duration: '1 Semester (20 SKS Konversi)'
+            },
+            pmm: {
+                program: 'Pertukaran Mahasiswa Merdeka (PMM Batch 5)',
+                mitra: 'Universitas Mitra Kampus Merdeka',
+                role: 'Pertukaran Perkuliahan Lintas PTN',
+                duration: '1 Semester (20 SKS Konversi)'
+            },
+            riset: {
+                program: 'Proyek Riset & Pengabdian Desa Informatika',
+                mitra: 'LPPM Universitas Trunojoyo Madura',
+                role: 'Peneliti & Pengembang Sistem Informasi Desa',
+                duration: '1 Semester (20 SKS Konversi)'
+            }
+        };
+        const key = document.getElementById('mbkmLowonganPreset')?.value;
+        const p = presets[key];
+        if (!p) return;
+        document.getElementById('mbkmProgramName').value = p.program;
+        document.getElementById('mbkmMitra').value = p.mitra;
+        document.getElementById('mbkmRole').value = p.role;
+        document.getElementById('mbkmDuration').value = p.duration;
+    }
+
     function submitMbkmForm(e) {
         e.preventDefault();
         const program_name = document.getElementById('mbkmProgramName').value;
         const mitra = document.getElementById('mbkmMitra').value;
         const role_position = document.getElementById('mbkmRole').value;
         const duration = document.getElementById('mbkmDuration').value;
+        const converted_codes = Array.from(document.querySelectorAll('input[name="mbkmConvertCheck"]:checked')).map(el => el.value);
 
         Swal.fire({
-            title: 'Mengajukan Program MBKM?',
-            text: 'Berkas dan LoA akan dikirim ke Kaprodi untuk validasi konversi 20 SKS.',
+            title: 'Ajukan Program & Konversi MBKM?',
+            text: 'Pengajuan lowongan & rencana konversi akan dikirim ke Dosen Wali untuk persetujuan sebelum divalidasi Kaprodi.',
             icon: 'question',
             showCancelButton: true,
             confirmButtonColor: '#4154f1',
             cancelButtonColor: '#899bbd',
-            confirmButtonText: 'Ya, Ajukan ke Kaprodi',
+            confirmButtonText: 'Ya, Ajukan Sekarang',
             cancelButtonText: 'Batal'
         }).then((result) => {
             if (result.isConfirmed) {
@@ -1412,7 +1544,7 @@
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
                         'Accept': 'application/json'
                     },
-                    body: JSON.stringify({ program_name, mitra, role_position, duration })
+                    body: JSON.stringify({ program_name, mitra, role_position, duration, converted_codes })
                 })
                 .then(res => res.json())
                 .then(data => {

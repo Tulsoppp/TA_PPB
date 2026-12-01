@@ -205,8 +205,28 @@
 
                 <div class="space-y-4">
                     @forelse($mbkmApplications as $mb)
-                        @php $isPending = $mb->status === 'pending'; @endphp
-                        <div class="p-5 rounded-[5px] border {{ $isPending ? 'border-[#dfe2fe] bg-[#f6f6fe]/60' : 'border-[#ebeef4] bg-[#f6f9ff]' }} space-y-3 text-[13px]">
+                        @php
+                            $isPendingAdvisor = $mb->status === 'pending';
+                            $isReadyKaprodi = $mb->status === 'advisor_approved';
+                            $badgeClass = $mb->status === 'approved'
+                                ? 'badge-soft-success'
+                                : ($mb->status === 'rejected'
+                                    ? 'badge-soft-danger'
+                                    : ($isReadyKaprodi ? 'badge-soft-primary' : 'badge-soft-warning'));
+                            $statusLabel = $mb->status === 'approved'
+                                ? 'Disahkan & Auto-Sync ke KRS'
+                                : ($mb->status === 'rejected'
+                                    ? 'Perlu Perbaikan'
+                                    : ($isReadyKaprodi ? 'Disetujui Dosen Wali • Siap Validasi Kaprodi' : 'Menunggu Persetujuan Dosen Wali'));
+                            $convList = is_array($mb->converted_courses) && count($mb->converted_courses) > 0 ? $mb->converted_courses : [
+                                ['code' => 'MBKM501', 'name' => 'Praktik Industri Telekomunikasi & Awan', 'sks' => 4],
+                                ['code' => 'MBKM502', 'name' => 'Proyek Rekayasa Perangkat Lunak Industri', 'sks' => 6],
+                                ['code' => 'MBKM503', 'name' => 'Analisis dan Arsitektur Sistem Terapan', 'sks' => 4],
+                                ['code' => 'MBKM504', 'name' => 'Komunikasi Profesional & Budaya Kerja TI', 'sks' => 3],
+                                ['code' => 'MBKM505', 'name' => 'Etika Profesi & Tata Kelola Digital', 'sks' => 3],
+                            ];
+                        @endphp
+                        <div class="p-5 rounded-[5px] border {{ $isReadyKaprodi ? 'border-[#dfe2fe] bg-[#f6f6fe]/60' : 'border-[#ebeef4] bg-[#f6f9ff]' }} space-y-3 text-[13px]">
                             <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                                 <div>
                                     <span class="font-bold text-[#444444]">{{ $mb->user->name }} (NIM: {{ $mb->user->identifier }} | Kelas {{ $mb->user->kelas }})</span>
@@ -217,8 +237,8 @@
                                         Posisi: <strong class="text-[#012970]">{{ $mb->role_position }}</strong> | Durasi: {{ $mb->duration }}
                                     </div>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-[4px] font-bold text-[11px] shrink-0 {{ $mb->status === 'approved' ? 'badge-soft-success' : ($mb->status === 'rejected' ? 'badge-soft-danger' : 'badge-soft-primary') }}">
-                                    {{ $mb->status === 'approved' ? 'Disahkan (20 SKS Diinput ke KRS)' : ($mb->status === 'rejected' ? 'Perlu Perbaikan' : 'Menunggu Validasi Kaprodi') }}
+                                <span class="px-2.5 py-1 rounded-[4px] font-bold text-[11px] shrink-0 {{ $badgeClass }}">
+                                    {{ $statusLabel }}
                                 </span>
                             </div>
 
@@ -231,15 +251,19 @@
                             </div>
 
                             <div class="space-y-1.5">
-                                <div class="font-bold text-[#012970]">Rancangan 5 Mata Kuliah Ekivalensi / Konversi (20 SKS):</div>
+                                <div class="font-bold text-[#012970]">Rancangan Mata Kuliah Ekivalensi / Konversi ({{ collect($convList)->sum('sks') }} SKS):</div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                                    <div class="p-2.5 rounded-[4px] bg-white text-[#012970] border border-[#ebeef4]">MBKM501 | Praktik Industri Telekomunikasi &amp; Awan (4 SKS)</div>
-                                    <div class="p-2.5 rounded-[4px] bg-white text-[#012970] border border-[#ebeef4]">MBKM502 | Proyek RPL Industri (6 SKS)</div>
-                                    <div class="p-2.5 rounded-[4px] bg-white text-[#012970] border border-[#ebeef4]">MBKM503 | Analisis &amp; Arsitektur Sistem Terapan (4 SKS)</div>
-                                    <div class="p-2.5 rounded-[4px] bg-white text-[#012970] border border-[#ebeef4]">MBKM504 | Komunikasi Profesional &amp; Budaya Kerja (3 SKS)</div>
-                                    <div class="p-2.5 rounded-[4px] bg-white text-[#012970] border border-[#ebeef4] sm:col-span-2">MBKM505 | Etika Profesi &amp; Tata Kelola Digital (3 SKS)</div>
+                                    @foreach($convList as $cv)
+                                        <div class="p-2.5 rounded-[4px] bg-white text-[#012970] border border-[#ebeef4]">{{ $cv['code'] }} | {{ $cv['name'] }} ({{ $cv['sks'] }} SKS)</div>
+                                    @endforeach
                                 </div>
                             </div>
+
+                            @if($mb->advisor_note)
+                                <div class="p-3 rounded-[4px] bg-[#e0f8e9] border border-[#b8f0cd] text-[#0f5132] text-xs">
+                                    <strong>Persetujuan Dosen Wali:</strong> {{ $mb->advisor_note }}
+                                </div>
+                            @endif
 
                             @if($mb->rejection_note)
                                 <div class="p-3 rounded-[4px] bg-[#f8d7da] border border-[#f5c2c7] text-[#b02a37] text-xs">
@@ -247,7 +271,7 @@
                                 </div>
                             @endif
 
-                            @if($isPending)
+                            @if($isReadyKaprodi)
                                 <div class="pt-3 border-t border-[#ebeef4] flex flex-wrap items-center gap-2">
                                     <button
                                         type="button"
@@ -255,7 +279,7 @@
                                         class="py-2 px-4 btn-nice-success text-xs inline-flex items-center gap-1.5"
                                     >
                                         <x-icon name="check-circle" class="w-4 h-4" />
-                                        <span>Setujui &amp; Inputkan 20 SKS Konversi ke KRS</span>
+                                        <span>Validasi &amp; Auto-Sync Konversi ke KRS</span>
                                     </button>
                                     <button
                                         type="button"
@@ -264,6 +288,10 @@
                                     >
                                         Minta Perbaikan Berkas
                                     </button>
+                                </div>
+                            @elseif($isPendingAdvisor)
+                                <div class="pt-2 border-t border-[#ebeef4] text-xs text-[#664d03] font-semibold">
+                                    Menunggu persetujuan rencana mata kuliah konversi dari Dosen Wali sebelum divalidasi Kaprodi.
                                 </div>
                             @endif
                         </div>

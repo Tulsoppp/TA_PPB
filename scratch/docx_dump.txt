@@ -1,0 +1,228 @@
+Laporan Proyek Akhir Analisis Proses Bisnis Kartu Rencana Studi Terintegrasi SIAKAD & MBKMStudi Kasus Program Studi Teknik Informatika UTM
+Mata Kuliah :
+Pemodelan Proses Bisnis (IF 7B)
+Disusun Oleh (Kelompok 4) :
+--- TABLE ---
+Ahmad Maulana Ishaq | 240411100157
+Muhammad Ali Murtadho | 240411100119
+Mochammad Zaenal Abidin | 240411100131
+Deo Candra Saputra | 240411100137
+M. Fatihul Umam | 240411100209
+--- END TABLE ---
+Dosen Pengampu :
+Dr. RIKA YUNITARINI, S.T., M.T.
+(198306072006042001)
+PROGRAM STUDI TEKNIK INFORMATIKA
+FAKULTAS TEKNIK
+UNIVERSITAS TRUNODJOYO MADURA
+2026
+KATA PENGANTAR
+Puji syukur kehadirat Tuhan Yang Maha Esa atas segala rahmat dan karunia-Nya sehingga penulis dapat menyelesaikan laporan proyek akhir mata kuliah Pemodelan Proses Bisnis (IF 7B) yang berjudul "Analisis dan Redesain Proses Bisnis Kartu Rencana Studi (KRS) Terintegrasi SIAKAD & MBKM Studi Kasus Program Studi Teknik Informatika Universitas Trunojoyo Madura" dengan baik dan tepat waktu.
+Laporan ini disusun sebagai hasil akhir proyek tim sekaligus bahan presentasi dan demonstrasi sistem. Di dalamnya memuat pemodelan proses bisnis eksisting (As-Is) yang telah disesuaikan dengan alur Sistem Informasi MBKM (SIMBKM) dan persetujuan konversi mata kuliah oleh Dosen Wali, analisis pain point, penerapan kerangka Business Process Improvement (BPI), perancangan proses bisnis usulan (To-Be) berbasis satu aplikasi web terintegrasi, analisis Key Performance Indicator (KPI), Use Case Diagram, serta rancangan implementasi antarmuka sistem.
+Penulis mengucapkan terima kasih kepada Ibu Dr. Rika Yunitarini, S.T., M.T. selaku dosen pengampu atas bimbingan, masukan , dan arahannya selama penyusunan proyek akhir ini, serta kepada seluruh pihak yang telah membantu. Penulis menyadari laporan ini masih jauh dari kata sempurna sehingga kritik dan saran yang membangun sangat diharapkan demi perbaikan di masa mendatang.
+Bangkalan, Desember 2026Kelompok 4
+DAFTAR ISI
+--- TABLE ---
+--- END TABLE ---
+BAB 1 PENDAHULUAN
+1.1 Latar Belakang
+Kartu Rencana Studi (KRS) merupakan tahapan krusial dalam administrasi akademik di perguruan tinggi, di mana mahasiswa merencanakan mata kuliah yang akan diambil pada semester yang akan datang. Pada Program Studi Teknik Informatika Universitas Trunojoyo Madura (UTM), pengisian KRS reguler dilakukan melalui Sistem Informasi Akademik (SIAKAD) dan tidak berhenti pada pemilihan mata kuliah. Setelah KRS terisi, mahasiswa menjalani perwalian dengan Dosen Wali, baik secara offline maupun online, melengkapi form progress bimbingan, dan baru kemudian KRS dinyatakan final setelah disetujui (ACC) oleh Dosen Wali.
+Dalam pelaksanaannya, proses eksisting melibatkan banyak pihak dan aktivitas manual yang berjalan di luar SIAKAD. Penjadwalan perwalian dikelola melalui spreadsheet yang disiapkan Himpunan Mahasiswa Teknik Informatika (HIMATIF) dan diumumkan kepada mahasiswa melalui grup WhatsApp, sedangkan form progress bimbingan diisi melalui spreadsheet lalu dicetak sebagai hard file untuk dibawa saat perwalian dan diarsipkan secara fisik. Selain itu, kendala umum seperti kuota mata kuliah penuh mengharuskan HIMATIF menampung dan merekap aspirasi mahasiswa secara manual untuk diajukan kepada Kepala Program Studi (Kaprodi).
+Di sisi lain, tidak semua mahasiswa mengikuti jalur KRS reguler. Mahasiswa yang mengikuti program Merdeka Belajar Kampus Merdeka (MBKM) menggunakan sistem tersendiri di luar SIAKAD, yakni Sistem Informasi MBKM (SIMBKM) pada laman https://mbkm.trunojoyo.ac.id/. Sesuai Panduan Pendaftaran SIMBKM UTM, mahasiswa harus melakukan login terpisah menggunakan NIM, memilih satu lowongan pada menu MBKM Internal, mengisi rencana konversi mata kuliah, serta menunggu persetujuan mata kuliah konversi dari Dosen Wali dan validasi Kaprodi sebelum mata kuliah konversi diinput ke KRS.
+Fragmentasi antara SIAKAD dan SIMBKM, tingginya ketergantungan pada proses manual HIMATIF, serta duplikasi dokumen bimbingan menimbulkan waktu tunggu yang panjang dan potensi ketidakakuratan data. Oleh karena itu, diperlukan analisis proses bisnis eksisting (As-Is), identifikasi pain point, penerapan kerangka Business Process Improvement (BPI), serta perancangan ulang proses bisnis (To-Be) dengan menggabungkan SIAKAD dan SIMBKM menjadi satu aplikasi web terintegrasi yang dilengkapi Use Case Diagram dan rancangan antarmuka sistem.
+1.2 Rumusan Masalah
+Berdasarkan latar belakang di atas, rumusan masalah dalam proyek akhir ini adalah:
+Bagaimana memodelkan proses bisnis eksisting (As-Is) pengisian KRS pada Program Studi Teknik Informatika UTM yang melibatkan Mahasiswa, Dosen Wali, Kaprodi, HIMATIF, Sistem SIAKAD, dan Sistem SIMBKM, termasuk mekanisme persetujuan mata kuliah konversi MBKM oleh Dosen Wali?
+Apa saja pain point dan dampak operasional yang terjadi pada proses bisnis eksisting, baik pada jalur reguler, jalur MBKM di SIMBKM, penanganan kuota penuh, maupun perwalian?
+Bagaimana menerapkan kerangka Business Process Improvement (BPI) untuk merancang model proses bisnis usulan (To-Be) yang mengintegrasikan SIAKAD dan SIMBKM dalam satu aplikasi web dengan struktur database yang rapi?
+Bagaimana evaluasi kinerja model To-Be dibandingkan As-Is berdasarkan Key Performance Indicator (KPI), serta bagaimana rancangan Use Case Diagram dan implementasi antarmuka aplikasi web terintegrasi tersebut?
+1.3 Tujuan
+Tujuan dari pelaksanaan proyek akhir ini adalah:
+Menghasilkan model proses bisnis As-Is berbasis BPMN 2.0 yang menggambarkan siklus pengisian KRS reguler di SIAKAD, pendaftaran dan konversi MBKM di SIMBKM (beserta persetujuan Dosen Wali), penanganan kuota penuh, hingga KRS final disetujui.
+Mengidentifikasi seluruh pain point beserta dampaknya dan merumuskan perbaikan proses menggunakan pendekatan Business Process Improvement (Eliminate, Simplify, Integrate, Automate).
+Menghasilkan model proses bisnis To-Be berbasis satu aplikasi web terintegrasi (SIAKAD + MBKM) dengan 6 database terstruktur, otomasi waiting list kuota, Auto-Sync konversi MBKM, serta perwalian paperless.
+Mengevaluasi peningkatan kinerja proses menggunakan KPI berbasis Devil's Quadrangle serta menyajikan Use Case Diagram dan rancangan antarmuka sistem untuk kebutuhan demo proyek akhir.
+1.4 Batasan
+Agar pembahasan lebih fokus dan terarah, proyek akhir ini dibatasi pada:
+Aktor pada model BPMN As-Is dibatasi pada 6 (enam) lane, yaitu Mahasiswa, Dosen Wali, Kaprodi, HIMATIF, Sistem SIAKAD, dan Sistem SIMBKM. Pada model To-Be, disederhanakan menjadi 4 (empat) lane, yaitu Mahasiswa, Dosen Wali, Kaprodi, dan Sistem SIAKAD Terintegrasi (SIAKAD + MBKM).
+Pemodelan dimulai dari start event "Mahasiswa Setelah Melakukan Pembayaran UKT" dan berakhir pada end event "KRS Final Disetujui oleh Dosen Wali". Kegiatan di luar rentang tersebut (penerimaan mahasiswa baru, penyusunan kurikulum, perkuliahan, presensi, ujian, dan input nilai akhir semester) tidak termasuk dalam batasan.
+Alur pendaftaran MBKM pada kondisi As-Is mengacu pada Panduan Pendaftaran SIMBKM Universitas Trunojoyo Madura (https://mbkm.trunojoyo.ac.id/) ditambah tahap persetujuan mata kuliah konversi oleh Dosen Wali.
+Implementasi sistem dibatasi pada pemodelan BPMN 2.0 (Bizagi Modeler), Use Case Diagram, serta purwarupa antarmuka web (UI Mockup) untuk demo proyek akhir, tidak mencakup deployment ke server produksi universitas.
+BAB 2 ANALISIS PROSES BISNIS EKSISTING DAN PEMODELAN AS-IS
+2.1 Analisis Proses Bisnis Existing
+Proses bisnis eksisting pengisian Kartu Rencana Studi (KRS) mahasiswa Program Studi Teknik Informatika UTM melibatkan enam pelaku/sistem, yaitu Mahasiswa, Dosen Wali, Kaprodi, HIMATIF, Sistem SIAKAD, dan Sistem SIMBKM. Proses dimulai ketika mahasiswa menyelesaikan pembayaran UKT. Sistem SIAKAD memverifikasi pembayaran dan mengecek apakah masa KRS sudah dibuka. Jika belum dibuka, Kaprodi menginput mata kuliah, jadwal, dan kuota ke SIAKAD lalu membuka masa KRS. Setelah pembukaan masa KRS tervalidasi, dua alur berjalan paralel: persiapan jadwal perwalian (melibatkan HIMATIF dan Dosen Wali) dan pengisian KRS oleh Mahasiswa.
+Jalur KRS Reguler (SIAKAD): Mahasiswa memilih jalur Reguler, lalu login ke SIAKAD menggunakan username dan password. Setelah valid, mahasiswa masuk ke Portal Akademik, memilih fitur KRS, paket semester, dan mata kuliah. SIAKAD memvalidasi jadwal, prasyarat, dan kuota. Jika kelas penuh dan peminat masih banyak, HIMATIF menampung aspirasi melalui spreadsheet, merekapnya, dan mengajukannya ke Kaprodi untuk evaluasi penambahan kuota.
+Jalur KRS MBKM (SIMBKM): Mahasiswa yang mengambil MBKM tidak login di SIAKAD, melainkan login pada sistem tersendiri yaitu SIMBKM (mbkm.trunojoyo.ac.id) menggunakan NIM sebagai akun dan kata sandi (wajib diubah saat login pertama). Setelah masuk Dashboard SIMBKM, mahasiswa membuka menu MBKM Internal -> Lowongan, memilih satu lowongan yang sesuai, klik Daftar, dan wajib mengisi konversi mata kuliah pada menu Mata Kuliah. Selanjutnya, Dosen Wali meninjau dan menyetujui mata kuliah yang dikonversi dari hasil MBKM. Jika disetujui, Kaprodi memvalidasi dan menginput mata kuliah konversi ke KRS; jika ditolak, mahasiswa memperbaiki pengajuan MBKM.
+Perwalian, Dokumen Bimbingan, dan Persetujuan KRS: HIMATIF membuat spreadsheet jadwal perwalian dan form progress bimbingan, membagikannya kepada Dosen Wali, lalu mengumumkan jadwal melalui WhatsApp. Mahasiswa mengisi form bimbingan di spreadsheet, mencetaknya sebagai hard file, dan menyerahkannya saat perwalian (offline/online). Dosen Wali memeriksa kelengkapan dokumen, menyimpan hard file sebagai arsip fisik, kemudian login kembali ke SIAKAD, mencari nama dan NIM mahasiswa, meninjau KRS, serta menyetujui KRS final.
+2.2 Pemodelan BPMN As-Is
+Model BPMN As-Is dibuat menggunakan standar BPMN 2.0 pada Bizagi Modeler dalam satu pool dengan enam lane: MAHASISWA, DOSEN WALI, KAPRODI, HIMATIF, SISTEM SIAKAD, dan SISTEM SIMBKM (total 83 elemen aktivitas/gateway/event dan 97 sequence flow). Diagram lengkap BPMN As-Is ditampilkan pada halaman landscape berikut (Gambar 2.1) dan rincian alurnya dirangkum pada Tabel 2.1.
+Gambar 2.1 Model BPMN Proses Pengisian KRS As-Is (6 Lane: Termasuk SIMBKM & Persetujuan Konversi Dosen Wali)File Bizagi Modeler: BPMN_SIAKAD_SIMBKM_.bpm | Link Referensi HD: https://drive.google.com/drive/folders/1C0KJfxckeGsqt6_JLa2hbs99DRZwWvzV?usp=sharing
+Tabel 2.1 Penjelasan Elemen Utama BPMN As-Is
+--- TABLE ---
+Bagian Proses | Lane Terlibat | Penjelasan Alur pada BPMN As-Is
+Pembayaran & Masa KRS | Mahasiswa, Kaprodi, Sistem SIAKAD | Start event pembayaran UKT diverifikasi SIAKAD. Jika masa KRS belum dibuka, Kaprodi menginput MK, jadwal, kuota, dan membuka masa KRS.
+Percabangan Jalur KRS (Awal) | Mahasiswa | Exclusive Gateway 'Jalur KRS?' ditempatkan sebelum login untuk memisahkan jalur Reguler (ke SIAKAD) dan MBKM (ke SIMBKM).
+Login & KRS Reguler | Mahasiswa, Sistem SIAKAD | Mahasiswa login ke SIAKAD, memilih fitur KRS, paket semester, dan MK. Sistem memvalidasi bentrok jadwal, prasyarat, dan kuota.
+Penanganan Kuota Penuh | Sistem SIAKAD, HIMATIF, Kaprodi | Apabila kuota penuh dan peminat banyak, HIMATIF merekap aspirasi melalui spreadsheet lalu mengajukan penambahan kuota ke Kaprodi.
+Login & Pendaftaran MBKM | Mahasiswa, Sistem SIMBKM | Mahasiswa login ke SIMBKM menggunakan NIM, membuka Dashboard, memilih MBKM Internal -> Lowongan, mendaftar satu lowongan, dan mengisi konversi MK.
+Persetujuan Konversi MBKM | Dosen Wali, Kaprodi, Mahasiswa | Dosen Wali menyetujui mata kuliah konversi hasil MBKM. Jika setuju, Kaprodi memvalidasi dan menginput MK konversi ke KRS; jika ditolak mahasiswa me pengajuan.
+Persiapan & Perwalian | HIMATIF, Dosen Wali, Mahasiswa | HIMATIF membuat spreadsheet jadwal & form bimbingan serta pengumuman WhatsApp. Mahasiswa mengisi form, mencetak hard file, dan menyerahkannya saat perwalian.
+Review & ACC KRS Final | Dosen Wali, Sistem SIAKAD | Dosen Wali memeriksa dan mengarsipkan hard file, login ke SIAKAD, mencari NIM mahasiswa, meninjau KRS, lalu menyetujui KRS final (End Event).
+--- END TABLE ---
+2.3 Analisis Pain Point
+Berdasarkan pemodelan BPMN As-Is  yang mencakup SIAKAD dan SIMBKM, teridentifikasi 9 (sembilan) pain point utama beserta analisis dampaknya terhadap efektivitas layanan akademik, sebagaimana dirangkum pada Tabel 2.2 dan Tabel 2.3.
+Tabel 2.2 Identifikasi Pain Point Proses Bisnis As-Is
+--- TABLE ---
+Kode | Pain Point | Lokasi pada Proses
+PP-1 | Penanganan kuota penuh bergantung pada proses manual berjenjang (Mahasiswa -> Spreadsheet HIMATIF -> Evaluasi Kaprodi) yang memakan waktu lama. | Penanganan Mata Kuliah Penuh
+PP-2 | Aspirasi kuota penuh tidak tervalidasi otomatis; mahasiswa yang sudah mengambil MK tersebut namun ingin pindah kelas tetap terhitung sebagai peminat. | Rekap Aspirasi HIMATIF
+PP-3 | Informasi jadwal perwalian tersebar di banyak kanal (Spreadsheet, WhatsApp, dan SIAKAD) sehingga mahasiswa rawan terlewat informasi. | Persiapan Perwalian
+PP-4 | Ketergantungan proses akademik resmi pada organisasi mahasiswa (HIMATIF), sehingga jadwal perwalian dan rekap kuota berisiko tertunda. | Pembuatan Spreadsheet & Rekap
+PP-5 | Dokumen bimbingan ganda (spreadsheet digital dan cetak hard file) dengan pengarsipan fisik yang rawan hilang serta sulit dilacak. | Form Bimbingan & Arsip
+PP-6 | Akses spreadsheet berbasis tautan tidak memiliki kontrol keamanan hak akses dan jejak audit (audit trail) yang ketat. | Spreadsheet Jadwal & Form
+PP-7 | Tidak ada notifikasi status KRS otomatis; Dosen Wali juga harus login ulang dan mencari NIM mahasiswa satu per satu saat review. | Review & ACC KRS
+PP-8 | Pemisahan platform SIAKAD dan SIMBKM mengharuskan mahasiswa MBKM melakukan login tersendiri di aplikasi terpisah. | Percabangan Jalur & Login SIMBKM
+PP-9 | Penginputan mata kuliah konversi MBKM ke KRS SIAKAD masih dilakukan manual oleh Kaprodi setelah persetujuan Dosen Wali. | Konversi MK MBKM ke KRS
+--- END TABLE ---
+Tabel 2.3 Analisis Dampak Masalah dari Pain Point
+--- TABLE ---
+Kode | Masalah yang Timbul | Dampak
+PP-1, PP-2 | Keputusan penambahan kuota berbasis data aspirasi yang kurang akurat dan melewati tiga lapis aktor. | Waktu respons mencapai 5 hari kerja, mahasiswa terlambat mendapat kelas, dan potensi pemborosan ruang serta jadwal dosen.
+PP-3, PP-4 | Kegiatan akademik resmi bergantung pada koordinasi non-formal dan pihak non-struktural. | Sekitar 15% mahasiswa terlewat informasi perwalian dan beban administratif pengurus HIMATIF meningkat.
+PP-5, PP-6 | Pencatatan bimbingan dilakukan dua kali (digital & kertas) di luar sistem resmi tanpa audit trail. | Biaya cetak bagi mahasiswa, arsip fisik mudah rusak/hilang, dan risiko perubahan data oleh pihak tidak berwenang.
+PP-7 | Ketiadaan notifikasi status KRS real-time dan pencarian manual oleh Dosen Wali. | Waktu tunggu review &  mencapai 14,5 jam kerja; mahasiswa berisiko terlambat mengesahkan KRS.
+PP-8, PP-9 | Fragmentasi sistem (SIAKAD vs SIMBKM) serta entri manual konversi MK MBKM ke KRS. | Redundansi autentikasi pengguna, beban kerja administratif Kaprodi bertambah, dan rawan kesalahan input SKS konversi.
+--- END TABLE ---
+2.4 Analisis Pendekatan Kerangka BPI untuk Setiap Pain Point
+Pendekatan perbaikan proses bisnis (Business Process Improvement / BPI) mengacu pada empat heuristik redesain Dumas et al. (2018), yaitu Eliminate, Simplify, Integrate, dan Automate:
+Eliminate (Eliminasi): Menghapus peran perantara manual HIMATIF dalam menampung aspirasi kuota penuh dan membuat spreadsheet jadwal/form bimbingan, menghapus pencetakan serta pengarsipan hard file, serta menghapus login terpisah ke SIMBKM.
+Integrate (Integrasi): Menggabungkan sistem SIAKAD dan SIMBKM menjadi satu aplikasi web terintegrasi dengan Single Sign-On (SSO), sekaligus mengintegrasikan penjadwalan perwalian dan form bimbingan ke dalam satu portal resmi.
+Simplify (Simplifikasi): Menyederhanakan form progress bimbingan menjadi formulir digital (100% paperless) serta menyatukan tampilan review KRS Reguler/MBKM dan form bimbingan digital pada satu layar kerja Dosen Wali.
+Automate (Otomasi): Mengotomatisasi fitur Waiting List kuota penuh (validasi otomatis apakah mahasiswa benar-benar belum mengambil MK dan rekap peminat otomatis ke Kaprodi), mengotomatisasi sinkronisasi MK konversi MBKM ke KRS (Auto-Sync) setelah disetujui Dosen Wali dan Kaprodi, serta mengotomatisasi notifikasi jadwal perwalian, kuota, dan status ACC KRS.
+Tabel 2.4 Ringkasan Pemetaan Kerangka BPI untuk Setiap Pain Point
+--- TABLE ---
+Pain Point | Pendekatan BPI | Bentuk Perubahan Proses | Hasil yang Diharapkan
+PP-1, PP-2 | Eliminate & Automate | Hapus rekap spreadsheet HIMATIF; ganti dengan fitur Waiting List tervalidasi otomatis di SIAKAD. | Aspirasi tidak valid 0%; waktu respons kuota turun dari 5 menjadi 1,5 hari kerja.
+PP-3, PP-4, PP-6 | Eliminate & Integrate | Hapus lane HIMATIF & spreadsheet; Dosen Wali input jadwal langsung di SIAKAD + notifikasi otomatis. | Satu kanal resmi ber-audit trail; mahasiswa terlewat info turun drastis.
+PP-5 | Simplify & Eliminate | Ganti spreadsheet + hard file dengan Form Bimbingan Digital & Database Arsip KRS Final. | Dokumen fisik 0 lembar (paperless); arsip aman dan mudah dilacak.
+PP-7 | Automate & Simplify | Notifikasi status KRS/ real-time serta tampilan review & ACC terpadu bagi Dosen Wali. | Waktu tunggu review &  berkurang; kepatuhan SLA meningkat.
+PP-8 | Integrate & Eliminate | Satukan SIAKAD & SIMBKM dalam satu aplikasi web dengan Single Sign-On (1x Login). | Akses satu pintu tanpa login terpisah antar aplikasi.
+PP-9 | Automate | Setelah konversi MK MBKM disetujui Dosen Wali & divalidasi Kaprodi, sistem otomatis sinkron ke KRS. | Input manual Kaprodi hilang; akurasi data SKS konversi 100%.
+--- END TABLE ---
+BAB 3 PEMODELAN DAN ANALISIS PROSES BISNIS TO-BE
+3.1 Pemodelan BPMN To-Be
+Model BPMN To-Be dirancang dengan standar BPMN 2.0 dalam satu pool berjudul "PROSES MENGAMBIL KRS (TO-BE TERINTEGRASI SIAKAD & MBKM)" yang disederhanakan menjadi 4 (empat) lane: MAHASISWA, DOSEN WALI, KAPRODI, dan SISTEM SIAKAD TERINTEGRASI (SIAKAD + MBKM). Model ini memiliki 56 elemen aktivitas/gateway/event, 67 sequence flow, 6 Data Store (Database) yang tersusun rapi di bagian bawah lane sistem, serta 1 Data Object (KRS Final Digital). Diagram lengkap ditampilkan pada halaman landscape berikut (Gambar 3.1).
+Gambar 3.1 Model BPMN Proses Pengisian KRS To-Be Optimal (4 Lane, Terintegrasi SIAKAD + MBKM, & 6 Database Terstruktur)File Bizagi Modeler: BPMN_SIAKAD_TO-BE_Optimal-v2.bpm
+Tabel 3.1 Penjelasan Alur Utama BPMN To-Be
+--- TABLE ---
+Bagian Proses | Lane Terlibat | Penjelasan Perubahan pada Model To-Be
+Verifikasi UKT & Masa KRS | Mahasiswa, Kaprodi, Sistem | Sistem memverifikasi pembayaran UKT ke Database Pembayaran UKT. Jika masa KRS belum dibuka, Kaprodi menginput MK, jadwal, dan kuota ke Database MK.
+SSO & Notifikasi Jadwal | Mahasiswa, Dosen Wali, Sistem | Paralel: Dosen Wali input jadwal & metode perwalian di SIAKAD -> sistem kirim notifikasi otomatis; Mahasiswa login 1x (SSO) ke Portal Terintegrasi.
+KRS Reguler & Waiting List | Mahasiswa, Kaprodi, Sistem | Sistem memvalidasi jadwal, prasyarat, & kuota ke Database KRS. Jika penuh, mahasiswa klik Waiting List -> sistem rekap peminat tervalidasi otomatis ke Kaprodi.
+Jalur MBKM & Auto-Sync | Mahasiswa, Dosen Wali, Kaprodi, Sistem | Di portal yang sama, mahasiswa memilih Menu MBKM, daftar 1 lowongan, & isi konversi MK -> Dosen Wali menyetujui -> Kaprodi memvalidasi -> Sistem Auto-Sync ke KRS.
+Perwalian Paperless & ACC | Mahasiswa, Dosen Wali, Sistem | Mahasiswa mengisi Form Bimbingan Digital -> Perwalian (Offline/Online) -> Dosen Wali review KRS & Form Digital -> ACC KRS & Catatan Digital -> Arsip Digital & KRS Final.
+--- END TABLE ---
+Tabel 3.2 Pemetaan Arsitektur Database (Data Store) pada BPMN To-Be
+--- TABLE ---
+Database / Data Object | Posisi Lane | Aktivitas yang Terhubung (Association)
+Database Pembayaran UKT | Sistem Terintegrasi | Sistem Memverifikasi Pembayaran UKT
+Database Mata Kuliah & Jadwal | Sistem Terintegrasi | Sistem Menyimpan Data Mata Kuliah
+Database Akun Pengguna (SSO) | Sistem Terintegrasi | Sistem Memverifikasi Akun Mahasiswa
+Database Pengajuan & Konversi MBKM | Sistem Terintegrasi | Sistem Menyimpan Pengajuan MBKM & Konversi; Sistem Otomatis Sinkronisasi MK Konversi ke KRS
+Database KRS & Kuota Kelas | Sistem Terintegrasi | Sistem Memvalidasi Jadwal, Prasyarat & Kuota MK; Sistem Memperbarui Kuota & Notifikasi
+Database Arsip KRS Final | Sistem Terintegrasi | Sistem Simpan Arsip Digital & Terbitkan KRS Final
+KRS Final (Digital) [Data Object] | Dosen Wali | Dosen Wali ACC KRS & Catatan Digital
+--- END TABLE ---
+3.2 Analisis Pemodelan To-Be (Perbandingan & Analisis KPI)
+Evaluasi pemodelan To-Be dilakukan melalui perbandingan struktural terhadap model As-Is (Tabel 3.3) serta pengukuran Key Performance Indicator (KPI) menggunakan kerangka Devil's Quadrangle (Dumas et al., 2018) yang mencakup dimensi Waktu, Biaya, Kualitas, dan Fleksibilitas (Tabel 3.4 dan Tabel 3.5).
+Tabel 3.3 Perbandingan Struktural BPMN As-Is vs BPMN To-Be
+--- TABLE ---
+Aspek Pemodelan | BPMN As-Is () | BPMN To-Be (Terintegrasi) | Peningkatan
+Jumlah Lane / Aktor | 6 Lane (termasuk HIMATIF & SIMBKM) | 4 Lane (HIMATIF dihapus; SIMBKM digabung) | −33,3% entitas
+Jumlah Aplikasi Web | 2 Aplikasi Terpisah (SIAKAD & SIMBKM) | 1 Aplikasi Web Terintegrasi (SSO) | −50% platform
+Total Elemen Aktivitas | 83 Elemen (97 Transisi) | 56 Elemen (67 Transisi) | −32,5% kompleksitas
+Form & Arsip Bimbingan | Spreadsheet + Cetak Hard File | 100% Form Digital & Arsip Database | Paperless (0 kertas)
+Sinkronisasi Konversi MBKM | Input Manual oleh Kaprodi | Auto-Sync Otomatis oleh Sistem | Zero entri ganda
+--- END TABLE ---
+Tabel 3.4 Perbandingan Baseline As-Is dan Target To-Be KPI
+--- TABLE ---
+Kode | Dimensi | Indikator Kinerja (KPI) | As-Is | To-Be | Perubahan
+K1 | Waktu | Cycle time KRS (jam kerja) | 40 jam (5 hari) | 18 jam (2,25 hari) | −55,0%
+K2 | Waktu | Process Cycle Efficiency (PCE) | 3,8% | 5,6% (1,0 ÷ 18) | +1,8 poin
+K3 | Biaya | Aktivitas manual di luar SIAKAD | 8 aktivitas | 0 aktivitas | −100%
+K4 | Biaya | Dokumen fisik per mahasiswa | 1 lembar | 0 lembar | −100%
+K5 | Kualitas | Kepatuhan SLA (<= 3 hari kerja) | 35% | 88% | +53 poin
+K6 | Kualitas | Aspirasi kuota tidak valid | 20% | 0% | −20 poin
+K7 | Kualitas | Mahasiswa terlewat info perwalian | 15% | 2% | −86,7%
+K8 | Fleksibilitas | Waktu respons penambahan kuota | 5 hari kerja | 1,5 hari kerja | −70,0%
+K9 | Fleksibilitas | Aktor manusia penanganan kuota | 3 aktor | 2 aktor | −33,3%
+--- END TABLE ---
+Pada kondisi As-Is, total cycle time mencapai 40 jam kerja dengan waktu proses aktif hanya 1,5 jam (PCE 3,8%), sedangkan 38,5 jam sisanya terbuang untuk waktu tunggu. Melalui integrasi SIAKAD + MBKM, penjadwalan otomatis, notifikasi real-time, Auto-Sync konversi, dan form bimbingan paperless pada model To-Be, waktu proses aktif turun menjadi 1,0 jam dan total waktu tunggu terpangkas menjadi 17,0 jam sehingga cycle time turun 55% menjadi 18 jam kerja.
+Tabel 3.5 Rincian Cycle Time Proses KRS (Jam Kerja)
+--- TABLE ---
+Komponen Waktu | As-Is | To-Be Terintegrasi | Selisih
+Waktu proses aktif (isi KRS/MBKM, form digital, perwalian, ACC) | 1,5 | 1,0 | −0,5
+Menunggu jadwal & pengumuman perwalian | 12,0 | 2,0 | −10,0
+Menunggu giliran pelaksanaan perwalian | 12,0 | 6,0 | −6,0
+Menunggu review & persetujuan (ACC) dosen wali | 10,0 | 6,0 | −4,0
+Menunggu kelengkapan dokumen & | 4,5 | 3,0 | −1,5
+Total Cycle Time | 40,0 | 18,0 | −22,0 (−55%)
+--- END TABLE ---
+Gambar 3.2 Grafik Perbandingan Cycle Time Proses KRS: As-Is (40 Jam) vs To-Be Terintegrasi (18 Jam)
+BAB 4 PERANCANGAN SISTEM DAN IMPLEMENTASI ANTARMUKA
+4.1 Use Case Diagram dan Penjelasan
+Use Case Diagram dirancang untuk memetakan kebutuhan fungsional Sistem Informasi Akademik Terintegrasi (SIAKAD + MBKM) UTM berdasarkan alur proses bisnis To-Be. Sistem ini melayani 3 (tiga) aktor utama, yakni Mahasiswa, Dosen Wali, dan Kaprodi, dengan 11 (sebelas) use case yang saling terintegrasi melalui mekanisme Single Sign-On (SSO).
+Gambar 4.1 Use Case Diagram Sistem Informasi Akademik Terintegrasi (SIAKAD + MBKM) UTM
+Tabel 4.1 Definisi Aktor pada Use Case Diagram
+--- TABLE ---
+Aktor | Peran dan Hak Akses pada Sistem
+Mahasiswa | Melakukan login SSO, mengisi KRS Reguler, mengajukan Waiting List kuota penuh, mendaftar lowongan & menyusun konversi MBKM, mengisi Form Bimbingan Digital, serta memantau notifikasi jadwal dan status KRS.
+Dosen Wali | Melakukan login SSO, menginput jadwal & metode perwalian, meninjau & menyetujui mata kuliah konversi hasil MBKM, memeriksa Form Bimbingan Digital, serta memberikan catatan dan ACC KRS final.
+Kaprodi | Melakukan login SSO, mengelola mata kuliah/jadwal/kuota dan membuka masa KRS, mengevaluasi rekap Waiting List untuk menambah kuota kelas, serta memvalidasi konversi mata kuliah MBKM.
+--- END TABLE ---
+Tabel 4.2 Penjelasan Skenario Use Case
+--- TABLE ---
+Kode | Nama Use Case | Aktor | Deskripsi Fungsional
+UC-01 | Login SSO (SIAKAD & MBKM) | Mahasiswa, Dosen Wali, Kaprodi | Autentikasi tunggal menggunakan NIM/NIP atau Google kampus untuk mengakses modul SIAKAD dan MBKM.
+UC-02 | Pengisian KRS Reguler | Mahasiswa | Memilih paket semester dan MK reguler dengan validasi otomatis bentrok jadwal, prasyarat, dan kuota.
+UC-03 | Ajukan Waiting List Kuota Penuh | Mahasiswa | Relasi <<extend>> dari UC-02 saat kelas penuh; sistem memvalidasi mahasiswa belum mengambil MK tersebut lalu memasukkannya ke antrean.
+UC-04 | Daftar Lowongan & Konversi MBKM | Mahasiswa | Melihat daftar lowongan MBKM Internal, mendaftar satu lowongan, dan mengisi rencana konversi mata kuliah di portal yang sama.
+UC-05 | Isi Form Bimbingan & Pilih Metode | Mahasiswa | Mengisi Form Progress Bimbingan Digital (tanpa cetak kertas) dan memilih metode perwalian Offline atau Online.
+UC-06 | Lihat Notifikasi Jadwal & Status KRS | Mahasiswa | Menerima notifikasi otomatis jadwal perwalian, pembaruan kuota, persetujuan MBKM, dan status ACC/Revisi KRS.
+UC-07 | Input Jadwal & Metode Perwalian | Dosen Wali | Menginput waktu dan metode perwalian langsung di sistem sehingga notifikasi otomatis terkirim ke mahasiswa.
+UC-08 | Setujui MK Konversi Hasil MBKM | Dosen Wali, Kaprodi | Persetujuan berjenjang mata kuliah konversi MBKM oleh Dosen Wali lalu validasi Kaprodi yang memicu Auto-Sync ke KRS.
+UC-09 | Review Form Digital & ACC KRS Final | Dosen Wali | Meninjau KRS (Reguler/MBKM) dan Form Bimbingan Digital dalam satu tampilan, memberi catatan, lalu klik ACC atau Minta Revisi.
+UC-10 | Kelola Mata Kuliah & Buka Masa KRS | Kaprodi | Memasukkan daftar mata kuliah, jadwal, dan kuota awal kelas serta membuka periode pengisian KRS.
+UC-11 | Evaluasi Waiting List & Tambah Kuota | Kaprodi | Meninjau rekap otomatis peminat tervalidasi pada kelas penuh dan memutuskan penambahan kuota atau buka kelas baru.
+UC-12 | Logout SSO (Keluar Sistem) | Mahasiswa, Dosen Wali, Kaprodi | Mengakhiri sesi autentikasi tunggal (SSO) secara aman dari seluruh modul SIAKAD dan MBKM untuk menjaga keamanan akun pengguna.
+--- END TABLE ---
+4.2 Implementasi Antarmuka dan Penjelasan
+Sebagai purwarupa implementasi dari proses bisnis To-Be dan Use Case Diagram untuk keperluan demonstrasi proyek akhir, berikut disajikan empat rancangan antarmuka utama aplikasi web SIAKAD Terintegrasi (SIAKAD + MBKM) UTM.
+4.2.1 Antarmuka Login Single Sign-On (SSO)
+Gambar 4.2 Rancangan Antarmuka Halaman Login SSO SIAKAD Terintegrasi UTM
+Halaman Login SSO menyatukan akses SIAKAD dan SIMBKM ke dalam satu portal resmi. Pengguna (Mahasiswa, Dosen Wali, maupun Kaprodi) cukup melakukan satu kali login menggunakan NIM/NIP atau akun Google kampus. Setelah diverifikasi terhadap Database Akun Pengguna (SSO), pengguna diarahkan ke beranda sesuai hak akses tanpa perlu login ulang.
+4.2.2 Antarmuka Pengisian KRS Reguler & Waiting List Otomatis
+Gambar 4.3 Rancangan Antarmuka Pengisian KRS Reguler & Waiting List Kuota Penuh
+Pada halaman KRS Reguler, banner notifikasi di bagian atas menampilkan jadwal perwalian otomatis dari Dosen Wali (menggantikan pengumuman WhatsApp HIMATIF). Mahasiswa dapat berpindah antara Jalur Reguler dan Jalur MBKM secara langsung. Status validasi mata kuliah ditampilkan secara real-time (Tersedia, Kuota Penuh, Sudah Diambil, Jadwal Bentrok), dan tombol Waiting List tervalidasi otomatis mengirim rekap peminat ke Kaprodi saat kuota penuh.
+4.2.3 Antarmuka Modul MBKM Terintegrasi & Konversi Mata Kuliah
+Gambar 4.4 Rancangan Antarmuka Program MBKM & Konversi Mata Kuliah Terintegrasi
+Modul Program MBKM kini terintegrasi langsung pada sidebar SIAKAD. Kartu kiri menampilkan informasi lowongan MBKM yang dipilih beserta status kelolosan persyaratan, sedangkan kartu kanan menampilkan pelacak status berjenjang mulai dari Pengajuan, Persetujuan Dosen Wali, Validasi Kaprodi, hingga Auto-Sync ke KRS SIAKAD. Tabel di bawahnya menampilkan daftar mata kuliah konversi beserta status persetujuannya secara transparan.
+4.2.4 Antarmuka Portal Dosen Wali: Review Form Digital & ACC KRS Final
+Gambar 4.5 Rancangan Antarmuka Portal Dosen Wali (Paperless & ACC KRS Final)
+Portal Dosen Wali menyatukan ringkasan akademik mahasiswa, Form Progress Bimbingan Digital (tanpa hard file), kolom catatan bimbingan, serta tombol 'ACC KRS Final' dan 'Minta ' dalam satu halaman. Saat tombol ACC ditekan, sistem secara otomatis menyimpan arsip ke Database Arsip KRS Final dan mengirimkan notifikasi status KRS secara real-time kepada mahasiswa.
+BAB 5 KESIMPULAN
+Berdasarkan hasil analisis proses bisnis eksisting, pemodelan BPMN As-Is dan To-Be, penerapan kerangka BPI, evaluasi KPI, serta perancangan Use Case Diagram dan antarmuka sistem, dapat diambil kesimpulan sebagai berikut:
+Model BPMN As-Is  memetakan proses eksisting pengisian KRS Program Studi Teknik Informatika UTM ke dalam 6 lane (83 aktivitas), mencakup pemisahan akses MBKM melalui SIMBKM sesuai Panduan SIMBKM UTM 2024 serta tahapan persetujuan mata kuliah konversi hasil MBKM oleh Dosen Wali sebelum validasi Kaprodi.
+Ditemukan 9 pain point utama pada kondisi eksisting yang disebabkan oleh terpisahnya platform SIAKAD dan SIMBKM, ketergantungan koordinasi manual HIMATIF (spreadsheet dan WhatsApp), duplikasi dokumen bimbingan hard file, aspirasi kuota penuh yang tidak tervalidasi, serta ketiadaan notifikasi status KRS otomatis.
+Penerapan kerangka BPI (Eliminate, Integrate, Simplify, Automate) menghasilkan model BPMN To-Be berbasis satu aplikasi web terintegrasi (4 lane, 56 aktivitas, 6 database terstruktur, dan 1 data object KRS Final Digital) yang menyatukan SIAKAD dan SIMBKM via SSO, mengotomatisasi Waiting List dan Auto-Sync konversi MBKM, serta mewujudkan perwalian 100% paperless.
+Evaluasi KPI berbasis Devil's Quadrangle menunjukkan bahwa model To-Be mampu memangkas cycle time sebesar 55% (dari 40 jam menjadi 18 jam kerja), menghapus 100% aktivitas manual di luar sistem dan dokumen fisik, menekan aspirasi kuota tidak valid menjadi 0%, serta mempercepat respons penambahan kuota dari 5 hari menjadi 1,5 hari kerja.
+Use Case Diagram (3 aktor dan 11 use case) beserta 4 rancangan antarmuka aplikasi web telah dirancang selaras dengan proses bisnis To-Be sehingga siap dijadikan acuan pengembangan dan bahan demonstrasi proyek akhir.
+DAFTAR PUSTAKA
+Direktorat Jenderal Pendidikan Tinggi, Kementerian Pendidikan dan Kebudayaan. (2020). Buku Panduan Merdeka Belajar – Kampus Merdeka. Jakarta: Direktorat Jenderal Pendidikan Tinggi.
+Dumas, M., La Rosa, M., Mendling, J., & Reijers, H. A. (2018). Fundamentals of Business Process Management (2nd ed.). Berlin: Springer.
+Indrajit, R. E. (2011). Peranan Sistem Informasi dalam Perguruan Tinggi. Jakarta: Prenada Media.
+Object Management Group. (2011). Business Process Model and Notation (BPMN) Version 2.0. OMG Document Number formal/2011-01-03.
+Universitas Trunojoyo Madura. (2024). Panduan Pendaftaran dengan Menggunakan Sistem Informasi MBKM (SIMBKM) Universitas Trunojoyo Madura. Bangkalan: UTM.
+Weske, M. (2012). Business Process Management: Concepts, Languages, Architectures. Berlin: Springer Science & Business Media.
+--- TABLE ---
+--- END TABLE ---
