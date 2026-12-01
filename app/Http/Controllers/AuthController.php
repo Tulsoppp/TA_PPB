@@ -21,11 +21,10 @@ class AuthController extends Controller
         $kaprodi = User::where('role', 'kaprodi')->first();
         $admin = User::where('email', 'admin.informatika@trunojoyo.ac.id')->first() ?? $kaprodi;
         $dosen = User::where('role', 'dosen_wali')->first();
-        $himatif = User::where('role', 'himatif')->first();
         $students = User::where('role', 'mahasiswa')->get();
         $activeStudent = $students->first();
 
-        return view('auth.login', compact('users', 'kaprodi', 'admin', 'dosen', 'himatif', 'students', 'activeStudent'));
+        return view('auth.login', compact('users', 'kaprodi', 'admin', 'dosen', 'students', 'activeStudent'));
     }
 
     public function login(Request $request)
@@ -51,7 +50,7 @@ class AuthController extends Controller
 
         // Flexible testing fallback: allows 'utm2026', 'password', or actor-specific passwords
         $user = User::where('email', $request->email)->first();
-        if ($user && in_array($request->password, ['utm2026', 'password', 'kaprodi2026', 'dosen2026', 'admin2026', 'himatif2026'])) {
+        if ($user && in_array($request->password, ['utm2026', 'password', 'kaprodi2026', 'dosen2026', 'admin2026'])) {
             Auth::login($user);
             $request->session()->regenerate();
             if ($request->wantsJson()) {

@@ -51,7 +51,6 @@ class SiakadKrsWorkflowTest extends TestCase
             ['email' => 'rika.yunitarini@trunojoyo.ac.id', 'password' => 'dosen2026', 'role' => 'dosen_wali'],
             ['email' => 'kaprodi.informatika@trunojoyo.ac.id', 'password' => 'kaprodi2026', 'role' => 'kaprodi'],
             ['email' => 'admin.informatika@trunojoyo.ac.id', 'password' => 'admin2026', 'role' => 'kaprodi'],
-            ['email' => 'advokasi.himatif@trunojoyo.ac.id', 'password' => 'himatif2026', 'role' => 'himatif'],
         ];
 
         foreach ($actors as $actor) {
@@ -343,10 +342,10 @@ class SiakadKrsWorkflowTest extends TestCase
         $oldToken = session()->token();
         session()->put('custom_temp_state', 'should_be_cleared');
 
-        // Dashboard shows Logout & Reset Sesi controls
+        // Dashboard shows Logout controls
         $dashboardResponse = $this->get('/dashboard');
         $dashboardResponse->assertStatus(200);
-        $dashboardResponse->assertSee('Logout & Reset Sesi', false);
+        $dashboardResponse->assertSee('Logout', false);
         $dashboardResponse->assertSee(route('logout'), false);
 
         // Perform POST logout

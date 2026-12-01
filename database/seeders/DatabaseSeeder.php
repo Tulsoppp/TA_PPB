@@ -63,18 +63,7 @@ class DatabaseSeeder extends Seeder
             'initials' => 'RY',
         ]);
 
-        // 4. Seed Himatif (Archival / Informative Reference Account)
-        $himatif = User::create([
-            'email' => 'advokasi.himatif@trunojoyo.ac.id',
-            'name' => 'Divisi Advokasi Himatif UTM (Arsip BPMN As-Is)',
-            'password' => Hash::make('himatif2026'),
-            'role' => 'himatif',
-            'role_label' => 'Pengurus Organisasi Mahasiswa (Himatif)',
-            'identifier' => 'HIMATIF-ADV',
-            'initials' => 'HM',
-        ]);
-
-        // 5. Seed Mahasiswa (Kelompok Mahasiswa Pengusul IF 7B pada LAPORAN_TA.pdf)
+        // 4. Seed Mahasiswa (Kelompok Mahasiswa Pengusul IF 7B pada LAPORAN_TA.pdf)
         $studentsData = [
             [
                 'email' => '240411100157@student.trunojoyo.ac.id',

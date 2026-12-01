@@ -38,7 +38,6 @@ class User extends Authenticatable
             'dosen_wali' => 'Dosen Pembimbing Akademik',
             'kaprodi' => 'Koordinator Program Studi',
             'admin' => 'Administrator BAAK',
-            'himatif' => 'Advokasi HIMATIF',
             default => ucfirst($this->role),
         };
     }
@@ -91,10 +90,5 @@ class User extends Authenticatable
     public function advisingSchedules(): HasMany
     {
         return $this->hasMany(AdvisingSchedule::class, 'advisor_id');
-    }
-
-    public function quotaReports(): HasMany
-    {
-        return $this->hasMany(QuotaReport::class, 'user_id');
     }
 }

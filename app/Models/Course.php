@@ -32,11 +32,6 @@ class Course extends Model
         return $this->hasMany(QuotaRequest::class, 'course_id');
     }
 
-    public function quotaReports(): HasMany
-    {
-        return $this->hasMany(QuotaReport::class, 'course_id');
-    }
-
     public function isFull(): bool
     {
         return $this->enrolled >= $this->quota;

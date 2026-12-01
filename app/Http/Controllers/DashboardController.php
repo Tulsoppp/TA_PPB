@@ -38,8 +38,6 @@ class DashboardController extends Controller
             case 'kaprodi':
             case 'admin':
                 return $this->kaprodiDashboard($user, $broadcast, $allUsers, $isKrsOpen);
-            case 'himatif':
-                return $this->himatifDashboard($user, $broadcast, $allUsers, $isKrsOpen);
             default:
                 Auth::logout();
                 return redirect()->route('login');
@@ -143,11 +141,5 @@ class DashboardController extends Controller
             'user', 'quotaRequests', 'mbkmApplications', 'fullCourses', 'allCourses',
             'rooms', 'lecturers', 'logs', 'stats', 'broadcast', 'allUsers', 'isKrsOpen'
         ));
-    }
-
-    private function himatifDashboard(User $user, $broadcast, $allUsers, bool $isKrsOpen)
-    {
-        $quotaRequests = QuotaRequest::with(['course', 'user'])->latest()->get();
-        return view('dashboard.himatif', compact('user', 'quotaRequests', 'broadcast', 'allUsers', 'isKrsOpen'));
     }
 }

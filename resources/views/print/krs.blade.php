@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KRS_{{ $user->identifier }}_{{ str_replace(' ', '_', $user->name) }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=SN+Pro:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.gstatic.com" rel="preconnect">
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:400,600,700|Nunito:600,700,800|Poppins:500,600" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
         body {
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            color: #151531;
+            font-family: "Open Sans", sans-serif;
+            color: #444444;
             margin: 0;
             padding: 30px;
             background: #ffffff;
@@ -19,41 +19,41 @@
         }
         .kop {
             text-align: center;
-            border-bottom: 2px solid #151531;
+            border-bottom: 2px solid #012970;
             padding-bottom: 12px;
             margin-bottom: 20px;
         }
         .kop h2 {
             margin: 0;
-            font-family: 'SN Pro', 'Inter', sans-serif;
+            font-family: "Nunito", sans-serif;
             font-size: 16px;
             font-weight: 800;
-            letter-spacing: -0.02em;
+            letter-spacing: -0.01em;
             text-transform: uppercase;
-            color: #151531;
+            color: #012970;
         }
         .kop h3 {
             margin: 2px 0;
-            font-family: 'SN Pro', 'Inter', sans-serif;
+            font-family: "Nunito", sans-serif;
             font-size: 13px;
             font-weight: 700;
-            color: #5353C6;
+            color: #4154f1;
         }
         .kop p {
             margin: 0;
             font-size: 10px;
-            color: #5F5F5F;
+            color: #777777;
         }
         .badge-title {
             display: inline-block;
             margin-top: 10px;
             padding: 5px 16px;
-            font-family: 'SN Pro', 'Inter', sans-serif;
+            font-family: "Nunito", sans-serif;
             font-weight: 800;
             font-size: 12px;
-            border: 1px solid #151531;
-            border-radius: 8px;
-            background: #151531;
+            border: 1px solid #012970;
+            border-radius: 4px;
+            background: #012970;
             color: #ffffff;
             letter-spacing: 1px;
             text-transform: uppercase;
@@ -74,13 +74,13 @@
             font-size: 11px;
         }
         .krs-table th, .krs-table td {
-            border: 1px solid #EAECEF;
+            border: 1px solid #ebeef4;
             padding: 7px 9px;
         }
         .krs-table th {
-            background-color: #151531;
+            background-color: #012970;
             color: #ffffff;
-            border-color: #2A2A63;
+            border-color: #012970;
             font-weight: 700;
             text-align: left;
         }
@@ -99,11 +99,11 @@
             justify-content: center;
         }
         .stamp-verified {
-            border: 2px solid #26A559;
-            color: #26A559;
-            background: #ECFDF5;
+            border: 2px solid #2eca6a;
+            color: #198754;
+            background: #e0f8e9;
             padding: 4px 8px;
-            border-radius: 8px;
+            border-radius: 4px;
             font-weight: 800;
             font-size: 8px;
             text-transform: uppercase;
@@ -117,9 +117,9 @@
 </head>
 <body onload="window.print()">
 
-    <div class="no-print" style="margin-bottom: 20px; padding: 12px 16px; background: #F0F0FE; border: 1px solid #E1E1FD; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; color: #151531;">
+    <div class="no-print" style="margin-bottom: 20px; padding: 12px 16px; background: #f6f9ff; border: 1px solid #ebeef4; border-radius: 5px; display: flex; justify-content: space-between; align-items: center; color: #012970;">
         <div><strong>Pratinjau Cetak Lembar KRS Resmi:</strong> Gunakan menu Cetak (Ctrl+P / Command+P) untuk menyimpan sebagai PDF.</div>
-        <button onclick="window.print()" style="padding: 8px 16px; background: #6868F7; color: white; border: 1px solid #5353C6; border-radius: 10px; font-weight: 700; cursor: pointer;">Cetak Sekarang</button>
+        <button onclick="window.print()" style="padding: 8px 16px; background: #4154f1; color: white; border: 1px solid #4154f1; border-radius: 4px; font-weight: 600; cursor: pointer;">Cetak Sekarang</button>
     </div>
 
     <!-- Kop Surat Resmi -->
@@ -134,28 +134,28 @@
     <!-- Identitas Mahasiswa -->
     <table class="meta-table">
         <tr>
-            <td style="width: 15%;">Nama Mahasiswa</td>
-            <td style="width: 35%;">: <strong>{{ $user->name }}</strong></td>
-            <td style="width: 15%;">Tahun Akademik</td>
-            <td style="width: 35%;">: <strong>2026/2027 Ganjil</strong></td>
+            <td style="width: 15%; color: #899bbd; font-weight: 600;">Nama Mahasiswa</td>
+            <td style="width: 35%; color: #012970;">: <strong>{{ $user->name }}</strong></td>
+            <td style="width: 15%; color: #899bbd; font-weight: 600;">Tahun Akademik</td>
+            <td style="width: 35%; color: #012970;">: <strong>2026/2027 Ganjil</strong></td>
         </tr>
         <tr>
-            <td>NIM</td>
-            <td>: <strong>{{ $user->identifier }}</strong></td>
-            <td>Semester / Kelas</td>
-            <td>: <strong>{{ $user->semester ?? 5 }} / {{ $user->kelas ?? 'IF 7B' }}</strong></td>
+            <td style="color: #899bbd; font-weight: 600;">NIM</td>
+            <td style="color: #012970;">: <strong>{{ $user->identifier }}</strong></td>
+            <td style="color: #899bbd; font-weight: 600;">Semester / Kelas</td>
+            <td style="color: #012970;">: <strong>{{ $user->semester ?? 5 }} / {{ $user->kelas ?? 'IF 7B' }}</strong></td>
         </tr>
         <tr>
-            <td>Program Studi</td>
-            <td>: <strong>S1 Teknik Informatika</strong></td>
-            <td>Dosen Pembimbing</td>
-            <td>: <strong>{{ optional($advisor)->name }}</strong></td>
+            <td style="color: #899bbd; font-weight: 600;">Program Studi</td>
+            <td style="color: #012970;">: <strong>S1 Teknik Informatika</strong></td>
+            <td style="color: #899bbd; font-weight: 600;">Dosen Pembimbing</td>
+            <td style="color: #012970;">: <strong>{{ optional($advisor)->name }}</strong></td>
         </tr>
         <tr>
-            <td>Jalur KRS</td>
-            <td>: <strong>{{ strtoupper($krs->path ?? 'REGULER') }}</strong></td>
-            <td>Status Pengesahan</td>
-            <td>: <strong>{{ strtoupper($krs->status) }} ({{ $krs->status === 'approved' ? 'VALID & SAH (ACC)' : 'BELUM DI-ACC' }})</strong></td>
+            <td style="color: #899bbd; font-weight: 600;">Jalur KRS</td>
+            <td style="color: #012970;">: <strong>{{ strtoupper($krs->path ?? 'REGULER') }}</strong></td>
+            <td style="color: #899bbd; font-weight: 600;">Status Pengesahan</td>
+            <td style="color: #012970;">: <strong>{{ strtoupper($krs->status) }} ({{ $krs->status === 'approved' ? 'VALID & SAH (ACC)' : 'BELUM DI-ACC' }})</strong></td>
         </tr>
     </table>
 
@@ -175,8 +175,8 @@
             @foreach($krs->courses as $idx => $mk)
                 <tr>
                     <td style="text-align: center;">{{ $idx + 1 }}</td>
-                    <td style="font-family: monospace; font-weight: bold;">{{ $mk->code }}</td>
-                    <td><strong>{{ $mk->name }}</strong></td>
+                    <td style="font-family: 'JetBrains Mono', monospace; font-weight: bold; color: #4154f1;">{{ $mk->code }}</td>
+                    <td style="color: #012970;"><strong>{{ $mk->name }}</strong></td>
                     <td style="text-align: center;">{{ $mk->kelas }}</td>
                     <td style="text-align: center; font-weight: bold;">{{ $mk->sks }}</td>
                     <td>{{ $mk->lecturer }}</td>
@@ -184,10 +184,10 @@
             @endforeach
         </tbody>
         <tfoot>
-            <tr style="background: #F7F7F8; font-weight: bold;">
-                <td colspan="4" style="text-align: right;">TOTAL SKS DIAMBIL:</td>
-                <td style="text-align: center; font-size: 12px; color: #6868F7;">{{ $krs->courses->sum('sks') }} SKS</td>
-                <td style="font-size: 10px; color: #5F5F5F;">Maksimal Hak Beban: {{ $user->max_sks }} SKS</td>
+            <tr style="background: #f6f6fe; font-weight: bold;">
+                <td colspan="4" style="text-align: right; color: #012970;">TOTAL SKS DIAMBIL:</td>
+                <td style="text-align: center; font-size: 12px; color: #4154f1;">{{ $krs->courses->sum('sks') }} SKS</td>
+                <td style="font-size: 10px; color: #777777;">Maksimal Hak Beban: {{ $user->max_sks }} SKS</td>
             </tr>
         </tfoot>
     </table>
@@ -196,44 +196,44 @@
     <div class="signature-grid">
         <div>
             <div>Bangkalan, {{ date('d F Y') }}</div>
-            <div style="font-weight: bold; margin-top: 4px;">Mahasiswa Pemohon,</div>
+            <div style="font-weight: bold; margin-top: 4px; color: #012970;">Mahasiswa Pemohon,</div>
             <div class="stamp-box">
-                <span style="font-style: italic; color: #868E96;">[Tanda Tangan Digital]</span>
+                <span style="font-style: italic; color: #899bbd;">[Tanda Tangan Digital]</span>
             </div>
-            <div style="font-weight: 800; text-decoration: underline;">{{ $user->name }}</div>
-            <div style="font-family: 'JetBrains Mono', monospace; color: #5F5F5F;">NIM. {{ $user->identifier }}</div>
+            <div style="font-weight: 800; text-decoration: underline; color: #012970;">{{ $user->name }}</div>
+            <div style="font-family: 'JetBrains Mono', monospace; color: #899bbd;">NIM. {{ $user->identifier }}</div>
         </div>
 
         <div>
             <div>Menyetujui,</div>
-            <div style="font-weight: bold; margin-top: 4px;">Dosen Pembimbing Akademik (Wali)</div>
+            <div style="font-weight: bold; margin-top: 4px; color: #012970;">Dosen Pembimbing Akademik (Wali)</div>
             <div class="stamp-box">
                 @if($krs->status === 'approved')
                     <div class="stamp-verified">
-                        TERVERIFIKASI & DISAHKAN (ACC)<br>
+                        TERVERIFIKASI &amp; DISAHKAN (ACC)<br>
                         UNIVERSITAS TRUNOJOYO MADURA<br>
                         {{ optional($krs->validated_at)->format('Y-m-d H:i') }} WIB
                     </div>
                 @else
-                    <span style="color: #d97706; font-style: italic;">[Belum Di-ACC Dosen Wali]</span>
+                    <span style="color: #ff771d; font-style: italic;">[Belum Di-ACC Dosen Wali]</span>
                 @endif
             </div>
-            <div style="font-weight: 800; text-decoration: underline;">{{ optional($advisor)->name }}</div>
-            <div style="font-family: 'JetBrains Mono', monospace; color: #5F5F5F;">NIP. {{ optional($advisor)->identifier }}</div>
+            <div style="font-weight: 800; text-decoration: underline; color: #012970;">{{ optional($advisor)->name }}</div>
+            <div style="font-family: 'JetBrains Mono', monospace; color: #899bbd;">NIP. {{ optional($advisor)->identifier }}</div>
         </div>
 
         <div>
             <div>Mengetahui,</div>
-            <div style="font-weight: bold; margin-top: 4px;">Koordinator Program Studi S1 TI</div>
+            <div style="font-weight: bold; margin-top: 4px; color: #012970;">Koordinator Program Studi S1 TI</div>
             <div class="stamp-box">
-                <div class="stamp-verified" style="border-color: #6868F7; color: #5353C6; background: #F0F0FE;">
+                <div class="stamp-verified" style="border-color: #4154f1; color: #4154f1; background: #f6f6fe;">
                     TERDAFTAR RESMI<br>
                     SIAKAD UTM TEKNIK INFORMATIKA<br>
                     SEMESTER GASAL 2026/2027
                 </div>
             </div>
-            <div style="font-weight: 800; text-decoration: underline;">Dr. Arik Kurniawati, S.Kom., M.T.</div>
-            <div style="font-family: 'JetBrains Mono', monospace; color: #5F5F5F;">NIP. 197905142005012002</div>
+            <div style="font-weight: 800; text-decoration: underline; color: #012970;">Dr. Arik Kurniawati, S.Kom., M.T.</div>
+            <div style="font-family: 'JetBrains Mono', monospace; color: #899bbd;">NIP. 197905142005012002</div>
         </div>
     </div>
 

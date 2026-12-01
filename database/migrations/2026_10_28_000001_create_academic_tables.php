@@ -178,35 +178,6 @@ return new class extends Migration
             $table->string('badge_type')->default('info'); // info, success, warning, danger, proposal
             $table->timestamps();
         });
-
-        // 13. Legacy Tables (for backward compatibility if needed)
-        Schema::create('quota_reports', function (Blueprint $table) {
-            $table->id();
-            $table->string('report_number')->unique();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->string('course_id', 20);
-            $table->foreign('course_id')->references('id')->on('courses')->cascadeOnDelete();
-            $table->string('urgency');
-            $table->text('notes')->nullable();
-            $table->string('status')->default('Menunggu Verifikasi Himatif'); 
-            $table->boolean('verified_by_himatif')->default(false);
-            $table->dateTime('verified_at')->nullable();
-            $table->text('admin_note')->nullable();
-            $table->dateTime('resolved_at')->nullable();
-            $table->timestamps();
-        });
-
-        Schema::create('himatif_proposals', function (Blueprint $table) {
-            $table->id();
-            $table->string('course_id', 20);
-            $table->foreign('course_id')->references('id')->on('courses')->cascadeOnDelete();
-            $table->integer('student_count')->default(1);
-            $table->text('notes')->nullable();
-            $table->string('status')->default('Menunggu Keputusan Prodi'); 
-            $table->foreignId('submitted_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->text('admin_response_note')->nullable();
-            $table->timestamps();
-        });
     }
 
     /**
@@ -214,8 +185,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('himatif_proposals');
-        Schema::dropIfExists('quota_reports');
         Schema::dropIfExists('activity_logs');
         Schema::dropIfExists('broadcast_messages');
         Schema::dropIfExists('lecturers');
