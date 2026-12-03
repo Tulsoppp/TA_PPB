@@ -15,7 +15,7 @@ class AuthController extends Controller
     public function showLogin()
     {
         if (Auth::check()) {
-            return redirect()->route('dashboard');
+            return redirect()->to(DashboardController::homeUrlFor(Auth::user()));
         }
 
         $users = User::all();
@@ -43,14 +43,15 @@ class AuthController extends Controller
         if ($user && Hash::check($request->input('password'), $user->password)) {
             Auth::login($user);
             $request->session()->regenerate();
+            $targetUrl = $this->resolvePostLoginRedirect($request, $user);
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Login berhasil!',
-                    'redirect' => route('dashboard')
+                    'redirect' => $targetUrl
                 ]);
             }
-            return redirect()->intended(route('dashboard'));
+            return redirect()->to($targetUrl);
         }
 
         if ($request->wantsJson()) {
@@ -74,16 +75,17 @@ class AuthController extends Controller
         $user = User::where('email', $request->email)->first();
         Auth::login($user);
         $request->session()->regenerate();
+        $targetUrl = DashboardController::homeUrlFor($user);
 
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
                 'message' => 'Login sebagai ' . $user->name,
-                'redirect' => route('dashboard')
+                'redirect' => $targetUrl
             ]);
         }
 
-        return redirect()->route('dashboard');
+        return redirect()->to($targetUrl);
     }
 
     public function logout(Request $request)
@@ -118,6 +120,35 @@ class AuthController extends Controller
         }
 
         return redirect()->route('login')->with('status', 'Anda telah keluar dan sesi berhasil direset.');
+    }
+
+    /**
+     * Resolve intended URL only if it matches the authenticated user's role portal.
+     */
+    private function resolvePostLoginRedirect(Request $request, User $user): string
+    {
+        $homeUrl = DashboardController::homeUrlFor($user);
+        $intended = $request->session()->pull('url.intended');
+        if (!$intended) {
+            return $homeUrl;
+        }
+
+        $path = parse_url($intended, PHP_URL_PATH) ?: '';
+        $allowedPrefixes = match ($user->role) {
+            'mahasiswa' => ['/mahasiswa/', '/student/'],
+            'dosen_wali' => ['/dosen-wali/', '/advisor/'],
+            'kaprodi' => ['/kaprodi/', '/admin/'],
+            'admin' => ['/admin/', '/kaprodi/'],
+            default => [],
+        };
+
+        foreach ($allowedPrefixes as $prefix) {
+            if (str_starts_with($path, $prefix)) {
+                return $intended;
+            }
+        }
+
+        return $homeUrl;
     }
 }
 

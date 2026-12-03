@@ -1,15 +1,18 @@
-@extends('layouts.app', ['title' => 'Portal Dosen Wali | SIAKAD KRS UTM'])
+@extends('layouts.app', ['title' => $pageTitle ?? 'Portal Dosen Wali | SIAKAD KRS UTM'])
 
 @section('content')
 <section class="section dashboard animate-view">
-    <!-- 2. TAB 1: ANTREAN VALIDASI & PENGESAHAN KRS (Pagetitle & KPI cards ONLY here!) -->
+    @php $currentPage = $activePage ?? 'queue'; @endphp
+
+    @if($currentPage === 'queue')
+    <!-- 2. TAB 1: ANTREAN VALIDASI & PENGESAHAN KRS -->
     <div id="dsnView_queue" class="dsn-view space-y-6">
         <div class="pagetitle flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
                 <h1>Portal Dosen Wali &mdash; {{ $user->name }}</h1>
                 <nav aria-label="Breadcrumb">
                     <ol class="nice-breadcrumb mb-0!">
-                        <li><a href="{{ route('dashboard') }}">Home</a></li>
+                        <li><a href="{{ route('dosen.antrean') }}">Beranda</a></li>
                         <li class="breadcrumb-sep">/</li>
                         <li>Dosen Pembimbing Akademik</li>
                         <li class="breadcrumb-sep">/</li>
@@ -106,10 +109,10 @@
                     <h5 class="nice-card-title pb-0!">Daftar Mahasiswa Bimbingan</h5>
                     <div class="flex flex-wrap items-center gap-2">
                         <select id="adviseeStatusFilter" onchange="searchAdvisees()" class="nice-select text-xs! font-semibold w-auto!">
-                            <option value="all">Semua Status</option>
-                            <option value="pending">Menunggu ACC</option>
-                            <option value="approved">Telah Di-ACC</option>
-                            <option value="revision">Minta Revisi</option>
+                            <option value="all" {{ ($selectedStatus ?? 'all') === 'all' ? 'selected' : '' }}>Semua Status</option>
+                            <option value="pending" {{ ($selectedStatus ?? 'all') === 'pending' ? 'selected' : '' }}>Menunggu ACC</option>
+                            <option value="approved" {{ ($selectedStatus ?? 'all') === 'approved' ? 'selected' : '' }}>Telah Di-ACC</option>
+                            <option value="revision" {{ ($selectedStatus ?? 'all') === 'revision' ? 'selected' : '' }}>Minta Revisi</option>
                         </select>
                     </div>
                 </div>
@@ -208,14 +211,16 @@
             </div>
         </div>
     </div>
+    @endif
 
+    @if($currentPage === 'bimbingan')
     <!-- 3. TAB 2: PEMERIKSAAN FORM BIMBINGAN -->
-    <div id="dsnView_bimbingan" class="dsn-view hidden space-y-6">
+    <div id="dsnView_bimbingan" class="dsn-view space-y-6">
         <div class="pagetitle">
             <h1>Pemeriksaan Form Bimbingan</h1>
             <nav aria-label="Breadcrumb">
                 <ol class="nice-breadcrumb mb-0!">
-                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li><a href="{{ route('dosen.antrean') }}">Beranda</a></li>
                     <li class="breadcrumb-sep">/</li>
                     <li class="active">Pemeriksaan Form Bimbingan</li>
                 </ol>
@@ -301,14 +306,16 @@
             </div>
         </div>
     </div>
+    @endif
 
+    @if($currentPage === 'schedule')
     <!-- 4. TAB 3: PENJADWALAN PERWALIAN SIAKAD -->
-    <div id="dsnView_schedule" class="dsn-view hidden space-y-6">
+    <div id="dsnView_schedule" class="dsn-view space-y-6">
         <div class="pagetitle">
             <h1>Jadwal Perwalian Akademik SIAKAD</h1>
             <nav aria-label="Breadcrumb">
                 <ol class="nice-breadcrumb mb-0!">
-                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li><a href="{{ route('dosen.antrean') }}">Beranda</a></li>
                     <li class="breadcrumb-sep">/</li>
                     <li class="active">Jadwal Perwalian</li>
                 </ol>
@@ -473,14 +480,16 @@
             </div>
         </div>
     </div>
+    @endif
 
+    @if($currentPage === 'mbkm')
     <!-- 4B. TAB: PERSETUJUAN KONVERSI MBKM (UC-08) -->
-    <div id="dsnView_mbkm" class="dsn-view hidden space-y-6">
+    <div id="dsnView_mbkm" class="dsn-view space-y-6">
         <div class="pagetitle">
             <h1>Persetujuan Konversi Mata Kuliah MBKM</h1>
             <nav aria-label="Breadcrumb">
                 <ol class="nice-breadcrumb mb-0!">
-                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li><a href="{{ route('dosen.antrean') }}">Beranda</a></li>
                     <li class="breadcrumb-sep">/</li>
                     <li class="active">Persetujuan MBKM</li>
                 </ol>
@@ -555,14 +564,16 @@
             </div>
         </div>
     </div>
+    @endif
 
+    @if($currentPage === 'monitoring')
     <!-- 5. TAB 4: MONITORING KELAS & KUOTA -->
-    <div id="dsnView_monitoring" class="dsn-view hidden space-y-6">
+    <div id="dsnView_monitoring" class="dsn-view space-y-6">
         <div class="pagetitle">
             <h1>Monitoring Kapasitas Kelas</h1>
             <nav aria-label="Breadcrumb">
                 <ol class="nice-breadcrumb mb-0!">
-                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li><a href="{{ route('dosen.antrean') }}">Beranda</a></li>
                     <li class="breadcrumb-sep">/</li>
                     <li class="active">Monitoring Kuota</li>
                 </ol>
@@ -596,6 +607,7 @@
             </div>
         </div>
     </div>
+    @endif
 </section>
 
 <!-- REVIEW & ACC KRS MODAL DIALOG -->
@@ -682,40 +694,45 @@
 <script>
     let activeStudentId = null;
 
-    function switchAdvisorTab(tab) {
-        document.querySelectorAll('.dsn-view').forEach(el => el.classList.add('hidden'));
-        const targetView = document.getElementById('dsnView_' + tab);
-        if (targetView) targetView.classList.remove('hidden');
-
-        if (typeof setSidebarNavActive === 'function') {
-            setSidebarNavActive('dsnNavBtn_' + tab);
+    function updateAdvisorUrlParam(key, value, defaultValue = null) {
+        const url = new URL(window.location.href);
+        if (value === null || value === '' || (defaultValue !== null && String(value) === String(defaultValue))) {
+            url.searchParams.delete(key);
+        } else {
+            url.searchParams.set(key, value);
         }
-        if (typeof toggleMobileSidebar === 'function' && window.innerWidth < 1200) {
-            toggleMobileSidebar(false);
-        }
+        window.history.replaceState({}, '', url.toString());
     }
 
     function focusPendingQueue() {
-        switchAdvisorTab('queue');
         const statusSel = document.getElementById('adviseeStatusFilter');
         if (statusSel) {
             statusSel.value = 'pending';
         }
-        searchAdvisees();
+        searchAdvisees(true);
         const card = document.getElementById('adviseeQueueCard');
         if (card) {
             card.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
     }
 
-    function searchAdvisees() {
-        const statusFilter = document.getElementById('adviseeStatusFilter')?.value || 'all';
+    function searchAdvisees(syncUrl = true) {
+        const statusEl = document.getElementById('adviseeStatusFilter');
+        if (!statusEl) return;
+        const statusFilter = statusEl.value || 'all';
+        if (syncUrl) {
+            updateAdvisorUrlParam('status', statusFilter, 'all');
+        }
         document.querySelectorAll('.advisee-row').forEach(row => {
             const rowStatus = row.getAttribute('data-status') || '';
             const matchStatus = (statusFilter === 'all') || (rowStatus === statusFilter);
             row.style.display = matchStatus ? '' : 'none';
         });
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        searchAdvisees(false);
+    });
 
     function openReviewModal(studentId) {
         activeStudentId = studentId;

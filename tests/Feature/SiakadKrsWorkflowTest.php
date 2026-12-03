@@ -47,13 +47,13 @@ class SiakadKrsWorkflowTest extends TestCase
     public function test_every_actor_can_login_via_credentials(): void
     {
         $actors = [
-            ['email' => '240411100157@student.trunojoyo.ac.id', 'password' => 'utm2026', 'role' => 'mahasiswa'],
-            ['email' => 'rika.yunitarini@trunojoyo.ac.id', 'password' => 'dosen2026', 'role' => 'dosen_wali'],
-            ['email' => 'kaprodi.informatika@trunojoyo.ac.id', 'password' => 'kaprodi2026', 'role' => 'kaprodi'],
-            ['email' => 'admin.informatika@trunojoyo.ac.id', 'password' => 'admin2026', 'role' => 'admin'],
+            ['email' => '240411100157@student.trunojoyo.ac.id', 'password' => 'utm2026', 'role' => 'mahasiswa', 'expected_redirect' => '/mahasiswa/beranda'],
+            ['email' => 'rika.yunitarini@trunojoyo.ac.id', 'password' => 'dosen2026', 'role' => 'dosen_wali', 'expected_redirect' => '/dosen-wali/antrean-validasi'],
+            ['email' => 'kaprodi.informatika@trunojoyo.ac.id', 'password' => 'kaprodi2026', 'role' => 'kaprodi', 'expected_redirect' => '/kaprodi/evaluasi-kuota'],
+            ['email' => 'admin.informatika@trunojoyo.ac.id', 'password' => 'admin2026', 'role' => 'admin', 'expected_redirect' => '/admin/kendali-masa-krs'],
             // UC-01 SSO via NIM / NIP
-            ['email' => '240411100157', 'password' => 'utm2026', 'role' => 'mahasiswa'],
-            ['email' => '197905142005012002', 'password' => 'kaprodi2026', 'role' => 'kaprodi'],
+            ['email' => '240411100157', 'password' => 'utm2026', 'role' => 'mahasiswa', 'expected_redirect' => '/mahasiswa/beranda'],
+            ['email' => '197905142005012002', 'password' => 'kaprodi2026', 'role' => 'kaprodi', 'expected_redirect' => '/kaprodi/evaluasi-kuota'],
         ];
 
         foreach ($actors as $actor) {
@@ -61,7 +61,7 @@ class SiakadKrsWorkflowTest extends TestCase
                 'email' => $actor['email'],
                 'password' => $actor['password'],
             ]);
-            $response->assertRedirect('/dashboard');
+            $response->assertRedirect($actor['expected_redirect']);
             $this->assertAuthenticated();
             $this->assertEquals($actor['role'], auth()->user()->role);
             auth()->logout();
@@ -73,7 +73,10 @@ class SiakadKrsWorkflowTest extends TestCase
         $student = User::where('email', '240411100157@student.trunojoyo.ac.id')->first();
         $this->assertNotNull($student);
 
-        $response = $this->actingAs($student)->get('/dashboard');
+        // /dashboard redirects to informative URL /mahasiswa/beranda
+        $this->actingAs($student)->get('/dashboard')->assertRedirect('/mahasiswa/beranda');
+
+        $response = $this->actingAs($student)->get('/mahasiswa/beranda');
         $response->assertStatus(200);
         $response->assertSee($student->name);
         $response->assertSee('240411100157');
@@ -86,7 +89,9 @@ class SiakadKrsWorkflowTest extends TestCase
         $dosen = User::where('email', 'rika.yunitarini@trunojoyo.ac.id')->first();
         $this->assertNotNull($dosen);
 
-        $response = $this->actingAs($dosen)->get('/dashboard');
+        $this->actingAs($dosen)->get('/dashboard')->assertRedirect('/dosen-wali/antrean-validasi');
+
+        $response = $this->actingAs($dosen)->get('/dosen-wali/antrean-validasi');
         $response->assertStatus(200);
         $response->assertSee('Dosen Pembimbing Akademik');
         $response->assertSee('Muhammad Ali Murtadho');
@@ -98,7 +103,9 @@ class SiakadKrsWorkflowTest extends TestCase
         $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->first();
         $this->assertNotNull($kaprodi);
 
-        $response = $this->actingAs($kaprodi)->get('/dashboard');
+        $this->actingAs($kaprodi)->get('/dashboard')->assertRedirect('/kaprodi/evaluasi-kuota');
+
+        $response = $this->actingAs($kaprodi)->get('/kaprodi/evaluasi-kuota');
         $response->assertStatus(200);
         $response->assertSee('Koordinator Program Studi');
         $response->assertSee('Masa Pengisian KRS');
@@ -125,12 +132,15 @@ class SiakadKrsWorkflowTest extends TestCase
         $kaprodiOpenRes->assertStatus(200);
         $this->assertTrue(SystemSetting::isKrsOpen());
 
-        // 3. Kaprodi memiliki tampilan Kendali Masa KRS dan Status KRS Mahasiswa di portalnya
-        $kpDashboard = $this->actingAs($kaprodi)->get('/dashboard');
-        $kpDashboard->assertStatus(200);
-        $kpDashboard->assertSee('Kendali Masa Pengisian KRS');
-        $kpDashboard->assertSee('Status KRS Mahasiswa Saat Ini');
-        $kpDashboard->assertSee('Jadwal &amp; Tambah Mata Kuliah', false);
+        // 3. Kaprodi memiliki tampilan Kendali Masa KRS dan Jadwal Mata Kuliah pada URL khusus masing-masing
+        $kpPeriod = $this->actingAs($kaprodi)->get('/kaprodi/kendali-masa-krs');
+        $kpPeriod->assertStatus(200);
+        $kpPeriod->assertSee('Kendali Masa Pengisian KRS');
+        $kpPeriod->assertSee('Status KRS Mahasiswa Saat Ini');
+
+        $kpCourses = $this->actingAs($kaprodi)->get('/kaprodi/jadwal-mata-kuliah');
+        $kpCourses->assertStatus(200);
+        $kpCourses->assertSee('Jadwal &amp; Tambah Mata Kuliah', false);
 
         // 4. Kaprodi menambahkan mata kuliah / jadwal baru
         $storeRes = $this->actingAs($kaprodi)->postJson('/kaprodi/store-course', [
@@ -380,15 +390,15 @@ class SiakadKrsWorkflowTest extends TestCase
             'email' => $student->email,
             'password' => 'utm2026',
         ]);
-        $loginResponse->assertRedirect('/dashboard');
+        $loginResponse->assertRedirect('/mahasiswa/beranda');
         $this->assertAuthenticatedAs($student);
 
         $oldSessionId = session()->getId();
         $oldToken = session()->token();
         session()->put('custom_temp_state', 'should_be_cleared');
 
-        // Dashboard shows Logout controls
-        $dashboardResponse = $this->get('/dashboard');
+        // Portal page shows Logout controls
+        $dashboardResponse = $this->get('/mahasiswa/beranda');
         $dashboardResponse->assertStatus(200);
         $dashboardResponse->assertSee('Logout', false);
         $dashboardResponse->assertSee(route('logout'), false);
@@ -408,7 +418,8 @@ class SiakadKrsWorkflowTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Anda telah keluar dan sesi berhasil direset.');
 
-        // Subsequent request to protected route redirects to login
+        // Subsequent request to protected routes redirects to login
+        $this->get('/mahasiswa/beranda')->assertRedirect('/login');
         $this->get('/dashboard')->assertRedirect('/login');
     }
 
@@ -450,7 +461,7 @@ class SiakadKrsWorkflowTest extends TestCase
         ]);
         $reRevisionRes->assertStatus(422)->assertJson(['success' => false]);
 
-        $advisorPage = $this->actingAs($dosen)->get('/dashboard');
+        $advisorPage = $this->actingAs($dosen)->get('/dosen-wali/antrean-validasi');
         $advisorPage->assertStatus(200);
         $advisorPage->assertSee('Terkunci (Sudah ACC)');
     }
@@ -527,16 +538,16 @@ class SiakadKrsWorkflowTest extends TestCase
 
     public function test_search_and_activity_logs_removed_from_all_portals(): void
     {
-        $emails = [
-            '240411100157@student.trunojoyo.ac.id',
-            'rika.yunitarini@trunojoyo.ac.id',
-            'kaprodi.informatika@trunojoyo.ac.id',
-            'admin.informatika@trunojoyo.ac.id',
+        $actors = [
+            ['email' => '240411100157@student.trunojoyo.ac.id', 'url' => '/mahasiswa/beranda'],
+            ['email' => 'rika.yunitarini@trunojoyo.ac.id', 'url' => '/dosen-wali/antrean-validasi'],
+            ['email' => 'kaprodi.informatika@trunojoyo.ac.id', 'url' => '/kaprodi/evaluasi-kuota'],
+            ['email' => 'admin.informatika@trunojoyo.ac.id', 'url' => '/admin/kendali-masa-krs'],
         ];
 
-        foreach ($emails as $email) {
-            $user = User::where('email', $email)->first();
-            $res = $this->actingAs($user)->get('/dashboard');
+        foreach ($actors as $actor) {
+            $user = User::where('email', $actor['email'])->first();
+            $res = $this->actingAs($user)->get($actor['url']);
             $res->assertStatus(200);
             $res->assertDontSee('globalSearchInput');
             $res->assertDontSee('adviseeSearchInput');
@@ -548,5 +559,127 @@ class SiakadKrsWorkflowTest extends TestCase
         }
         $this->assertFileExists(public_path('BPMN_SIAKAD_TO-BE.png'));
         $this->assertFileExists(public_path('BPMN_SIAKAD_AS-IS.png'));
+    }
+
+    public function test_informative_subpage_routes_and_role_isolation(): void
+    {
+        $student = User::where('email', '240411100157@student.trunojoyo.ac.id')->first();
+        $dosen = User::where('email', 'rika.yunitarini@trunojoyo.ac.id')->first();
+        $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->first();
+        $admin = User::where('email', 'admin.informatika@trunojoyo.ac.id')->first();
+
+        // Mahasiswa dedicated URLs
+        foreach ([
+            '/mahasiswa/beranda' => 'Jadwal Kuliah Mingguan',
+            '/mahasiswa/krs-reguler' => 'Pengisian KRS Reguler',
+            '/mahasiswa/jalur-mbkm' => 'Pendaftaran &amp; Konversi Jalur MBKM',
+            '/mahasiswa/perwalian-bimbingan' => 'Perwalian Akademik &amp; Form Bimbingan',
+            '/mahasiswa/permintaan-kuota' => 'Permintaan Kuota Kelas Penuh',
+            '/mahasiswa/cetak-krs' => 'Cetak Lembar KRS Resmi',
+            '/mahasiswa/cetak-krs?semester=1' => 'Algoritma',
+        ] as $url => $expectedText) {
+            $this->actingAs($student)->get($url)->assertStatus(200)->assertSee($expectedText, false);
+        }
+
+        // Dosen Wali dedicated URLs
+        foreach ([
+            '/dosen-wali/antrean-validasi' => 'Daftar Mahasiswa Bimbingan',
+            '/dosen-wali/pemeriksaan-form' => 'Pemeriksaan Form Bimbingan',
+            '/dosen-wali/jadwal-perwalian' => 'Jadwal Perwalian Akademik SIAKAD',
+            '/dosen-wali/persetujuan-mbkm' => 'Persetujuan Konversi Mata Kuliah MBKM',
+            '/dosen-wali/monitoring-kuota' => 'Monitoring Kapasitas Kelas',
+        ] as $url => $expectedText) {
+            $this->actingAs($dosen)->get($url)->assertStatus(200)->assertSee($expectedText, false);
+        }
+
+        // Kaprodi dedicated URLs
+        foreach ([
+            '/kaprodi/evaluasi-kuota' => 'Evaluasi Permintaan Kuota Penuh',
+            '/kaprodi/validasi-mbkm' => 'Validasi Konversi MBKM (20 SKS)',
+            '/kaprodi/kendali-masa-krs' => 'Kendali Masa Pengisian KRS',
+            '/kaprodi/jadwal-mata-kuliah' => 'Jadwal &amp; Tambah Mata Kuliah',
+            '/kaprodi/distribusi-ruangan' => 'Distribusi Ruangan &amp; Beban Dosen',
+        ] as $url => $expectedText) {
+            $this->actingAs($kaprodi)->get($url)->assertStatus(200)->assertSee($expectedText, false);
+        }
+
+        // Admin dedicated URLs
+        $this->actingAs($admin)->get('/admin/kendali-masa-krs')->assertStatus(200)->assertSee('Kendali Masa Pengisian KRS');
+        $this->actingAs($admin)->get('/admin/jadwal-mata-kuliah')->assertStatus(200)->assertSee('Jadwal &amp; Tambah Mata Kuliah', false);
+
+        // Role isolation checks (403 on unauthorized role portals)
+        $this->actingAs($student)->get('/dosen-wali/antrean-validasi')->assertStatus(403);
+        $this->actingAs($student)->get('/kaprodi/evaluasi-kuota')->assertStatus(403);
+        $this->actingAs($dosen)->get('/mahasiswa/krs-reguler')->assertStatus(403);
+        $this->actingAs($dosen)->get('/kaprodi/kendali-masa-krs')->assertStatus(403);
+        $this->actingAs($kaprodi)->get('/mahasiswa/beranda')->assertStatus(403);
+        $this->actingAs($kaprodi)->get('/dosen-wali/antrean-validasi')->assertStatus(403);
+
+        // Base prefix redirects
+        $this->actingAs($student)->get('/mahasiswa')->assertRedirect('/mahasiswa/beranda');
+        $this->actingAs($dosen)->get('/dosen-wali')->assertRedirect('/dosen-wali/antrean-validasi');
+        $this->actingAs($kaprodi)->get('/kaprodi')->assertRedirect('/kaprodi/evaluasi-kuota');
+        $this->actingAs($admin)->get('/admin')->assertRedirect('/admin/kendali-masa-krs');
+    }
+
+    public function test_course_belongs_to_lecturer_and_searchable_dropdown_is_rendered(): void
+    {
+        $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->firstOrFail();
+        $lecturer = \App\Models\Lecturer::where('name', 'Hermawan ST., M.Kom.')->firstOrFail();
+
+        // Seeder sets relational lecturer_id on courses
+        $seededCourse = Course::findOrFail('MK05');
+        $this->assertEquals($lecturer->id, $seededCourse->lecturer_id);
+        $this->assertNotNull($seededCourse->lecturerProfile);
+        $this->assertEquals($lecturer->name, $seededCourse->lecturerProfile->name);
+        $this->assertTrue($lecturer->courses()->where('id', 'MK05')->exists());
+
+        // Searchable dropdown is rendered on /kaprodi/jadwal-mata-kuliah
+        $page = $this->actingAs($kaprodi)->get('/kaprodi/jadwal-mata-kuliah');
+        $page->assertStatus(200);
+        $page->assertSee('lecturerDropdownTrigger');
+        $page->assertSee('lecturerLiveSearchInput');
+        $page->assertSee('addMkLecturerId');
+        $page->assertSee('Hermawan ST., M.Kom.');
+        $page->assertSee('Achmad Jauhari ST., M.Kom.');
+
+        // Storing a course with lecturer_id persists relation and synced name
+        $res = $this->actingAs($kaprodi)->postJson('/kaprodi/store-course', [
+            'id' => 'MK66',
+            'code' => 'IF24566',
+            'name' => 'Pemrograman Paralel',
+            'sks' => 3,
+            'kelas' => 'IF 7A',
+            'day' => 'Jumat',
+            'time_start' => '09:30',
+            'time_end' => '12:00',
+            'room' => 'R. Gedung F-301',
+            'lecturer_id' => $lecturer->id,
+            'quota' => 35,
+            'is_mandatory' => 0,
+        ]);
+        $res->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertDatabaseHas('courses', [
+            'id' => 'MK66',
+            'lecturer_id' => $lecturer->id,
+            'lecturer' => $lecturer->name,
+        ]);
+
+        // Invalid lecturer_id is rejected
+        $badRes = $this->actingAs($kaprodi)->postJson('/kaprodi/store-course', [
+            'id' => 'MK67',
+            'code' => 'IF24567',
+            'name' => 'Topik Khusus',
+            'sks' => 2,
+            'kelas' => 'IF 7B',
+            'day' => 'Jumat',
+            'time_start' => '13:00',
+            'time_end' => '15:00',
+            'room' => 'R. Gedung F-302',
+            'lecturer_id' => 999999,
+            'quota' => 30,
+            'is_mandatory' => 0,
+        ]);
+        $badRes->assertStatus(422);
     }
 }

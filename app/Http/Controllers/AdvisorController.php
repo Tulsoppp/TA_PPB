@@ -11,9 +11,80 @@ use App\Models\AdvisingProgress;
 use App\Models\MbkmApplication;
 use App\Models\BroadcastMessage;
 use App\Models\ActivityLog;
+use App\Models\Course;
+use App\Models\SystemSetting;
 
 class AdvisorController extends Controller
 {
+    public function antreanValidasi(Request $request)
+    {
+        return $this->renderPage('queue', 'Antrean Validasi KRS (ACC) | Portal Dosen Wali — SIAKAD UTM', $request);
+    }
+
+    public function pemeriksaanForm(Request $request)
+    {
+        return $this->renderPage('bimbingan', 'Pemeriksaan Form Bimbingan | Portal Dosen Wali — SIAKAD UTM', $request);
+    }
+
+    public function jadwalPerwalian(Request $request)
+    {
+        return $this->renderPage('schedule', 'Jadwal Perwalian SIAKAD | Portal Dosen Wali — SIAKAD UTM', $request);
+    }
+
+    public function persetujuanMbkm(Request $request)
+    {
+        return $this->renderPage('mbkm', 'Persetujuan Konversi MBKM | Portal Dosen Wali — SIAKAD UTM', $request);
+    }
+
+    public function monitoringKuota(Request $request)
+    {
+        return $this->renderPage('monitoring', 'Monitoring Kapasitas Kelas | Portal Dosen Wali — SIAKAD UTM', $request);
+    }
+
+    private function renderPage(string $activePage, string $pageTitle, Request $request)
+    {
+        $user = Auth::user();
+        $broadcast = BroadcastMessage::where('is_active', true)->latest()->first();
+        $isKrsOpen = SystemSetting::isKrsOpen();
+
+        $advisees = User::where('role', 'mahasiswa')
+            ->where('advisor_id', $user->id)
+            ->with(['krs.courses', 'advisingProgress', 'mbkmApplication'])
+            ->get();
+
+        if ($advisees->isEmpty()) {
+            $advisees = User::where('role', 'mahasiswa')
+                ->with(['krs.courses', 'advisingProgress', 'mbkmApplication'])
+                ->get();
+        }
+
+        $mbkmApplications = MbkmApplication::with('user')->latest()->get();
+
+        $stats = [
+            'total' => $advisees->count(),
+            'pending' => $advisees->filter(fn ($m) => optional($m->krs)->status !== 'approved')->count(),
+            'approved' => $advisees->filter(fn ($m) => optional($m->krs)->status === 'approved')->count(),
+            'revision' => $advisees->filter(fn ($m) => optional($m->krs)->status === 'revision')->count(),
+            'bimbingan_verified' => $advisees->filter(fn ($m) => optional($m->advisingProgress)->document_status === 'verified_archived')->count(),
+            'pending_mbkm' => $mbkmApplications->whereIn('status', ['pending', 'advisor_approved'])->count(),
+        ];
+
+        $schedule = AdvisingSchedule::where('advisor_id', $user->id)->where('is_active', true)->latest()->first();
+        $allSchedules = AdvisingSchedule::where('advisor_id', $user->id)->latest()->get();
+        $courses = Course::orderBy('code')->get();
+
+        $selectedStatus = $request->query('status', 'all');
+        if (!in_array($selectedStatus, ['all', 'pending', 'approved', 'revision'], true)) {
+            $selectedStatus = 'all';
+        }
+
+        return view('dashboard.advisor', compact(
+            'user', 'advisees', 'mbkmApplications', 'stats', 'schedule',
+            'allSchedules', 'courses', 'broadcast', 'isKrsOpen',
+            'activePage', 'pageTitle', 'selectedStatus'
+        ));
+    }
+
     // BPMN: Dosen Wali Menentukan Jadwal & Metode Perwalian -> Menginput ke SIAKAD
     public function saveSchedule(Request $request)
     {

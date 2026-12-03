@@ -14,22 +14,26 @@ class SimulationController extends Controller
 
         // Keep current user logged in if they existed
         $user = Auth::user();
+        $redirectUser = $user;
         if ($user) {
             $refreshed = \App\Models\User::where('email', $user->email)->first();
             if ($refreshed) {
                 Auth::login($refreshed);
+                $redirectUser = $refreshed;
             }
         }
+
+        $redirectUrl = DashboardController::homeUrlFor($redirectUser);
 
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
                 'message' => 'Seluruh data simulasi SIAKAD KRS telah berhasil direset ke kondisi awal.',
-                'redirect' => route('dashboard')
+                'redirect' => $redirectUrl
             ]);
         }
 
-        return redirect()->route('dashboard')->with('success', 'Data simulasi berhasil direset ke kondisi awal.');
+        return redirect()->to($redirectUrl)->with('success', 'Data simulasi berhasil direset ke kondisi awal.');
     }
 }
 

@@ -24,6 +24,8 @@
     @php
         $currentUser = Auth::user();
         $currentRole = $currentUser->role ?? 'mahasiswa';
+        $homeUrl = \App\Http\Controllers\DashboardController::homeUrlFor($currentUser);
+        $navPrefix = $routePrefix ?? ($currentRole === 'admin' ? 'admin' : 'kaprodi');
         $isKrsOpen = \App\Models\SystemSetting::isKrsOpen();
         $hasBroadcast = isset($broadcast) && $broadcast && $broadcast->is_active;
     @endphp
@@ -33,7 +35,7 @@
     <!-- ========================================================= -->
     <header id="header" class="nice-header">
         <div class="flex items-center justify-between gap-2">
-            <a href="{{ route('dashboard') }}" class="nice-logo">
+            <a href="{{ $homeUrl }}" class="nice-logo">
                 <span class="nice-logo-mark">
                     <x-icon name="academic-cap" class="w-4 h-4" />
                 </span>
@@ -80,8 +82,10 @@
                                 NIM: {{ $currentUser->identifier }}
                             @elseif($currentRole === 'dosen_wali')
                                 Dosen Wali · NIP {{ $currentUser->identifier }}
-                            @elseif(in_array($currentRole, ['kaprodi', 'admin']))
+                            @elseif($currentRole === 'kaprodi')
                                 Kaprodi S1 TI &middot; NIP {{ $currentUser->identifier }}
+                            @elseif($currentRole === 'admin')
+                                Admin Akademik &middot; NIP {{ $currentUser->identifier }}
                             @else
                                 {{ $currentUser->role_label }}
                             @endif
@@ -123,15 +127,15 @@
 
             @if($currentRole === 'mahasiswa')
                 <li class="nav-item">
-                    <button type="button" onclick="switchMainTab('dashboard')" id="navBtn_dashboard" class="sidebar-nav-btn nav-link nav-item-active">
+                    <a href="{{ route('mahasiswa.beranda') }}" id="navBtn_dashboard" class="sidebar-nav-btn nav-link {{ request()->routeIs('mahasiswa.beranda') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="squares-2x2" class="nav-link-icon" />
                             <span>Dashboard &amp; Jadwal</span>
                         </span>
-                    </button>
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <button type="button" onclick="switchMainTab('krs')" id="navBtn_krs" class="sidebar-nav-btn nav-link collapsed">
+                    <a href="{{ route('mahasiswa.krs') }}" id="navBtn_krs" class="sidebar-nav-btn nav-link {{ request()->routeIs('mahasiswa.krs') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="book-open" class="nav-link-icon" />
                             <span>KRS Reguler</span>
@@ -139,10 +143,10 @@
                         <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-soft-primary" id="sidebarCartBadge">
                             {{ isset($krs) && $krs->courses ? $krs->courses->count() : 0 }}
                         </span>
-                    </button>
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <button type="button" onclick="switchMainTab('mbkm')" id="navBtn_mbkm" class="sidebar-nav-btn nav-link collapsed">
+                    <a href="{{ route('mahasiswa.mbkm') }}" id="navBtn_mbkm" class="sidebar-nav-btn nav-link {{ request()->routeIs('mahasiswa.mbkm') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="academic-cap" class="nav-link-icon" />
                             <span>Jalur MBKM</span>
@@ -152,10 +156,10 @@
                                 {{ $mbkm->status === 'approved' ? '20 SKS' : 'Diajukan' }}
                             </span>
                         @endif
-                    </button>
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <button type="button" onclick="switchMainTab('perwalian')" id="navBtn_perwalian" class="sidebar-nav-btn nav-link collapsed">
+                    <a href="{{ route('mahasiswa.perwalian') }}" id="navBtn_perwalian" class="sidebar-nav-btn nav-link {{ request()->routeIs('mahasiswa.perwalian') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="users" class="nav-link-icon" />
                             <span>Perwalian &amp; Form</span>
@@ -163,10 +167,10 @@
                         @if(isset($advisingProgress) && $advisingProgress->document_status === 'verified_archived')
                             <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-soft-success">Arsip</span>
                         @endif
-                    </button>
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <button type="button" onclick="switchMainTab('kuota')" id="navBtn_kuota" class="sidebar-nav-btn nav-link collapsed">
+                    <a href="{{ route('mahasiswa.kuota') }}" id="navBtn_kuota" class="sidebar-nav-btn nav-link {{ request()->routeIs('mahasiswa.kuota') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="chat-bubble" class="nav-link-icon" />
                             <span>Permintaan Kuota</span>
@@ -174,20 +178,20 @@
                         <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-soft-warning">
                             {{ isset($quotaRequests) ? $quotaRequests->count() : 0 }}
                         </span>
-                    </button>
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <button type="button" onclick="switchMainTab('cetak')" id="navBtn_cetak" class="sidebar-nav-btn nav-link collapsed">
+                    <a href="{{ route('mahasiswa.cetak') }}" id="navBtn_cetak" class="sidebar-nav-btn nav-link {{ request()->routeIs('mahasiswa.cetak') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="printer" class="nav-link-icon" />
                             <span>Cetak Lembar KRS</span>
                         </span>
-                    </button>
+                    </a>
                 </li>
 
             @elseif($currentRole === 'dosen_wali')
                 <li class="nav-item">
-                    <button type="button" onclick="switchAdvisorTab('queue')" id="dsnNavBtn_queue" class="sidebar-nav-btn nav-link nav-item-active">
+                    <a href="{{ route('dosen.antrean') }}" id="dsnNavBtn_queue" class="sidebar-nav-btn nav-link {{ request()->routeIs('dosen.antrean') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="clipboard-check" class="nav-link-icon" />
                             <span>Antrean Validasi (ACC)</span>
@@ -195,26 +199,26 @@
                         <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-soft-primary">
                             {{ $stats['pending'] ?? 0 }}
                         </span>
-                    </button>
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <button type="button" onclick="switchAdvisorTab('bimbingan')" id="dsnNavBtn_bimbingan" class="sidebar-nav-btn nav-link collapsed">
+                    <a href="{{ route('dosen.bimbingan') }}" id="dsnNavBtn_bimbingan" class="sidebar-nav-btn nav-link {{ request()->routeIs('dosen.bimbingan') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="document-text" class="nav-link-icon" />
                             <span>Pemeriksaan Form</span>
                         </span>
-                    </button>
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <button type="button" onclick="switchAdvisorTab('schedule')" id="dsnNavBtn_schedule" class="sidebar-nav-btn nav-link collapsed">
+                    <a href="{{ route('dosen.schedule') }}" id="dsnNavBtn_schedule" class="sidebar-nav-btn nav-link {{ request()->routeIs('dosen.schedule') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="calendar" class="nav-link-icon" />
                             <span>Jadwal Perwalian SIAKAD</span>
                         </span>
-                    </button>
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <button type="button" onclick="switchAdvisorTab('mbkm')" id="dsnNavBtn_mbkm" class="sidebar-nav-btn nav-link collapsed">
+                    <a href="{{ route('dosen.mbkm') }}" id="dsnNavBtn_mbkm" class="sidebar-nav-btn nav-link {{ request()->routeIs('dosen.mbkm') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="academic-cap" class="nav-link-icon" />
                             <span>Persetujuan MBKM</span>
@@ -222,20 +226,20 @@
                         <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-soft-primary">
                             {{ $stats['pending_mbkm'] ?? 0 }}
                         </span>
-                    </button>
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <button type="button" onclick="switchAdvisorTab('monitoring')" id="dsnNavBtn_monitoring" class="sidebar-nav-btn nav-link collapsed">
+                    <a href="{{ route('dosen.monitoring') }}" id="dsnNavBtn_monitoring" class="sidebar-nav-btn nav-link {{ request()->routeIs('dosen.monitoring') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="chart-bar" class="nav-link-icon" />
                             <span>Monitoring Kuota</span>
                         </span>
-                    </button>
+                    </a>
                 </li>
 
             @elseif(in_array($currentRole, ['kaprodi', 'admin']))
                 <li class="nav-item">
-                    <button type="button" onclick="switchKaprodiTab('quota')" id="kpNavBtn_quota" class="sidebar-nav-btn nav-link nav-item-active">
+                    <a href="{{ route($navPrefix . '.kuota') }}" id="kpNavBtn_quota" class="sidebar-nav-btn nav-link {{ request()->routeIs('*.kuota') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="arrow-trending-up" class="nav-link-icon" />
                             <span>Evaluasi Kuota Penuh</span>
@@ -243,10 +247,10 @@
                         <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-soft-primary">
                             {{ $stats['pending_quota_requests'] ?? 0 }}
                         </span>
-                    </button>
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <button type="button" onclick="switchKaprodiTab('mbkm')" id="kpNavBtn_mbkm" class="sidebar-nav-btn nav-link collapsed">
+                    <a href="{{ route($navPrefix . '.mbkm') }}" id="kpNavBtn_mbkm" class="sidebar-nav-btn nav-link {{ request()->routeIs('*.mbkm') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="academic-cap" class="nav-link-icon" />
                             <span>Validasi Jalur MBKM</span>
@@ -254,31 +258,31 @@
                         <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-soft-primary">
                             {{ $stats['pending_mbkm'] ?? 0 }}
                         </span>
-                    </button>
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <button type="button" onclick="switchKaprodiTab('krs_period')" id="kpNavBtn_krs_period" class="sidebar-nav-btn nav-link collapsed">
+                    <a href="{{ route($navPrefix . '.masa_krs') }}" id="kpNavBtn_krs_period" class="sidebar-nav-btn nav-link {{ request()->routeIs('*.masa_krs') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="key" class="nav-link-icon" />
                             <span>Kendali Masa KRS</span>
                         </span>
-                    </button>
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <button type="button" onclick="switchKaprodiTab('krs_management')" id="kpNavBtn_krs_management" class="sidebar-nav-btn nav-link collapsed">
+                    <a href="{{ route($navPrefix . '.jadwal_mk') }}" id="kpNavBtn_krs_management" class="sidebar-nav-btn nav-link {{ request()->routeIs('*.jadwal_mk') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="plus-circle" class="nav-link-icon" />
                             <span>Jadwal &amp; Tambah MK</span>
                         </span>
-                    </button>
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <button type="button" onclick="switchKaprodiTab('analysis')" id="kpNavBtn_analysis" class="sidebar-nav-btn nav-link collapsed">
+                    <a href="{{ route($navPrefix . '.ruangan') }}" id="kpNavBtn_analysis" class="sidebar-nav-btn nav-link {{ request()->routeIs('*.ruangan') ? 'nav-item-active' : 'collapsed' }}">
                         <span class="flex items-center">
                             <x-icon name="building-office" class="nav-link-icon" />
                             <span>Distribusi Ruangan</span>
                         </span>
-                    </button>
+                    </a>
                 </li>
             @endif
 

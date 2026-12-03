@@ -19,6 +19,91 @@ use App\Models\BroadcastMessage;
 
 class StudentController extends Controller
 {
+    public function beranda(Request $request)
+    {
+        return $this->renderPage('dashboard', 'Beranda & Jadwal Kuliah | Portal Mahasiswa — SIAKAD UTM', $request);
+    }
+
+    public function krsReguler(Request $request)
+    {
+        return $this->renderPage('krs', 'Pengisian KRS Reguler | Portal Mahasiswa — SIAKAD UTM', $request);
+    }
+
+    public function jalurMbkm(Request $request)
+    {
+        return $this->renderPage('mbkm', 'Jalur MBKM (20 SKS) | Portal Mahasiswa — SIAKAD UTM', $request);
+    }
+
+    public function perwalian(Request $request)
+    {
+        return $this->renderPage('perwalian', 'Perwalian & Form Bimbingan | Portal Mahasiswa — SIAKAD UTM', $request);
+    }
+
+    public function permintaanKuota(Request $request)
+    {
+        return $this->renderPage('kuota', 'Permintaan Kuota Kelas | Portal Mahasiswa — SIAKAD UTM', $request);
+    }
+
+    public function cetakKrs(Request $request)
+    {
+        return $this->renderPage('cetak', 'Cetak Lembar KRS | Portal Mahasiswa — SIAKAD UTM', $request);
+    }
+
+    private function renderPage(string $activePage, string $pageTitle, Request $request)
+    {
+        $user = Auth::user();
+        $broadcast = BroadcastMessage::where('is_active', true)->latest()->first();
+        $isKrsOpen = SystemSetting::isKrsOpen();
+
+        $krs = StudentKrs::firstOrCreate(
+            ['user_id' => $user->id],
+            ['status' => 'draft', 'advisor_id' => $user->advisor_id, 'path' => 'reguler']
+        );
+        $krs->load('courses');
+
+        $courses = Course::orderBy('semester')->orderBy('code')->get();
+        $selectedCourseIds = $krs->courses->pluck('id')->toArray();
+        $totalSks = $krs->courses->sum('sks');
+
+        $quotaRequests = QuotaRequest::where('user_id', $user->id)
+            ->with('course')
+            ->latest()
+            ->get();
+
+        $mbkm = MbkmApplication::where('user_id', $user->id)->first();
+
+        $advisingSchedule = AdvisingSchedule::where('advisor_id', $user->advisor_id)
+            ->where('is_active', true)
+            ->latest()
+            ->first();
+
+        $advisingProgress = AdvisingProgress::firstOrCreate(
+            ['user_id' => $user->id],
+            ['advisor_id' => $user->advisor_id, 'current_ipk' => $user->ipk]
+        );
+
+        $semesterKrsMap = self::getSemesterKrsMap($user, $krs);
+        $selectedSemester = (int) $request->query('semester', $user->semester ?? 5);
+        if (!isset($semesterKrsMap[$selectedSemester])) {
+            $selectedSemester = 5;
+        }
+
+        $selectedCategory = $request->query('kategori', 'all');
+        $allowedCategories = ['all', 'mandatory', 'elective', 'available', 'full'];
+        if (!in_array($selectedCategory, $allowedCategories, true)) {
+            $selectedCategory = 'all';
+        }
+
+        $timetableView = $request->query('tampilan', 'grid') === 'list' ? 'list' : 'grid';
+
+        return view('dashboard.student', compact(
+            'user', 'krs', 'courses', 'selectedCourseIds', 'totalSks',
+            'quotaRequests', 'mbkm', 'advisingSchedule', 'advisingProgress',
+            'broadcast', 'isKrsOpen', 'semesterKrsMap',
+            'activePage', 'pageTitle', 'selectedSemester', 'selectedCategory', 'timetableView'
+        ));
+    }
+
     public function addCourse(Request $request)
     {
         $request->validate(['course_id' => 'required|exists:courses,id']);

@@ -158,6 +158,22 @@ class DatabaseSeeder extends Seeder
             $createdStudents[] = User::create($s);
         }
 
+        // 5b. Seed Lecturers (before Courses so each course references lecturer_id)
+        $lecturersData = [
+            ['name' => 'Dr. Budi Dwi Satoto ST., M.Kom.', 'field' => 'Kecerdasan Buatan & Sistem Cerdas', 'load' => '9 SKS', 'status' => 'Siap Mengampu Kelas Tambahan'],
+            ['name' => 'Dr. Kautsar Sophan ST., MT.', 'field' => 'Keamanan Jaringan & Infrastruktur', 'load' => '9 SKS', 'status' => 'Siap Mengampu Kelas Tambahan'],
+            ['name' => 'Dr. RIKA YUNITARINI ST., MT.', 'field' => 'Pemodelan Proses Bisnis & Enterprise Architecture', 'load' => '10 SKS', 'status' => 'Siap Mengampu'],
+            ['name' => 'Fika Hastarita Rachman ST., M.Eng.', 'field' => 'Rekayasa Perangkat Lunak Lanjut', 'load' => '9 SKS', 'status' => 'Siap Mengampu'],
+            ['name' => 'Hermawan ST., M.Kom.', 'field' => 'Manajemen Proyek & Sistem Operasi', 'load' => '6 SKS', 'status' => 'Siap Mengampu'],
+            ['name' => 'Achmad Jauhari ST., M.Kom.', 'field' => 'Pemrograman Web & Perangkat Bergerak', 'load' => '12 SKS', 'status' => 'Siap Mengampu'],
+            ['name' => 'Dr. Arif Muntasa S.Si., M.T.', 'field' => 'Pengolahan Citra Digital & Komputasi', 'load' => '6 SKS', 'status' => 'Siap Mengampu'],
+        ];
+        $lecturerByName = [];
+        foreach ($lecturersData as $l) {
+            $createdLecturer = Lecturer::create($l);
+            $lecturerByName[$createdLecturer->name] = $createdLecturer;
+        }
+
         // 6. Seed Courses (Mata Kuliah Lengkap dengan Ruang, Jadwal, dan Prasyarat)
         $coursesData = [
             [
@@ -543,6 +559,7 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($coursesData as $c) {
+            $c['lecturer_id'] = isset($lecturerByName[$c['lecturer']]) ? $lecturerByName[$c['lecturer']]->id : null;
             Course::create($c);
         }
 
@@ -696,16 +713,7 @@ class DatabaseSeeder extends Seeder
             Room::create($r);
         }
 
-        // 13. Seed Lecturers
-        $lecturersData = [
-            ['name' => 'Dr. Budi Dwi Satoto ST., M.Kom.', 'field' => 'Kecerdasan Buatan & Sistem Cerdas', 'load' => '9 SKS', 'status' => 'Siap Mengampu Kelas Tambahan'],
-            ['name' => 'Dr. Kautsar Sophan ST., MT.', 'field' => 'Keamanan Jaringan & Infrastruktur', 'load' => '9 SKS', 'status' => 'Siap Mengampu Kelas Tambahan'],
-            ['name' => 'Dr. RIKA YUNITARINI ST., MT.', 'field' => 'Pemodelan Proses Bisnis & Enterprise Architecture', 'load' => '10 SKS', 'status' => 'Siap Mengampu'],
-            ['name' => 'Fika Hastarita Rachman ST., M.Eng.', 'field' => 'Rekayasa Perangkat Lunak Lanjut', 'load' => '9 SKS', 'status' => 'Siap Mengampu'],
-        ];
-        foreach ($lecturersData as $l) {
-            Lecturer::create($l);
-        }
+        // 13. Lecturers already seeded before Courses (Section 5b)
 
         // 14. Seed Broadcast Messages (Pengumuman Resmi SIAKAD)
         BroadcastMessage::create([

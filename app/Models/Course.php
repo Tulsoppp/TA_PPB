@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Course extends Model
@@ -20,7 +21,13 @@ class Course extends Model
         'quota' => 'integer',
         'sks' => 'integer',
         'semester' => 'integer',
+        'lecturer_id' => 'integer',
     ];
+
+    public function lecturerProfile(): BelongsTo
+    {
+        return $this->belongsTo(Lecturer::class, 'lecturer_id');
+    }
 
     public function krsItems(): HasMany
     {

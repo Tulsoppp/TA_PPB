@@ -1,15 +1,18 @@
-@extends('layouts.app', ['title' => 'Portal Mahasiswa | SIAKAD KRS UTM'])
+@extends('layouts.app', ['title' => $pageTitle ?? 'Portal Mahasiswa | SIAKAD KRS UTM'])
 
 @section('content')
 <section class="section dashboard animate-view">
-    <!-- 2. VIEW TAB: DASHBOARD & JADWAL (Welcome & KPI ONLY in Dashboard!) -->
+    @php $currentPage = $activePage ?? 'dashboard'; @endphp
+
+    @if($currentPage === 'dashboard')
+    <!-- 2. VIEW TAB: DASHBOARD & JADWAL -->
     <div id="view_dashboard" class="main-view space-y-6">
         <div class="pagetitle no-print flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
                 <h1>Selamat Datang, {{ $user->name }}</h1>
                 <nav aria-label="Breadcrumb">
                     <ol class="nice-breadcrumb mb-0!">
-                        <li><a href="{{ route('dashboard') }}">Home</a></li>
+                        <li><a href="{{ route('mahasiswa.beranda') }}">Beranda</a></li>
                         <li class="breadcrumb-sep">/</li>
                         <li>Portal Mahasiswa</li>
                         <li class="breadcrumb-sep">/</li>
@@ -18,10 +21,10 @@
                 </nav>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="switchMainTab('krs')" class="px-4 py-2 btn-nice-primary text-[13px] inline-flex items-center gap-2">
+                <a href="{{ route('mahasiswa.krs') }}" class="px-4 py-2 btn-nice-primary text-[13px] inline-flex items-center gap-2">
                     <x-icon name="book-open" class="w-4 h-4" />
                     <span>Rencanakan KRS</span>
-                </button>
+                </a>
             </div>
         </div>
 
@@ -297,14 +300,16 @@
         </div>
 
     </div>
+    @endif
 
+    @if($currentPage === 'krs')
     <!-- 3. VIEW TAB: PENGISIAN KRS REGULER -->
-    <div id="view_krs" class="main-view hidden space-y-6">
+    <div id="view_krs" class="main-view space-y-6">
         <div class="pagetitle no-print">
             <h1>Pengisian KRS Reguler</h1>
             <nav aria-label="Breadcrumb">
                 <ol class="nice-breadcrumb mb-0!">
-                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li><a href="{{ route('mahasiswa.beranda') }}">Beranda</a></li>
                     <li class="breadcrumb-sep">/</li>
                     <li class="active">KRS Reguler &middot; {{ $totalSks }}/{{ $user->max_sks }} SKS</li>
                 </ol>
@@ -327,7 +332,7 @@
                     <x-icon name="calendar" class="w-4 h-4 text-[#4154f1] shrink-0" />
                     <span><strong>Jadwal Perwalian Dosen Wali:</strong> {{ $advisingSchedule->schedule_date }} ({{ $advisingSchedule->time_range }}) &middot; Metode: <strong>{{ strtoupper($advisingSchedule->method) }}</strong></span>
                 </div>
-                <button type="button" onclick="switchStudentTab('perwalian')" class="text-[#4154f1] font-bold hover:underline">Isi Form Bimbingan &rarr;</button>
+                <a href="{{ route('mahasiswa.perwalian') }}" class="text-[#4154f1] font-bold hover:underline">Isi Form Bimbingan &rarr;</a>
             </div>
         @endif
 
@@ -341,11 +346,11 @@
                     <div class="flex items-center gap-2 my-2 sm:my-0">
                         <label for="courseCategoryFilter" class="sr-only">Filter Kategori Mata Kuliah</label>
                         <select id="courseCategoryFilter" onchange="filterCourses()" class="nice-select text-xs! font-semibold">
-                            <option value="all">Semua Mata Kuliah</option>
-                            <option value="mandatory">Mata Kuliah Wajib</option>
-                            <option value="elective">Mata Kuliah Pilihan</option>
-                            <option value="available">Hanya Kuota Tersedia</option>
-                            <option value="full">Kelas Penuh (Kuota Habis)</option>
+                            <option value="all" {{ ($selectedCategory ?? 'all') === 'all' ? 'selected' : '' }}>Semua Mata Kuliah</option>
+                            <option value="mandatory" {{ ($selectedCategory ?? 'all') === 'mandatory' ? 'selected' : '' }}>Mata Kuliah Wajib</option>
+                            <option value="elective" {{ ($selectedCategory ?? 'all') === 'elective' ? 'selected' : '' }}>Mata Kuliah Pilihan</option>
+                            <option value="available" {{ ($selectedCategory ?? 'all') === 'available' ? 'selected' : '' }}>Hanya Kuota Tersedia</option>
+                            <option value="full" {{ ($selectedCategory ?? 'all') === 'full' ? 'selected' : '' }}>Kelas Penuh (Kuota Habis)</option>
                         </select>
                     </div>
                 </div>
@@ -552,14 +557,16 @@
         </div>
 
     </div>
+    @endif
 
+    @if($currentPage === 'mbkm')
     <!-- 4. VIEW TAB: JALUR MBKM -->
-    <div id="view_mbkm" class="main-view hidden space-y-6">
+    <div id="view_mbkm" class="main-view space-y-6">
         <div class="pagetitle no-print">
             <h1>Pendaftaran &amp; Konversi Jalur MBKM</h1>
             <nav aria-label="Breadcrumb">
                 <ol class="nice-breadcrumb mb-0!">
-                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li><a href="{{ route('mahasiswa.beranda') }}">Beranda</a></li>
                     <li class="breadcrumb-sep">/</li>
                     <li class="active">Jalur MBKM (20 SKS)</li>
                 </ol>
@@ -761,14 +768,16 @@
         </div>
 
     </div>
+    @endif
 
+    @if($currentPage === 'perwalian')
     <!-- 5. VIEW TAB: PERWALIAN & FORM BIMBINGAN -->
-    <div id="view_perwalian" class="main-view hidden space-y-6">
+    <div id="view_perwalian" class="main-view space-y-6">
         <div class="pagetitle no-print">
             <h1>Perwalian Akademik &amp; Form Bimbingan</h1>
             <nav aria-label="Breadcrumb">
                 <ol class="nice-breadcrumb mb-0!">
-                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li><a href="{{ route('mahasiswa.beranda') }}">Beranda</a></li>
                     <li class="breadcrumb-sep">/</li>
                     <li class="active">Perwalian &amp; Form Bimbingan</li>
                 </ol>
@@ -825,7 +834,7 @@
             <div class="nice-card-body space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#ebeef4] pb-2">
                     <h5 class="nice-card-title pb-1!">Form Bimbingan Akademik</h5>
-                    <a href="{{ route('student.print_form_bimbingan') }}" target="_blank" rel="noopener" class="px-3.5 py-2 btn-nice-navy text-xs inline-flex items-center gap-1.5 shrink-0 my-2 sm:my-0">
+                    <a href="{{ route('mahasiswa.dokumen_bimbingan') }}" target="_blank" rel="noopener" class="px-3.5 py-2 btn-nice-navy text-xs inline-flex items-center gap-1.5 shrink-0 my-2 sm:my-0">
                         <x-icon name="printer" class="w-4 h-4" />
                         <span>Cetak Form (PDF)</span>
                     </a>
@@ -901,14 +910,16 @@
         </div>
 
     </div>
+    @endif
 
+    @if($currentPage === 'kuota')
     <!-- 6. VIEW TAB: PERMINTAAN KUOTA SIAKAD -->
-    <div id="view_kuota" class="main-view hidden space-y-6">
+    <div id="view_kuota" class="main-view space-y-6">
         <div class="pagetitle no-print">
             <h1>Permintaan Kuota Kelas Penuh</h1>
             <nav aria-label="Breadcrumb">
                 <ol class="nice-breadcrumb mb-0!">
-                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li><a href="{{ route('mahasiswa.beranda') }}">Beranda</a></li>
                     <li class="breadcrumb-sep">/</li>
                     <li class="active">Permintaan Kuota SIAKAD</li>
                 </ol>
@@ -1030,14 +1041,16 @@
         </div>
 
     </div>
+    @endif
 
+    @if($currentPage === 'cetak')
     <!-- 7. VIEW TAB: CETAK LEMBAR KRS RESMI -->
-    <div id="view_cetak" class="main-view hidden space-y-6">
+    <div id="view_cetak" class="main-view space-y-6">
         <div class="pagetitle no-print">
             <h1>Cetak Lembar KRS Resmi</h1>
             <nav aria-label="Breadcrumb">
                 <ol class="nice-breadcrumb mb-0!">
-                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li><a href="{{ route('mahasiswa.beranda') }}">Beranda</a></li>
                     <li class="breadcrumb-sep">/</li>
                     <li class="active">Cetak Lembar KRS</li>
                 </ol>
@@ -1066,7 +1079,7 @@
                     <label for="cetakSemesterSelect" class="text-xs font-bold text-[#012970] whitespace-nowrap">Pilih Semester:</label>
                     <select id="cetakSemesterSelect" onchange="renderSelectedSemesterCetak()" class="nice-select py-1! text-xs! font-bold text-[#012970] min-w-[190px]">
                         @foreach($semesterKrsMap as $semNum => $semInfo)
-                            <option value="{{ $semNum }}" {{ $semNum === 5 ? 'selected' : '' }}>
+                            <option value="{{ $semNum }}" {{ $semNum === ($selectedSemester ?? 5) ? 'selected' : '' }}>
                                 {{ $semInfo['label'] }}
                             </option>
                         @endforeach
@@ -1189,16 +1202,30 @@
         </div>
 
     </div>
+    @endif
 </section>
 
 <script>
     const semesterKrsData = @json($semesterKrsMap);
     const studentBaseKelas = @json($user->kelas ?? 'IF 7B');
 
-    function renderSelectedSemesterCetak() {
+    function updateUrlParam(key, value, defaultValue = null) {
+        const url = new URL(window.location.href);
+        if (value === null || value === '' || (defaultValue !== null && String(value) === String(defaultValue))) {
+            url.searchParams.delete(key);
+        } else {
+            url.searchParams.set(key, value);
+        }
+        window.history.replaceState({}, '', url.toString());
+    }
+
+    function renderSelectedSemesterCetak(syncUrl = true) {
         const select = document.getElementById('cetakSemesterSelect');
         if (!select) return;
         const sem = select.value;
+        if (syncUrl) {
+            updateUrlParam('semester', sem, '5');
+        }
         const data = semesterKrsData[sem];
         if (!data) return;
 
@@ -1268,24 +1295,16 @@
 </script>
 
 <script>
-    function switchMainTab(tab) {
-        document.querySelectorAll('.main-view').forEach(el => el.classList.add('hidden'));
-        const targetView = document.getElementById('view_' + tab);
-        if (targetView) targetView.classList.remove('hidden');
-
-        if (typeof setSidebarNavActive === 'function') {
-            setSidebarNavActive('navBtn_' + tab);
-        }
-        if (typeof toggleMobileSidebar === 'function' && window.innerWidth < 1200) {
-            toggleMobileSidebar(false);
-        }
-    }
-
-    function toggleTimetableView(view) {
+    function toggleTimetableView(view, syncUrl = true) {
         const btnGrid = document.getElementById('btnViewGrid');
         const btnList = document.getElementById('btnViewList');
         const gridWrapper = document.getElementById('timetableGridWrapper');
         const listWrapper = document.getElementById('timetableListWrapper');
+        if (!btnGrid || !btnList || !gridWrapper || !listWrapper) return;
+
+        if (syncUrl) {
+            updateUrlParam('tampilan', view, 'grid');
+        }
 
         if (view === 'grid') {
             gridWrapper.classList.remove('hidden');
@@ -1300,8 +1319,13 @@
         }
     }
 
-    function filterCourses() {
-        const val = document.getElementById('courseCategoryFilter').value;
+    function filterCourses(syncUrl = true) {
+        const selectEl = document.getElementById('courseCategoryFilter');
+        if (!selectEl) return;
+        const val = selectEl.value;
+        if (syncUrl) {
+            updateUrlParam('kategori', val, 'all');
+        }
         const rows = document.querySelectorAll('.course-row');
 
         rows.forEach(r => {
@@ -1315,6 +1339,15 @@
             else if (val === 'full') r.style.display = isFull ? '' : 'none';
         });
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const initialTimetable = @json($timetableView ?? 'grid');
+        if (initialTimetable === 'list') {
+            toggleTimetableView('list', false);
+        }
+        filterCourses(false);
+        renderSelectedSemesterCetak(false);
+    });
 
     function addCourse(courseId, courseName) {
         fetch('{{ route("student.add_course") }}', {

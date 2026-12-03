@@ -19,6 +19,72 @@ use App\Models\ActivityLog;
 
 class KaprodiController extends Controller
 {
+    public function evaluasiKuota(Request $request)
+    {
+        return $this->renderPage('quota', 'Evaluasi Permintaan Kuota Penuh', $request);
+    }
+
+    public function validasiMbkm(Request $request)
+    {
+        return $this->renderPage('mbkm', 'Validasi Jalur MBKM (20 SKS)', $request);
+    }
+
+    public function kendaliMasaKrs(Request $request)
+    {
+        return $this->renderPage('krs_period', 'Kendali Masa Pengisian KRS', $request);
+    }
+
+    public function jadwalMataKuliah(Request $request)
+    {
+        return $this->renderPage('krs_management', 'Jadwal & Tambah Mata Kuliah', $request);
+    }
+
+    public function distribusiRuangan(Request $request)
+    {
+        return $this->renderPage('analysis', 'Distribusi Ruangan & Beban Dosen', $request);
+    }
+
+    private function renderPage(string $activePage, string $heading, Request $request)
+    {
+        $user = Auth::user();
+        $broadcast = BroadcastMessage::where('is_active', true)->latest()->first();
+        $isKrsOpen = SystemSetting::isKrsOpen();
+
+        $routeName = (string) optional($request->route())->getName();
+        $routePrefix = str_starts_with($routeName, 'admin.') || ($user->role === 'admin' && !str_starts_with($routeName, 'kaprodi.'))
+            ? 'admin'
+            : 'kaprodi';
+        $portalLabel = $routePrefix === 'admin' ? 'Portal Admin Akademik' : 'Portal Kaprodi';
+        $pageTitle = "{$heading} | {$portalLabel} — SIAKAD UTM";
+
+        $quotaRequests = QuotaRequest::with(['course', 'user'])->latest()->get();
+        $mbkmApplications = MbkmApplication::with('user')->latest()->get();
+        $fullCourses = Course::whereRaw('enrolled >= quota')->get();
+        $allCourses = Course::with('lecturerProfile')->orderBy('semester')->orderBy('code')->get();
+        $rooms = Room::all();
+        $lecturers = Lecturer::orderBy('name')->get();
+        $students = User::where('role', 'mahasiswa')->with('krs.courses')->get();
+
+        $stats = [
+            'is_krs_open' => $isKrsOpen,
+            'full_classes' => $fullCourses->count(),
+            'pending_quota_requests' => $quotaRequests->where('kaprodi_decision', 'pending')->count(),
+            'resolved_quota_requests' => $quotaRequests->where('kaprodi_decision', '!=', 'pending')->count(),
+            'pending_mbkm' => $mbkmApplications->whereIn('status', ['pending', 'advisor_approved'])->count(),
+            'approved_mbkm' => $mbkmApplications->where('status', 'approved')->count(),
+            'total_courses' => $allCourses->count(),
+            'total_students' => $students->count(),
+            'approved_krs' => $students->filter(fn ($s) => optional($s->krs)->status === 'approved')->count(),
+            'unapproved_krs' => $students->filter(fn ($s) => optional($s->krs)->status !== 'approved')->count(),
+        ];
+
+        return view('dashboard.kaprodi', compact(
+            'user', 'quotaRequests', 'mbkmApplications', 'fullCourses', 'allCourses',
+            'rooms', 'lecturers', 'students', 'stats', 'broadcast', 'isKrsOpen',
+            'activePage', 'pageTitle', 'routePrefix'
+        ));
+    }
+
     // Kaprodi: Membuka / Menutup Masa Pengisian KRS (Auto-ACC saat ditutup)
     public function toggleMasaKrs(Request $request)
     {
@@ -119,7 +185,8 @@ class KaprodiController extends Controller
             'time_start' => 'required|date_format:H:i',
             'time_end' => 'required|date_format:H:i',
             'room' => 'required|string',
-            'lecturer' => 'required|string',
+            'lecturer_id' => 'required_without:lecturer|nullable|exists:lecturers,id',
+            'lecturer' => 'required_without:lecturer_id|nullable|string|max:255',
             'quota' => 'required|integer|min:10|max:100',
             'is_mandatory' => 'required|boolean',
         ]);
@@ -163,6 +230,11 @@ class KaprodiController extends Controller
             ], 422);
         }
 
+        $lecturerModel = $this->resolveLecturer(
+            $request->input('lecturer_id') ? (int) $request->input('lecturer_id') : null,
+            $request->input('lecturer')
+        );
+
         $schedule = "{$request->day}, {$request->time_start} - {$request->time_end} WIB";
 
         $course = Course::create([
@@ -176,7 +248,8 @@ class KaprodiController extends Controller
             'time_end' => $request->time_end,
             'schedule' => $schedule,
             'room' => $request->room,
-            'lecturer' => $request->lecturer,
+            'lecturer_id' => $lecturerModel->id,
+            'lecturer' => $lecturerModel->name,
             'quota' => $request->quota,
             'enrolled' => 0,
             'is_mandatory' => $request->is_mandatory,
@@ -257,7 +330,11 @@ class KaprodiController extends Controller
             } elseif ($action === 'buka_paralel') {
                 $newClass = $request->parallel_class ?? 'IF 7C';
                 $newQuota = (int) ($request->add_quota ?? 40);
-                $newLecturer = $request->parallel_lecturer ?? 'Dr. Budi Dwi Satoto ST., M.Kom.';
+                $parallelLecturerModel = $this->resolveLecturer(
+                    $request->input('parallel_lecturer_id') ? (int) $request->input('parallel_lecturer_id') : $course->lecturer_id,
+                    $request->parallel_lecturer ?? $course->lecturer ?? 'Dr. Budi Dwi Satoto ST., M.Kom.'
+                );
+                $newLecturer = $parallelLecturerModel->name;
                 $newRoom = $request->parallel_room ?? 'R. Gedung F-301';
                 $newSchedule = $request->parallel_schedule ?? 'Jumat, 13.00 - 15.30 WIB';
 
@@ -274,6 +351,7 @@ class KaprodiController extends Controller
                     'time_end' => '15:30',
                     'schedule' => $newSchedule,
                     'room' => $newRoom,
+                    'lecturer_id' => $parallelLecturerModel->id,
                     'lecturer' => $newLecturer,
                     'enrolled' => 0,
                     'quota' => $newQuota,
@@ -459,5 +537,24 @@ class KaprodiController extends Controller
                 'mbkm' => $mbkm->fresh()
             ]);
         }
+    }
+
+    private function resolveLecturer(?int $lecturerId, ?string $lecturerName): Lecturer
+    {
+        if ($lecturerId) {
+            return Lecturer::findOrFail($lecturerId);
+        }
+
+        $cleanName = trim((string) $lecturerName);
+
+        return Lecturer::where('name', $cleanName)->first()
+            ?? Lecturer::firstOrCreate(
+                ['name' => $cleanName],
+                [
+                    'field' => 'Teknik Informatika',
+                    'load' => '3 SKS',
+                    'status' => 'Siap Mengampu',
+                ]
+            );
     }
 }

@@ -1,17 +1,26 @@
-@extends('layouts.app', ['title' => 'Portal Kaprodi | SIAKAD KRS UTM'])
+@extends('layouts.app', ['title' => $pageTitle ?? 'Portal Kaprodi | SIAKAD KRS UTM'])
 
 @section('content')
 <section class="section dashboard animate-view">
-    <!-- 2. TAB 1: EVALUASI PERMINTAAN KUOTA PENUH (Header & KPI ONLY in Evaluation tab!) -->
+    @php
+        $currentPage = $activePage ?? 'quota';
+        $prefix = $routePrefix ?? 'kaprodi';
+        $portalHomeRoute = $prefix === 'admin' ? 'admin.masa_krs' : 'kaprodi.kuota';
+        $portalHeading = $prefix === 'admin' ? 'Portal Admin Akademik' : 'Portal Kaprodi';
+        $portalRoleDesc = $prefix === 'admin' ? 'Administrator Akademik & Masa KRS S1 Teknik Informatika' : 'Koordinator Program Studi S1 Teknik Informatika';
+    @endphp
+
+    @if($currentPage === 'quota')
+    <!-- 2. TAB 1: EVALUASI PERMINTAAN KUOTA PENUH -->
     <div id="kpView_quota" class="kp-view space-y-6">
         <div class="pagetitle flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-                <h1>Portal Kaprodi &mdash; {{ $user->name }}</h1>
+                <h1>{{ $portalHeading }} &mdash; {{ $user->name }}</h1>
                 <nav aria-label="Breadcrumb">
                     <ol class="nice-breadcrumb mb-0!">
-                        <li><a href="{{ route('dashboard') }}">Home</a></li>
+                        <li><a href="{{ route($portalHomeRoute) }}">Beranda</a></li>
                         <li class="breadcrumb-sep">/</li>
-                        <li>Koordinator Program Studi S1 Teknik Informatika</li>
+                        <li>{{ $portalRoleDesc }}</li>
                         <li class="breadcrumb-sep">/</li>
                         <li class="active">NIP. <span class="font-mono">{{ $user->identifier }}</span></li>
                     </ol>
@@ -32,9 +41,9 @@
                         </div>
                         <div class="ps-4">
                             <h6 class="{{ $isKrsOpen ? 'text-[#2eca6a]!' : 'text-[#ff771d]!' }} text-[22px]!">{{ $isKrsOpen ? 'DIBUKA' : 'DITUTUP' }}</h6>
-                            <button type="button" onclick="switchKaprodiTab('krs_period')" class="text-[#4154f1] hover:underline text-[12px] font-semibold pt-1 block">
+                            <a href="{{ route($prefix . '.masa_krs') }}" class="text-[#4154f1] hover:underline text-[12px] font-semibold pt-1 block">
                                 Kelola Masa KRS &rarr;
-                            </button>
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -185,14 +194,16 @@
             </div>
         </div>
     </div>
+    @endif
 
+    @if($currentPage === 'mbkm')
     <!-- 3. TAB 2: VALIDASI JALUR MBKM -->
-    <div id="kpView_mbkm" class="kp-view hidden space-y-6">
+    <div id="kpView_mbkm" class="kp-view space-y-6">
         <div class="pagetitle">
             <h1>Validasi Konversi MBKM (20 SKS)</h1>
             <nav aria-label="Breadcrumb">
                 <ol class="nice-breadcrumb mb-0!">
-                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li><a href="{{ route($portalHomeRoute) }}">Beranda</a></li>
                     <li class="breadcrumb-sep">/</li>
                     <li class="active">Validasi Jalur MBKM</li>
                 </ol>
@@ -304,14 +315,16 @@
             </div>
         </div>
     </div>
+    @endif
 
+    @if($currentPage === 'krs_period')
     <!-- 3B. TAB: KENDALI MASA PENGISIAN KRS (Otoritas Kaprodi + Auto-ACC saat ditutup) -->
-    <div id="kpView_krs_period" class="kp-view hidden space-y-6">
+    <div id="kpView_krs_period" class="kp-view space-y-6">
         <div class="pagetitle">
             <h1>Kendali Masa Pengisian KRS</h1>
             <nav aria-label="Breadcrumb">
                 <ol class="nice-breadcrumb mb-0!">
-                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li><a href="{{ route($portalHomeRoute) }}">Beranda</a></li>
                     <li class="breadcrumb-sep">/</li>
                     <li class="active">Kendali Masa KRS</li>
                 </ol>
@@ -424,14 +437,16 @@
             </div>
         </div>
     </div>
+    @endif
 
+    @if($currentPage === 'krs_management')
     <!-- 4. TAB 3: JADWAL & TAMBAH MATA KULIAH (Awal & Kelas Penuh) -->
-    <div id="kpView_krs_management" class="kp-view hidden space-y-6">
+    <div id="kpView_krs_management" class="kp-view space-y-6">
         <div class="pagetitle">
             <h1>Jadwal &amp; Tambah Mata Kuliah</h1>
             <nav aria-label="Breadcrumb">
                 <ol class="nice-breadcrumb mb-0!">
-                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li><a href="{{ route($portalHomeRoute) }}">Beranda</a></li>
                     <li class="breadcrumb-sep">/</li>
                     <li class="active">Jadwal &amp; Tambah MK</li>
                 </ol>
@@ -453,6 +468,7 @@
                                     data-code="{{ $fc->code }}"
                                     data-name="{{ $fc->name }}"
                                     data-sks="{{ $fc->sks }}"
+                                    data-lecturer-id="{{ $fc->lecturer_id }}"
                                     data-lecturer="{{ $fc->lecturer }}"
                                     data-mandatory="{{ $fc->is_mandatory ? '1' : '0' }}">
                                     {{ $fc->code }} - {{ $fc->name }} ({{ $fc->enrolled }}/{{ $fc->quota }})
@@ -531,8 +547,73 @@
                             </select>
                         </div>
                         <div>
-                            <label for="addMkLecturer" class="block font-semibold text-[#012970] mb-1">Dosen Pengampu</label>
-                            <input type="text" id="addMkLecturer" required value="Fika Hastarita Rachman, S.T., M.Eng." class="nice-input" />
+                            @php
+                                $defaultLecturer = $lecturers->first(fn($l) => str_contains(strtolower($l->name), 'fika')) ?? $lecturers->first();
+                            @endphp
+                            <label for="lecturerDropdownTrigger" class="block font-semibold text-[#012970] mb-1">Dosen Pengampu</label>
+                            <div class="relative" id="lecturerDropdownWrapper">
+                                <input type="hidden" id="addMkLecturerId" value="{{ $defaultLecturer->id ?? '' }}" />
+                                <button
+                                    type="button"
+                                    id="lecturerDropdownTrigger"
+                                    onclick="toggleLecturerDropdown()"
+                                    aria-expanded="false"
+                                    aria-haspopup="listbox"
+                                    class="nice-input flex items-center justify-between gap-2 text-left cursor-pointer"
+                                >
+                                    <span id="addMkLecturerLabel" class="truncate text-[#012970] font-medium">
+                                        {{ $defaultLecturer->name ?? 'Pilih Dosen Pengampu...' }}
+                                    </span>
+                                    <x-icon name="chevron-down" class="w-4 h-4 text-[#899bbd] shrink-0" />
+                                </button>
+
+                                <div id="lecturerDropdownPanel" class="hidden absolute left-0 right-0 mt-1 z-[1040] bg-white border border-[#cbd5e1] rounded-[5px] shadow-lg overflow-hidden">
+                                    <div class="p-2 bg-[#f6f9ff] border-b border-[#ebeef4] space-y-1.5">
+                                        <div class="relative">
+                                            <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-[#899bbd]">
+                                                <x-icon name="magnifying-glass" class="w-3.5 h-3.5" />
+                                            </span>
+                                            <input
+                                                type="text"
+                                                id="lecturerLiveSearchInput"
+                                                placeholder="Cari nama dosen..."
+                                                oninput="filterLecturerOptions()"
+                                                onkeydown="handleLecturerSearchKeydown(event)"
+                                                autocomplete="off"
+                                                aria-label="Cari nama dosen"
+                                                class="nice-input pl-8! py-1.5! text-xs!"
+                                            />
+                                        </div>
+                                        <div id="lecturerFilterCount" class="text-[11px] text-[#51678f] font-semibold px-0.5">
+                                            Menampilkan {{ $lecturers->count() }} dari {{ $lecturers->count() }} dosen
+                                        </div>
+                                    </div>
+
+                                    <div id="lecturerOptionsList" role="listbox" class="max-h-56 overflow-y-auto divide-y divide-[#ebeef4]">
+                                        @foreach($lecturers as $lec)
+                                            @php $isLecSelected = $defaultLecturer && $defaultLecturer->id === $lec->id; @endphp
+                                            <button
+                                                type="button"
+                                                role="option"
+                                                aria-selected="{{ $isLecSelected ? 'true' : 'false' }}"
+                                                data-id="{{ $lec->id }}"
+                                                data-name="{{ $lec->name }}"
+                                                onclick="selectKaprodiLecturer('{{ $lec->id }}')"
+                                                class="lecturer-option-btn w-full text-left px-3 py-2 transition flex items-center justify-between gap-2 {{ $isLecSelected ? 'bg-[#f6f6fe]' : 'hover:bg-[#f6f9ff]' }}"
+                                            >
+                                                <span class="font-semibold text-xs text-[#012970] leading-snug truncate">{{ $lec->name }}</span>
+                                                <span class="lecturer-check-icon {{ $isLecSelected ? '' : 'hidden' }} text-[#4154f1] shrink-0">
+                                                    <x-icon name="check" class="w-4 h-4" />
+                                                </span>
+                                            </button>
+                                        @endforeach
+                                    </div>
+
+                                    <div id="lecturerEmptyState" class="hidden py-5 px-3 text-center text-xs text-[#899bbd]">
+                                        Tidak ada dosen yang cocok dengan pencarian.
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -592,14 +673,16 @@
         </div>
 
     </div>
+    @endif
 
+    @if($currentPage === 'analysis')
     <!-- 5. TAB 4: ANALISIS RUANG & DOSEN -->
-    <div id="kpView_analysis" class="kp-view hidden space-y-6">
+    <div id="kpView_analysis" class="kp-view space-y-6">
         <div class="pagetitle">
             <h1>Distribusi Ruangan &amp; Beban Dosen</h1>
             <nav aria-label="Breadcrumb">
                 <ol class="nice-breadcrumb mb-0!">
-                    <li><a href="{{ route('dashboard') }}">Home</a></li>
+                    <li><a href="{{ route($portalHomeRoute) }}">Beranda</a></li>
                     <li class="breadcrumb-sep">/</li>
                     <li class="active">Distribusi Ruangan</li>
                 </ol>
@@ -646,6 +729,7 @@
             </div>
         </div>
     </div>
+    @endif
 
 </section>
 
@@ -732,19 +816,6 @@
 
     document.addEventListener('DOMContentLoaded', () => updateKaprodiRoomAvailability());
 
-    function switchKaprodiTab(tab) {
-        document.querySelectorAll('.kp-view').forEach(el => el.classList.add('hidden'));
-        const targetView = document.getElementById('kpView_' + tab);
-        if (targetView) targetView.classList.remove('hidden');
-
-        if (typeof setSidebarNavActive === 'function') {
-            setSidebarNavActive('kpNavBtn_' + tab);
-        }
-        if (typeof toggleMobileSidebar === 'function' && window.innerWidth < 1200) {
-            toggleMobileSidebar(false);
-        }
-    }
-
     function toggleMasaKrsKaprodi() {
         const isOpen = @json($isKrsOpen);
         Swal.fire({
@@ -795,11 +866,116 @@
         document.getElementById('addMkSks').value = opt.getAttribute('data-sks') || 3;
         document.getElementById('addMkKelas').value = 'IF 7C';
         document.getElementById('addMkMandatory').value = opt.getAttribute('data-mandatory') || '1';
-        if (opt.getAttribute('data-lecturer')) {
-            document.getElementById('addMkLecturer').value = opt.getAttribute('data-lecturer');
+        if (opt.getAttribute('data-lecturer-id') || opt.getAttribute('data-lecturer')) {
+            selectKaprodiLecturer(opt.getAttribute('data-lecturer-id'), opt.getAttribute('data-lecturer'));
         }
         updateKaprodiRoomAvailability();
     }
+
+    function toggleLecturerDropdown(forceState = null) {
+        const panel = document.getElementById('lecturerDropdownPanel');
+        const trigger = document.getElementById('lecturerDropdownTrigger');
+        const searchInput = document.getElementById('lecturerLiveSearchInput');
+        if (!panel || !trigger) return;
+
+        const shouldOpen = forceState !== null ? forceState : panel.classList.contains('hidden');
+        if (shouldOpen) {
+            panel.classList.remove('hidden');
+            trigger.setAttribute('aria-expanded', 'true');
+            if (searchInput) {
+                searchInput.value = '';
+                filterLecturerOptions();
+                setTimeout(() => searchInput.focus(), 10);
+            }
+        } else {
+            panel.classList.add('hidden');
+            trigger.setAttribute('aria-expanded', 'false');
+        }
+    }
+
+    function filterLecturerOptions() {
+        const searchInput = document.getElementById('lecturerLiveSearchInput');
+        const countEl = document.getElementById('lecturerFilterCount');
+        const emptyEl = document.getElementById('lecturerEmptyState');
+        const options = Array.from(document.querySelectorAll('.lecturer-option-btn'));
+        if (!searchInput || options.length === 0) return;
+
+        const query = searchInput.value.trim().toLowerCase();
+        let visibleCount = 0;
+
+        options.forEach(btn => {
+            const name = (btn.getAttribute('data-name') || '').toLowerCase();
+            const matched = !query || name.includes(query);
+            btn.classList.toggle('hidden', !matched);
+            if (matched) visibleCount++;
+        });
+
+        if (countEl) {
+            countEl.textContent = `Menampilkan ${visibleCount} dari ${options.length} dosen`;
+        }
+        if (emptyEl) {
+            emptyEl.classList.toggle('hidden', visibleCount > 0);
+        }
+    }
+
+    function selectKaprodiLecturer(lecturerId, fallbackName = null) {
+        const hiddenInput = document.getElementById('addMkLecturerId');
+        const labelEl = document.getElementById('addMkLecturerLabel');
+        const options = Array.from(document.querySelectorAll('.lecturer-option-btn'));
+        if (!hiddenInput || !labelEl || options.length === 0) return;
+
+        let targetBtn = lecturerId
+            ? options.find(btn => String(btn.getAttribute('data-id')) === String(lecturerId))
+            : null;
+
+        if (!targetBtn && fallbackName) {
+            const targetNameLower = fallbackName.trim().toLowerCase();
+            targetBtn = options.find(btn => (btn.getAttribute('data-name') || '').trim().toLowerCase() === targetNameLower);
+        }
+
+        if (!targetBtn) return;
+
+        const selectedId = targetBtn.getAttribute('data-id');
+        const selectedName = targetBtn.getAttribute('data-name');
+
+        hiddenInput.value = selectedId;
+        labelEl.textContent = selectedName;
+
+        options.forEach(btn => {
+            const isSelected = btn.getAttribute('data-id') === selectedId;
+            btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+            btn.classList.toggle('bg-[#f6f6fe]', isSelected);
+            btn.classList.toggle('hover:bg-[#f6f9ff]', !isSelected);
+            const checkIcon = btn.querySelector('.lecturer-check-icon');
+            if (checkIcon) {
+                checkIcon.classList.toggle('hidden', !isSelected);
+            }
+        });
+
+        toggleLecturerDropdown(false);
+    }
+
+    function handleLecturerSearchKeydown(event) {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            toggleLecturerDropdown(false);
+            return;
+        }
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            const firstVisible = document.querySelector('.lecturer-option-btn:not(.hidden)');
+            if (firstVisible) {
+                selectKaprodiLecturer(firstVisible.getAttribute('data-id'));
+            }
+        }
+    }
+
+    document.addEventListener('click', (e) => {
+        const wrapper = document.getElementById('lecturerDropdownWrapper');
+        if (wrapper && !wrapper.contains(e.target)) {
+            toggleLecturerDropdown(false);
+        }
+    });
 
     function executeQuotaDecision(requestId, action, courseName, addQuota) {
         const title = action === 'tambah_kuota'
@@ -956,7 +1132,12 @@
         const time_start = document.getElementById('addMkStart').value;
         const time_end = document.getElementById('addMkEnd').value;
         const room = document.getElementById('addMkRoom').value;
-        const lecturer = document.getElementById('addMkLecturer').value;
+        const lecturer_id = document.getElementById('addMkLecturerId').value;
+
+        if (!lecturer_id) {
+            Swal.fire('Perhatian', 'Silakan pilih Dosen Pengampu dari daftar dropdown.', 'warning');
+            return;
+        }
 
         fetch('{{ route("kaprodi.store_course") }}', {
             method: 'POST',
@@ -965,7 +1146,7 @@
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
                 'Accept': 'application/json'
             },
-            body: JSON.stringify({ id, code, name, sks, kelas, quota, is_mandatory, day, time_start, time_end, room, lecturer })
+            body: JSON.stringify({ id, code, name, sks, kelas, quota, is_mandatory, day, time_start, time_end, room, lecturer_id })
         })
         .then(res => res.json())
         .then(data => {
