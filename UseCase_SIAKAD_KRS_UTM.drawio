@@ -1,0 +1,266 @@
+<mxfile host="app.diagrams.net" modified="2026-12-03T18:26:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+<mxfile host="app.diagrams.net" modified="2026-12-03T18:30:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="usecase-siakad-krs-utm" name="Use Case Diagram SIAKAD + MBKM">
+    <mxGraphModel dx="1420" dy="960" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1000" math="0" shadow="0">
+    <mxGraphModel dx="1520" dy="980" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1480" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- System Boundary -->
+        <mxCell id="sys_boundary" value="Sistem Informasi Akademik Terintegrasi (SIAKAD + MBKM) UTM" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;spacingTop=12;fontStyle=1;fontSize=16;fontColor=#1f355c;fillColor=#fafcff;strokeColor=#1f355c;strokeWidth=2;container=1;collapsible=0;arcSize=3;" vertex="1" parent="1">
+          <mxGeometry x="280" y="40" width="840" height="920" as="geometry" />
+          <mxGeometry x="250" y="35" width="930" height="930" as="geometry" />
+        </mxCell>
+
+        <!-- Shared Use Cases (Top & Bottom inside boundary) -->
+        <!-- Shared Use Cases (Top & Bottom centered at x=465) -->
+        <mxCell id="uc_01" value="UC-01: Login SSO&#xa;(Email / NIM / NIP)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1d4ed8;strokeWidth=1.8;fontColor=#0f172a;fontSize=12;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="295" y="55" width="250" height="68" as="geometry" />
+          <mxGeometry x="340" y="50" width="250" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_13" value="UC-13: Logout SSO&#xa;(Keluar Sistem)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1d4ed8;strokeWidth=1.8;fontColor=#0f172a;fontSize=12;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="295" y="830" width="250" height="68" as="geometry" />
+          <mxGeometry x="340" y="845" width="250" height="64" as="geometry" />
+        </mxCell>
+
+        <!-- Left Column: Mahasiswa Use Cases -->
+        <!-- Left Column: Mahasiswa Use Cases (x=40..330) -->
+        <mxCell id="uc_02" value="UC-02: Pengisian KRS Reguler&#xa;(Tambah, Ganti Kelas, Batal)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1d4ed8;strokeWidth=1.8;fontColor=#0f172a;fontSize=12;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="60" y="160" width="290" height="72" as="geometry" />
+          <mxGeometry x="40" y="160" width="290" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_03" value="UC-03: Ajukan Waiting List&#xa;Kuota Penuh" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1d4ed8;strokeWidth=1.8;fontColor=#0f172a;fontSize=12;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="60" y="285" width="290" height="68" as="geometry" />
+          <mxGeometry x="40" y="285" width="290" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_04" value="UC-04: Daftar Lowongan&#xa;&amp; Konversi MBKM" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1d4ed8;strokeWidth=1.8;fontColor=#0f172a;fontSize=12;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="60" y="390" width="290" height="68" as="geometry" />
+          <mxGeometry x="40" y="392" width="290" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_05" value="UC-05: Isi Form Bimbingan&#xa;&amp; Pilih Metode Perwalian" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1d4ed8;strokeWidth=1.8;fontColor=#0f172a;fontSize=12;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="60" y="495" width="290" height="68" as="geometry" />
+          <mxGeometry x="40" y="498" width="290" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_06" value="UC-06: Lihat Notifikasi&#xa;Jadwal &amp; Status KRS" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1d4ed8;strokeWidth=1.8;fontColor=#0f172a;fontSize=12;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="60" y="600" width="290" height="68" as="geometry" />
+          <mxGeometry x="40" y="604" width="290" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_12" value="UC-12: Cetak Lembar KRS &amp;&#xa;Form Bimbingan (PDF)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1d4ed8;strokeWidth=1.8;fontColor=#0f172a;fontSize=12;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="60" y="705" width="290" height="68" as="geometry" />
+          <mxGeometry x="40" y="710" width="290" height="68" as="geometry" />
+        </mxCell>
+
+        <!-- Right Column: Dosen Wali & Kaprodi Use Cases -->
+        <!-- Right Column: Dosen Wali & Kaprodi Use Cases (x=590..895) -->
+        <mxCell id="uc_07" value="UC-07: Input Jadwal &amp;&#xa;Metode Perwalian" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1d4ed8;strokeWidth=1.8;fontColor=#0f172a;fontSize=12;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="470" y="175" width="300" height="72" as="geometry" />
+          <mxGeometry x="590" y="175" width="300" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_08" value="UC-08: Setujui &amp; Validasi&#xa;MK Konversi Hasil MBKM" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1d4ed8;strokeWidth=1.8;fontColor=#0f172a;fontSize=12;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="470" y="300" width="300" height="72" as="geometry" />
+          <mxGeometry x="590" y="302" width="300" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_09" value="UC-09: Periksa Form, Review&#xa;&amp; ACC KRS (Terkunci)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1d4ed8;strokeWidth=1.8;fontColor=#0f172a;fontSize=12;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="470" y="425" width="300" height="72" as="geometry" />
+          <mxGeometry x="590" y="428" width="300" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_10" value="UC-10: Kelola MK, Anti-Bentrok&#xa;Ruang &amp; Masa KRS (Auto-ACC)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1d4ed8;strokeWidth=1.8;fontColor=#0f172a;fontSize=12;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="470" y="555" width="310" height="74" as="geometry" />
+          <mxGeometry x="585" y="556" width="310" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_11" value="UC-11: Evaluasi Waiting List &amp;&#xa;Tambah Kuota Kelas" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e8f0fe;strokeColor=#1d4ed8;strokeWidth=1.8;fontColor=#0f172a;fontSize=12;" vertex="1" parent="sys_boundary">
+          <mxGeometry x="470" y="685" width="300" height="72" as="geometry" />
+          <mxGeometry x="590" y="688" width="300" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- <<extend>> UC-03 -> UC-02 -->
+        <mxCell id="rel_extend_03_02" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;endSize=10;dashed=1;dashPattern=6 4;html=1;strokeColor=#15803d;strokeWidth=1.6;fontColor=#15803d;fontSize=11;fontStyle=1;labelBackgroundColor=#fafcff;" edge="1" parent="sys_boundary" source="uc_03" target="uc_02">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- <<include>> UC-02..UC-13 -> UC-01 (routed along central spine x=465) -->
+        <mxCell id="inc_02_01" style="endArrow=open;endSize=10;dashed=1;dashPattern=6 4;html=1;strokeColor=#4154f1;strokeWidth=1.4;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="sys_boundary" source="uc_02" target="uc_01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="196" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inc_03_01" style="endArrow=open;endSize=10;dashed=1;dashPattern=6 4;html=1;strokeColor=#4154f1;strokeWidth=1.4;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="sys_boundary" source="uc_03" target="uc_01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="319" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inc_04_01" style="endArrow=open;endSize=10;dashed=1;dashPattern=6 4;html=1;strokeColor=#4154f1;strokeWidth=1.4;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="sys_boundary" source="uc_04" target="uc_01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="426" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inc_05_01" style="endArrow=open;endSize=10;dashed=1;dashPattern=6 4;html=1;strokeColor=#4154f1;strokeWidth=1.4;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="sys_boundary" source="uc_05" target="uc_01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="532" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inc_06_01" style="endArrow=open;endSize=10;dashed=1;dashPattern=6 4;html=1;strokeColor=#4154f1;strokeWidth=1.4;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="sys_boundary" source="uc_06" target="uc_01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="638" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inc_12_01" style="endArrow=open;endSize=10;dashed=1;dashPattern=6 4;html=1;strokeColor=#4154f1;strokeWidth=1.4;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="sys_boundary" source="uc_12" target="uc_01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="744" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inc_07_01" style="endArrow=open;endSize=10;dashed=1;dashPattern=6 4;html=1;strokeColor=#4154f1;strokeWidth=1.4;rounded=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="sys_boundary" source="uc_07" target="uc_01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="211" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inc_08_01" style="endArrow=open;endSize=10;dashed=1;dashPattern=6 4;html=1;strokeColor=#4154f1;strokeWidth=1.4;rounded=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="sys_boundary" source="uc_08" target="uc_01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="338" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inc_09_01" style="endArrow=open;endSize=10;dashed=1;dashPattern=6 4;html=1;strokeColor=#4154f1;strokeWidth=1.4;rounded=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="sys_boundary" source="uc_09" target="uc_01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="464" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inc_10_01" style="endArrow=open;endSize=10;dashed=1;dashPattern=6 4;html=1;strokeColor=#4154f1;strokeWidth=1.4;rounded=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="sys_boundary" source="uc_10" target="uc_01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="593" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inc_11_01" style="endArrow=open;endSize=10;dashed=1;dashPattern=6 4;html=1;strokeColor=#4154f1;strokeWidth=1.4;rounded=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="sys_boundary" source="uc_11" target="uc_01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="724" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inc_13_01" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;endSize=10;dashed=1;dashPattern=6 4;html=1;strokeColor=#4154f1;strokeWidth=1.5;fontColor=#4154f1;fontSize=11;fontStyle=1;labelBackgroundColor=#fafcff;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="sys_boundary" source="uc_13" target="uc_01">
+          <mxGeometry x="0.82" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Actors -->
+        <mxCell id="actor_mhs" value="Mahasiswa" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;strokeColor=#1e293b;fillColor=#ffffff;strokeWidth=2;fontStyle=1;fontSize=13;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="100" y="450" width="46" height="92" as="geometry" />
+          <mxGeometry x="95" y="450" width="46" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="actor_dosen" value="Dosen Wali" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;strokeColor=#1e293b;fillColor=#ffffff;strokeWidth=2;fontStyle=1;fontSize=13;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="290" width="46" height="92" as="geometry" />
+          <mxGeometry x="1325" y="290" width="46" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="actor_kaprodi" value="Kaprodi" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;strokeColor=#1e293b;fillColor=#ffffff;strokeWidth=2;fontStyle=1;fontSize=13;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="650" width="46" height="92" as="geometry" />
+          <mxGeometry x="1325" y="655" width="46" height="92" as="geometry" />
+        </mxCell>
+
+        <!-- Mahasiswa Connections -->
+        <mxCell id="e_mhs_01" style="endArrow=none;html=1;rounded=1;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_mhs" target="uc_01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="295" y="140" />
+              <mxPoint x="270" y="138" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_mhs_02" style="endArrow=none;html=1;rounded=0;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_mhs" target="uc_02">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_mhs_03" style="endArrow=none;html=1;rounded=0;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_mhs" target="uc_03">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_mhs_04" style="endArrow=none;html=1;rounded=0;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_mhs" target="uc_04">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_mhs_05" style="endArrow=none;html=1;rounded=0;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_mhs" target="uc_05">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_mhs_06" style="endArrow=none;html=1;rounded=0;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_mhs" target="uc_06">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_mhs_12" style="endArrow=none;html=1;rounded=0;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_mhs" target="uc_12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_mhs_13" style="endArrow=none;html=1;rounded=1;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_mhs" target="uc_13">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="295" y="880" />
+              <mxPoint x="270" y="885" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Dosen Wali Connections -->
+        <mxCell id="e_dsn_01" style="endArrow=none;html=1;rounded=0;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_dosen" target="uc_01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dsn_07" style="endArrow=none;html=1;rounded=0;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_dosen" target="uc_07">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dsn_08" style="endArrow=none;html=1;rounded=0;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_dosen" target="uc_08">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dsn_09" style="endArrow=none;html=1;rounded=0;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_dosen" target="uc_09">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dsn_13" style="endArrow=none;html=1;rounded=1;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_dosen" target="uc_13">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1088" y="370" />
+              <mxPoint x="1088" y="860" />
+              <mxPoint x="1165" y="370" />
+              <mxPoint x="1165" y="870" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Kaprodi Connections -->
+        <mxCell id="e_kpr_01" style="endArrow=none;html=1;rounded=1;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_kaprodi" target="uc_01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1155" y="655" />
+              <mxPoint x="1155" y="160" />
+              <mxPoint x="1225" y="655" />
+              <mxPoint x="1225" y="155" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_kpr_08" style="endArrow=none;html=1;rounded=0;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_kaprodi" target="uc_08">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_kpr_10" style="endArrow=none;html=1;rounded=0;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_kaprodi" target="uc_10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_kpr_11" style="endArrow=none;html=1;rounded=0;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_kaprodi" target="uc_11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_kpr_13" style="endArrow=none;html=1;rounded=0;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_kaprodi" target="uc_13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
