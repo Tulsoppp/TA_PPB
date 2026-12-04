@@ -731,49 +731,6 @@
         </div>
     </div>
     @endif
-
-    @if($currentPage === 'monitoring')
-    <!-- 5. TAB 4: MONITORING KELAS & KUOTA -->
-    <div id="dsnView_monitoring" class="dsn-view space-y-6">
-        <div class="pagetitle">
-            <h1>Monitoring Kapasitas Kelas</h1>
-            <nav aria-label="Breadcrumb">
-                <ol class="nice-breadcrumb mb-0!">
-                    <li><a href="{{ route('dosen.antrean') }}">Beranda</a></li>
-                    <li class="breadcrumb-sep">/</li>
-                    <li class="active">Monitoring Kuota</li>
-                </ol>
-            </nav>
-        </div>
-
-        <div class="nice-card">
-            <div class="nice-card-body space-y-4">
-                <h5 class="nice-card-title">Monitoring Kapasitas Kelas</h5>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    @foreach($courses as $c)
-                        @php $isFull = $c->enrolled >= $c->quota; @endphp
-                        <div class="p-4 rounded-[5px] border {{ $isFull ? 'border-[#f5c2c7] bg-[#f8d7da]/25' : 'border-[#ebeef4] bg-[#f6f9ff]' }} space-y-2 text-[13px]">
-                            <div class="flex items-start justify-between gap-2">
-                                <div>
-                                    <span class="font-mono text-[11px] text-[#4154f1] font-bold">{{ $c->code }}</span>
-                                    <h3 class="font-bold text-[#012970] leading-snug text-[14px] m-0">{{ $c->name }}</h3>
-                                </div>
-                                <span class="px-2 py-0.5 rounded text-[11px] font-bold shrink-0 {{ $isFull ? 'badge-soft-danger' : 'badge-soft-primary' }}">
-                                    {{ $c->enrolled }}/{{ $c->quota }}
-                                </span>
-                            </div>
-                            <div class="text-[12px] text-[#777777]">{{ $c->schedule }} ({{ $c->room }})</div>
-                            <div class="w-full nice-progress-track h-1.5">
-                                <div class="h-1.5 rounded-full {{ $isFull ? 'bg-[#dc3545]' : 'nice-progress-fill' }}" style="width: {{ min(100, round(($c->enrolled/$c->quota)*100)) }}%"></div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-    </div>
-    @endif
 </section>
 
 <!-- REVIEW & ACC KRS MODAL DIALOG -->

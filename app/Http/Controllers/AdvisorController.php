@@ -36,11 +36,6 @@ class AdvisorController extends Controller
         return $this->renderPage('mbkm', 'Persetujuan Konversi MBKM | Portal Dosen Wali — SIAKAD UTM', $request);
     }
 
-    public function monitoringKuota(Request $request)
-    {
-        return $this->renderPage('monitoring', 'Monitoring Kapasitas Kelas | Portal Dosen Wali — SIAKAD UTM', $request);
-    }
-
     private function renderPage(string $activePage, string $pageTitle, Request $request)
     {
         $user = Auth::user();
@@ -88,7 +83,6 @@ class AdvisorController extends Controller
             ->get();
         $schedule = $activeSchedules->last();
         $allSchedules = AdvisingSchedule::where('advisor_id', $user->id)->latest()->get();
-        $courses = Course::orderBy('code')->get();
 
         $selectedStatus = $request->query('status', 'all');
         if (!in_array($selectedStatus, ['all', 'pending', 'approved', 'revision'], true)) {
@@ -97,7 +91,7 @@ class AdvisorController extends Controller
 
         return view('dashboard.advisor', compact(
             'user', 'advisees', 'mbkmApplications', 'stats', 'schedule',
-            'activeSchedules', 'archivedSchedules', 'allSchedules', 'courses', 'broadcast', 'isKrsOpen',
+            'activeSchedules', 'archivedSchedules', 'allSchedules', 'broadcast', 'isKrsOpen',
             'activePage', 'pageTitle', 'selectedStatus'
         ));
     }

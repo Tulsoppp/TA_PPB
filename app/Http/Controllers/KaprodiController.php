@@ -19,6 +19,8 @@ use App\Models\ActivityLog;
 
 class KaprodiController extends Controller
 {
+    public const EXTREME_WAITING_LIST_THRESHOLD = 3;
+
     public function evaluasiKuota(Request $request)
     {
         return $this->renderPage('quota', 'Evaluasi Permintaan Kuota Penuh', $request);
@@ -42,6 +44,11 @@ class KaprodiController extends Controller
     public function distribusiRuangan(Request $request)
     {
         return $this->renderPage('analysis', 'Distribusi Ruangan & Beban Dosen', $request);
+    }
+
+    public function monitoringKuota(Request $request)
+    {
+        return $this->renderPage('monitoring', 'Monitoring Kapasitas Kelas', $request);
     }
 
     private function renderPage(string $activePage, string $heading, Request $request)
@@ -68,10 +75,24 @@ class KaprodiController extends Controller
                 $courseQueue = $pendingQueuesByCourse->get($qrItem->course_id, collect())->values();
                 $pos = $courseQueue->search(fn ($q) => $q->id === $qrItem->id);
                 $qrItem->queue_position = $pos !== false ? ($pos + 1) : null;
+                $qrItem->effective_waiting_count = max($courseQueue->count(), (int) $qrItem->system_peminat_count);
             } else {
                 $qrItem->queue_position = null;
+                $qrItem->effective_waiting_count = (int) $qrItem->system_peminat_count;
             }
+            $qrItem->is_extreme_waiting = $qrItem->effective_waiting_count >= self::EXTREME_WAITING_LIST_THRESHOLD;
         }
+        $pendingCountsByCourse = $pendingQueuesByCourse->map->count();
+        $extremeWaitingThreshold = self::EXTREME_WAITING_LIST_THRESHOLD;
+        $openAlternativeCourses = Course::whereRaw('enrolled < quota')
+            ->orderBy('semester')
+            ->orderBy('code')
+            ->get();
+        $recentConflictAlerts = ActivityLog::whereIn('portal', ['kaprodi', 'admin'])
+            ->where('title', 'Notifikasi Bentrok Jadwal Kelas Baru')
+            ->latest()
+            ->take(3)
+            ->get();
         $mbkmApplications = MbkmApplication::with('user')->latest()->get();
         $fullCourses = Course::whereRaw('enrolled >= quota')->get();
         $allCourses = Course::with('lecturerProfile')->orderBy('semester')->orderBy('code')->get();
@@ -104,7 +125,8 @@ class KaprodiController extends Controller
             'user', 'quotaRequests', 'mbkmApplications', 'fullCourses', 'allCourses',
             'coursePackages', 'selectedCoursePackage', 'prerequisiteOptions',
             'rooms', 'lecturers', 'students', 'stats', 'broadcast', 'isKrsOpen',
-            'activePage', 'pageTitle', 'routePrefix'
+            'activePage', 'pageTitle', 'routePrefix', 'pendingCountsByCourse',
+            'extremeWaitingThreshold', 'openAlternativeCourses', 'recentConflictAlerts'
         ));
     }
 
@@ -224,42 +246,43 @@ class KaprodiController extends Controller
             ], 422);
         }
 
-        $dayCourses = Course::where('day', $request->day)->get();
-        $overlapCheck = fn (Course $c) => $c->time_start < $request->time_end && $c->time_end > $request->time_start;
-
-        $clashingCourse = $dayCourses
-            ->where('room', $request->room)
-            ->first($overlapCheck);
-
-        if ($clashingCourse) {
-            $allRooms = \App\Models\Room::pluck('name')
-                ->merge(Course::pluck('room'))
-                ->unique()
-                ->sort()
-                ->values();
-
-            $busyRooms = $dayCourses
-                ->filter($overlapCheck)
-                ->pluck('room')
-                ->unique();
-
-            $availableRooms = $allRooms->diff($busyRooms)->values();
-            $suggestion = $availableRooms->isNotEmpty()
-                ? 'Ruangan yang tersedia di hari & jam tersebut: ' . $availableRooms->implode(', ') . '.'
-                : 'Semua ruangan terpakai pada hari & jam tersebut. Silakan pilih jam atau hari lain.';
-
-            return response()->json([
-                'success' => false,
-                'error_type' => 'room_conflict',
-                'available_rooms' => $availableRooms,
-                'message' => "Bentrok ruangan! {$request->room} sudah dipakai oleh {$clashingCourse->code} - {$clashingCourse->name} (Kelas {$clashingCourse->kelas}, {$clashingCourse->schedule}). {$suggestion}",
-            ], 422);
-        }
-
         $lecturerModel = $this->resolveLecturer(
             $request->input('lecturer_id') ? (int) $request->input('lecturer_id') : null,
             $request->input('lecturer')
         );
+
+        $conflict = $this->detectScheduleConflicts(
+            $request->day,
+            $request->time_start,
+            $request->time_end,
+            $request->room,
+            $lecturerModel
+        );
+
+        if ($conflict['has_conflict']) {
+            ActivityLog::create([
+                'user_id' => $user->id,
+                'portal' => $user->role === 'admin' ? 'admin' : 'kaprodi',
+                'title' => 'Notifikasi Bentrok Jadwal Kelas Baru',
+                'detail' => "Rencana kelas baru {$request->code} - {$request->name} ({$request->kelas}, {$request->day} {$request->time_start}-{$request->time_end} WIB): {$conflict['message']}",
+                'badge_type' => 'danger',
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'error_type' => $conflict['error_type'],
+                'room_conflict' => $conflict['room_conflict'],
+                'lecturer_conflict' => $conflict['lecturer_conflict'],
+                'available_rooms' => $conflict['available_rooms'],
+                'available_lecturers' => $conflict['available_lecturers'],
+                'notification' => [
+                    'title' => 'Notifikasi Bentrok Jadwal Kelas Baru',
+                    'type' => $conflict['error_type'],
+                    'message' => $conflict['message'],
+                ],
+                'message' => $conflict['message'],
+            ], 422);
+        }
 
         $schedule = "{$request->day}, {$request->time_start} - {$request->time_end} WIB";
 
@@ -314,13 +337,18 @@ class KaprodiController extends Controller
     public function evaluateQuota(Request $request, QuotaRequest $quotaRequest)
     {
         $request->validate([
-            'action' => 'required|in:tambah_kuota,buka_paralel,tolak',
+            'action' => 'required|in:tambah_kuota,buka_paralel,arahkan_mk_lain,tolak',
             'add_quota' => 'nullable|integer|min:1|max:200',
             'note' => 'nullable|string',
-            'parallel_class' => 'nullable|string',
-            'parallel_room' => 'nullable|string',
-            'parallel_lecturer' => 'nullable|string',
-            'parallel_schedule' => 'nullable|string',
+            'lecturer_willing' => 'nullable|boolean',
+            'parallel_class' => 'nullable|string|max:20',
+            'parallel_day' => 'nullable|string|max:20',
+            'parallel_time_start' => 'nullable|date_format:H:i',
+            'parallel_time_end' => 'nullable|date_format:H:i',
+            'parallel_room' => 'nullable|string|max:255',
+            'parallel_lecturer_id' => 'nullable|exists:lecturers,id',
+            'parallel_lecturer' => 'nullable|string|max:255',
+            'parallel_schedule' => 'nullable|string|max:255',
         ], [
             'add_quota.integer' => 'Jumlah penambahan kuota harus berupa angka bulat.',
             'add_quota.min' => 'Jumlah penambahan kuota minimal 1 kursi.',
@@ -333,7 +361,110 @@ class KaprodiController extends Controller
         $note = $request->note ?? '';
         $summaryMessage = '';
 
-        DB::transaction(function () use ($quotaRequest, $course, $action, $note, $request, $kaprodi, &$summaryMessage) {
+        $pendingCount = QuotaRequest::where('course_id', $course->id)
+            ->where('kaprodi_decision', 'pending')
+            ->count();
+        $effectiveWaitingCount = max($pendingCount, (int) $quotaRequest->system_peminat_count);
+        $alternativeCourses = $this->findAlternativeOpenCourses($course);
+        $alternativePayload = $alternativeCourses->map(fn (Course $alt) => [
+            'id' => $alt->id,
+            'code' => $alt->code,
+            'name' => $alt->name,
+            'kelas' => $alt->kelas,
+            'semester' => $alt->semester,
+            'remaining_seats' => max(0, $alt->quota - $alt->enrolled),
+            'schedule' => $alt->schedule,
+            'room' => $alt->room,
+        ])->values();
+
+        $parallelConfig = null;
+        if ($action === 'buka_paralel') {
+            if ($effectiveWaitingCount < self::EXTREME_WAITING_LIST_THRESHOLD) {
+                return response()->json([
+                    'success' => false,
+                    'error_type' => 'waiting_list_not_extreme',
+                    'waiting_count' => $effectiveWaitingCount,
+                    'threshold' => self::EXTREME_WAITING_LIST_THRESHOLD,
+                    'alternative_courses' => $alternativePayload,
+                    'message' => "Kelas paralel baru belum dapat dibuka karena jumlah waiting list ({$effectiveWaitingCount} mahasiswa) belum ekstrem (minimal " . self::EXTREME_WAITING_LIST_THRESHOLD . " mahasiswa). Arahkan mahasiswa untuk mengambil mata kuliah lain yang masih tersedia.",
+                ], 422);
+            }
+
+            if (!$request->boolean('lecturer_willing')) {
+                return response()->json([
+                    'success' => false,
+                    'error_type' => 'no_willing_lecturer',
+                    'alternative_courses' => $alternativePayload,
+                    'message' => 'Pembukaan kelas paralel baru dibatalkan karena belum ada dosen yang menyatakan bersedia mengampu kelas tambahan. Konfirmasikan kesediaan dosen atau arahkan mahasiswa mengambil mata kuliah lain.',
+                ], 422);
+            }
+
+            $parallelDay = trim((string) ($request->input('parallel_day') ?: 'Jumat'));
+            $parallelStart = trim((string) ($request->input('parallel_time_start') ?: '13:00'));
+            $parallelEnd = trim((string) ($request->input('parallel_time_end') ?: '15:30'));
+
+            if ($parallelEnd <= $parallelStart) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Jam selesai kelas paralel harus lebih akhir daripada jam mulai.',
+                ], 422);
+            }
+
+            $parallelLecturerModel = $this->resolveLecturer(
+                $request->input('parallel_lecturer_id') ? (int) $request->input('parallel_lecturer_id') : $course->lecturer_id,
+                $request->parallel_lecturer ?? $course->lecturer ?? 'Dr. Budi Dwi Satoto ST., M.Kom.'
+            );
+            $newRoom = trim((string) ($request->parallel_room ?: 'R. Gedung F-301'));
+
+            $conflict = $this->detectScheduleConflicts(
+                $parallelDay,
+                $parallelStart,
+                $parallelEnd,
+                $newRoom,
+                $parallelLecturerModel
+            );
+
+            if ($conflict['has_conflict']) {
+                ActivityLog::create([
+                    'user_id' => $kaprodi->id,
+                    'portal' => 'kaprodi',
+                    'title' => 'Notifikasi Bentrok Jadwal Kelas Baru',
+                    'detail' => "Rencana kelas paralel {$course->code} - {$course->name} ({$parallelDay} {$parallelStart}-{$parallelEnd} WIB): {$conflict['message']}",
+                    'badge_type' => 'danger',
+                ]);
+
+                return response()->json([
+                    'success' => false,
+                    'error_type' => $conflict['error_type'],
+                    'room_conflict' => $conflict['room_conflict'],
+                    'lecturer_conflict' => $conflict['lecturer_conflict'],
+                    'available_rooms' => $conflict['available_rooms'],
+                    'available_lecturers' => $conflict['available_lecturers'],
+                    'notification' => [
+                        'title' => 'Notifikasi Bentrok Jadwal Kelas Baru',
+                        'type' => $conflict['error_type'],
+                        'message' => $conflict['message'],
+                    ],
+                    'message' => $conflict['message'],
+                ], 422);
+            }
+
+            $parallelSchedule = $request->parallel_schedule
+                ?: "{$parallelDay}, " . str_replace(':', '.', $parallelStart) . ' - ' . str_replace(':', '.', $parallelEnd) . ' WIB';
+
+            $parallelConfig = [
+                'class' => $request->parallel_class ?: 'IF 7C',
+                'quota' => (int) ($request->add_quota ?? 40),
+                'lecturer_model' => $parallelLecturerModel,
+                'room' => $newRoom,
+                'day' => $parallelDay,
+                'time_start' => $parallelStart,
+                'time_end' => $parallelEnd,
+                'schedule' => $parallelSchedule,
+            ];
+        }
+
+        DB::transaction(function () use ($quotaRequest, $course, $action, $note, $request, $kaprodi, &$summaryMessage, $parallelConfig, $alternativeCourses, $effectiveWaitingCount) {
             if ($action === 'tambah_kuota') {
                 $addQuota = (int) ($request->add_quota ?? 15);
                 $oldQuota = $course->quota;
@@ -454,17 +585,14 @@ class KaprodiController extends Controller
                 ]);
 
             } elseif ($action === 'buka_paralel') {
-                $newClass = $request->parallel_class ?? 'IF 7C';
-                $newQuota = (int) ($request->add_quota ?? 40);
-                $parallelLecturerModel = $this->resolveLecturer(
-                    $request->input('parallel_lecturer_id') ? (int) $request->input('parallel_lecturer_id') : $course->lecturer_id,
-                    $request->parallel_lecturer ?? $course->lecturer ?? 'Dr. Budi Dwi Satoto ST., M.Kom.'
-                );
+                $newClass = $parallelConfig['class'];
+                $newQuota = $parallelConfig['quota'];
+                $parallelLecturerModel = $parallelConfig['lecturer_model'];
                 $newLecturer = $parallelLecturerModel->name;
-                $newRoom = $request->parallel_room ?? 'R. Gedung F-301';
-                $newSchedule = $request->parallel_schedule ?? 'Jumat, 13.00 - 15.30 WIB';
+                $newRoom = $parallelConfig['room'];
+                $newSchedule = $parallelConfig['schedule'];
 
-                $parallelId = $course->id . '-C';
+                $parallelId = $this->generateParallelCourseId($course);
                 Course::create([
                     'id' => $parallelId,
                     'code' => $course->code,
@@ -472,9 +600,9 @@ class KaprodiController extends Controller
                     'sks' => $course->sks,
                     'kelas' => $newClass,
                     'semester' => $course->semester,
-                    'day' => 'Jumat',
-                    'time_start' => '13:00',
-                    'time_end' => '15:30',
+                    'day' => $parallelConfig['day'],
+                    'time_start' => $parallelConfig['time_start'],
+                    'time_end' => $parallelConfig['time_end'],
                     'schedule' => $newSchedule,
                     'room' => $newRoom,
                     'lecturer_id' => $parallelLecturerModel->id,
@@ -482,9 +610,11 @@ class KaprodiController extends Controller
                     'enrolled' => 0,
                     'quota' => $newQuota,
                     'is_mandatory' => $course->is_mandatory,
+                    'prerequisite_course_code' => $course->prerequisite_course_code,
+                    'prerequisite_course_name' => $course->prerequisite_course_name,
                 ]);
 
-                $decisionNote = "Kaprodi menyetujui pembukaan kelas paralel baru ({$newClass}) dengan kuota {$newQuota} kursi di {$newRoom}. Pengampu: {$newLecturer}. " . $note;
+                $decisionNote = trim("Waiting list ekstrem ({$effectiveWaitingCount} mahasiswa >= " . self::EXTREME_WAITING_LIST_THRESHOLD . ") dan dosen bersedia mengampu: Kaprodi membuka kelas paralel baru ({$newClass}) dengan kuota {$newQuota} kursi di {$newRoom} ({$newSchedule}). Pengampu: {$newLecturer}. {$note}");
 
                 QuotaRequest::where('course_id', $course->id)
                     ->where('kaprodi_decision', 'pending')
@@ -501,7 +631,7 @@ class KaprodiController extends Controller
                     'sender_name' => $kaprodi->name,
                     'sender_role' => 'kaprodi',
                     'type' => 'kuota_dibuka',
-                    'message' => "Pengumuman Kaprodi: Kelas Paralel Baru ({$newClass}) untuk mata kuliah {$course->name} resmi dibuka! Kuota: {$newQuota} kursi. Jadwal: {$newSchedule} ({$newRoom}). Mahasiswa dipersilakan mengambil kelas di SIAKAD.",
+                    'message' => "Pengumuman Kaprodi: Karena lonjakan waiting list ekstrem, Kelas Paralel Baru ({$newClass}) untuk mata kuliah {$course->name} resmi dibuka! Kuota: {$newQuota} kursi. Pengampu: {$newLecturer}. Jadwal: {$newSchedule} ({$newRoom}). Mahasiswa dipersilakan mengambil kelas di SIAKAD.",
                     'is_active' => true,
                 ]);
 
@@ -509,34 +639,57 @@ class KaprodiController extends Controller
                     'user_id' => $kaprodi->id,
                     'portal' => 'kaprodi',
                     'title' => 'Pembukaan Kelas Paralel Baru',
-                    'detail' => "Kaprodi membuka kelas paralel {$newClass} untuk {$course->name} ({$newQuota} kursi). Sistem memperbarui katalog kelas.",
+                    'detail' => "Kaprodi membuka kelas paralel {$newClass} untuk {$course->name} ({$newQuota} kursi, pengampu {$newLecturer}, jadwal {$newSchedule} di {$newRoom}). Sistem memperbarui katalog kelas.",
                     'badge_type' => 'success',
                 ]);
 
+                $summaryMessage = "Kelas paralel {$newClass} untuk {$course->name} berhasil dibuka (Pengampu: {$newLecturer}, Jadwal: {$newSchedule} di {$newRoom}).";
+
             } else {
-                // Tolak pengajuan
-                $rejectionNote = "Pengajuan belum dapat disetujui: Kapasitas laboratorium dan beban mengajar dosen telah mencapai batas maksimal semester ini. " . $note;
+                // Waiting list tidak ekstrem / ditolak -> arahkan mahasiswa ke mata kuliah lain yang masih tersedia
+                $altText = $alternativeCourses->isNotEmpty()
+                    ? $alternativeCourses->map(fn (Course $alt) => "{$alt->code} - {$alt->name} ({$alt->kelas}, sisa " . max(0, $alt->quota - $alt->enrolled) . " kursi)")->implode('; ')
+                    : 'mata kuliah pilihan lain pada semester yang masih memiliki sisa kuota di katalog KRS';
+
+                $reasonPrefix = $effectiveWaitingCount < self::EXTREME_WAITING_LIST_THRESHOLD
+                    ? "Jumlah waiting list masih {$effectiveWaitingCount} mahasiswa (belum ekstrem, batas buka kelas baru minimal " . self::EXTREME_WAITING_LIST_THRESHOLD . " mahasiswa)."
+                    : 'Kapasitas kelas, ruangan, atau ketersediaan dosen belum memungkinkan penambahan kelas.';
+
+                $redirectNote = trim("{$reasonPrefix} Mahasiswa diarahkan untuk mengambil mata kuliah lain yang masih tersedia: {$altText}. {$note}");
 
                 $quotaRequest->update([
                     'kaprodi_decision' => 'rejected',
-                    'action_type' => 'ditolak',
-                    'kaprodi_response_note' => $rejectionNote,
+                    'action_type' => $action === 'arahkan_mk_lain' ? 'arahkan_mk_lain' : 'ditolak',
+                    'kaprodi_response_note' => $redirectNote,
                     'resolved_at' => now(),
                 ]);
+
+                if ($quotaRequest->user_id) {
+                    ActivityLog::create([
+                        'user_id' => $quotaRequest->user_id,
+                        'portal' => 'student',
+                        'title' => 'Arahan Pengambilan Mata Kuliah Lain',
+                        'detail' => "Pengajuan {$course->code} - {$course->name}: {$redirectNote}",
+                        'badge_type' => 'warning',
+                    ]);
+                }
 
                 ActivityLog::create([
                     'user_id' => $kaprodi->id,
                     'portal' => 'kaprodi',
-                    'title' => 'Evaluasi Kuota: Ditolak',
-                    'detail' => "Permintaan kuota untuk {$course->name} ditolak karena kendala kapasitas ruang/beban dosen.",
-                    'badge_type' => 'danger',
+                    'title' => 'Evaluasi Kuota: Diarahkan ke MK Lain',
+                    'detail' => "Pengajuan {$course->name} ({$quotaRequest->request_number}) diarahkan ke mata kuliah alternatif ({$altText}).",
+                    'badge_type' => 'warning',
                 ]);
+
+                $summaryMessage = "Pengajuan berhasil ditindaklanjuti: mahasiswa diarahkan mengambil mata kuliah alternatif ({$altText}).";
             }
         });
 
         return response()->json([
             'success' => true,
             'message' => $summaryMessage ?: 'Evaluasi pengajuan kuota berhasil diproses dan disimpan ke Sistem SIAKAD.',
+            'alternative_courses' => $alternativePayload,
             'course' => $course->fresh()
         ]);
     }
@@ -694,6 +847,103 @@ class KaprodiController extends Controller
                 'mbkm' => $mbkm->fresh()
             ]);
         }
+    }
+
+    private function detectScheduleConflicts(string $day, string $timeStart, string $timeEnd, string $room, Lecturer $lecturer): array
+    {
+        $dayCourses = Course::where('day', $day)->get();
+        $overlapCheck = fn (Course $c) => $c->time_start < $timeEnd && $c->time_end > $timeStart;
+        $overlappingCourses = $dayCourses->filter($overlapCheck);
+
+        $clashingRoomCourse = $overlappingCourses->firstWhere('room', $room);
+        $clashingLecturerCourse = $overlappingCourses->first(function (Course $c) use ($lecturer) {
+            return $c->lecturer_id === $lecturer->id
+                || strcasecmp(trim((string) $c->lecturer), trim($lecturer->name)) === 0;
+        });
+
+        if (!$clashingRoomCourse && !$clashingLecturerCourse) {
+            return [
+                'has_conflict' => false,
+                'room_conflict' => false,
+                'lecturer_conflict' => false,
+                'error_type' => null,
+                'available_rooms' => [],
+                'available_lecturers' => [],
+                'message' => '',
+            ];
+        }
+
+        $allRooms = Room::pluck('name')
+            ->merge(Course::pluck('room'))
+            ->unique()
+            ->sort()
+            ->values();
+        $busyRooms = $overlappingCourses->pluck('room')->unique();
+        $availableRooms = $allRooms->diff($busyRooms)->values();
+
+        $busyLecturerIds = $overlappingCourses->pluck('lecturer_id')->filter()->unique();
+        $busyLecturerNames = $overlappingCourses->pluck('lecturer')->filter()->map(fn ($n) => strtolower(trim((string) $n)))->unique();
+        $availableLecturers = Lecturer::orderBy('name')->get()
+            ->reject(function (Lecturer $lec) use ($busyLecturerIds, $busyLecturerNames) {
+                return $busyLecturerIds->contains($lec->id)
+                    || $busyLecturerNames->contains(strtolower(trim($lec->name)));
+            })
+            ->map(fn (Lecturer $lec) => ['id' => $lec->id, 'name' => $lec->name])
+            ->values();
+
+        $parts = [];
+        if ($clashingRoomCourse) {
+            $roomSuggestion = $availableRooms->isNotEmpty()
+                ? 'Ruangan tersedia di slot ini: ' . $availableRooms->implode(', ') . '.'
+                : 'Semua ruangan terpakai pada hari & jam tersebut.';
+            $parts[] = "Bentrok ruangan! {$room} sudah dipakai oleh {$clashingRoomCourse->code} - {$clashingRoomCourse->name} (Kelas {$clashingRoomCourse->kelas}, {$clashingRoomCourse->schedule}). {$roomSuggestion}";
+        }
+
+        if ($clashingLecturerCourse) {
+            $lecturerSuggestion = $availableLecturers->isNotEmpty()
+                ? 'Dosen yang tersedia di slot ini: ' . $availableLecturers->pluck('name')->implode(', ') . '.'
+                : 'Semua dosen terdaftar memiliki jadwal bentrok pada hari & jam tersebut.';
+            $parts[] = "Bentrok dosen! {$lecturer->name} sedang mengajar {$clashingLecturerCourse->code} - {$clashingLecturerCourse->name} (Kelas {$clashingLecturerCourse->kelas}, {$clashingLecturerCourse->schedule} di {$clashingLecturerCourse->room}). {$lecturerSuggestion}";
+        }
+
+        $errorType = match (true) {
+            $clashingRoomCourse && $clashingLecturerCourse => 'schedule_conflict',
+            (bool) $clashingRoomCourse => 'room_conflict',
+            default => 'lecturer_conflict',
+        };
+
+        return [
+            'has_conflict' => true,
+            'room_conflict' => (bool) $clashingRoomCourse,
+            'lecturer_conflict' => (bool) $clashingLecturerCourse,
+            'error_type' => $errorType,
+            'available_rooms' => $availableRooms,
+            'available_lecturers' => $availableLecturers,
+            'message' => implode(' ', $parts),
+        ];
+    }
+
+    private function findAlternativeOpenCourses(Course $excludedCourse, int $limit = 3)
+    {
+        return Course::where('id', '!=', $excludedCourse->id)
+            ->whereRaw('enrolled < quota')
+            ->orderByRaw('CASE WHEN semester = ? THEN 0 ELSE 1 END', [$excludedCourse->semester])
+            ->orderBy('semester')
+            ->orderBy('code')
+            ->take($limit)
+            ->get();
+    }
+
+    private function generateParallelCourseId(Course $course): string
+    {
+        foreach (['C', 'D', 'E', 'F', 'G'] as $suffix) {
+            $candidate = "{$course->id}-{$suffix}";
+            if (!Course::where('id', $candidate)->exists()) {
+                return $candidate;
+            }
+        }
+
+        return "{$course->id}-" . strtoupper(substr(uniqid(), -3));
     }
 
     private function resolveLecturer(?int $lecturerId, ?string $lecturerName): Lecturer

@@ -228,15 +228,6 @@
                         </span>
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a href="{{ route('dosen.monitoring') }}" id="dsnNavBtn_monitoring" class="sidebar-nav-btn nav-link {{ request()->routeIs('dosen.monitoring') ? 'nav-item-active' : 'collapsed' }}">
-                        <span class="flex items-center">
-                            <x-icon name="chart-bar" class="nav-link-icon" />
-                            <span>Monitoring Kuota</span>
-                        </span>
-                    </a>
-                </li>
-
             @elseif(in_array($currentRole, ['kaprodi', 'admin']))
                 <li class="nav-item">
                     <a href="{{ route($navPrefix . '.kuota') }}" id="kpNavBtn_quota" class="sidebar-nav-btn nav-link {{ request()->routeIs('*.kuota') ? 'nav-item-active' : 'collapsed' }}">
@@ -281,6 +272,14 @@
                         <span class="flex items-center">
                             <x-icon name="building-office" class="nav-link-icon" />
                             <span>Distribusi Ruangan</span>
+                        </span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route($navPrefix . '.monitoring') }}" id="kpNavBtn_monitoring" class="sidebar-nav-btn nav-link {{ request()->routeIs('*.monitoring') ? 'nav-item-active' : 'collapsed' }}">
+                        <span class="flex items-center">
+                            <x-icon name="chart-bar" class="nav-link-icon" />
+                            <span>Monitoring Kuota</span>
                         </span>
                     </a>
                 </li>

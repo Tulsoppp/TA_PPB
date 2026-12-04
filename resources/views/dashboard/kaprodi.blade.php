@@ -107,13 +107,28 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#ebeef4] pb-2">
                     <div>
                         <h5 class="nice-card-title pb-1!">Evaluasi Permintaan Kuota Penuh</h5>
-                        <p class="text-[12px] text-[#899bbd] m-0">&lt; 10 peminat: tambah kuota (jumlah kursi custom) &middot; &ge; 10 peminat: buka kelas paralel</p>
+                        <p class="text-[12px] text-[#899bbd] m-0">
+                            Waiting list ekstrem (&ge; {{ $extremeWaitingThreshold }} antrean): buka kelas paralel jika ada dosen bersedia &middot; Waiting list tidak ekstrem (&lt; {{ $extremeWaitingThreshold }} antrean): arahkan ke mata kuliah lain / tambah kuota
+                        </p>
                     </div>
+                </div>
+
+                <div class="p-3 rounded-[5px] bg-[#f6f9ff] border border-[#ebeef4] text-xs text-[#012970] flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <strong>Aturan Kebijakan Kaprodi:</strong> Kelas paralel baru hanya dapat dibuka saat antrean waiting list mencapai kondisi <strong>ekstrem (&ge; {{ $extremeWaitingThreshold }} mahasiswa)</strong> <em>dan</em> tersedia dosen pengampu yang menyatakan bersedia tanpa bentrok jadwal. Jika belum ekstrem, mahasiswa diarahkan mengambil mata kuliah lain yang masih memiliki kuota.
+                    </div>
+                    <span class="px-2.5 py-1 rounded font-mono font-bold badge-soft-primary shrink-0">
+                        Batas Ekstrem: &ge; {{ $extremeWaitingThreshold }} Mhs
+                    </span>
                 </div>
 
                 <div class="space-y-4">
                     @forelse($quotaRequests as $qr)
-                        @php $isPending = $qr->kaprodi_decision === 'pending'; @endphp
+                        @php
+                            $isPending = $qr->kaprodi_decision === 'pending';
+                            $effectiveWaiting = (int) ($qr->effective_waiting_count ?? $qr->system_peminat_count ?? 1);
+                            $isExtremeWaiting = (bool) ($qr->is_extreme_waiting ?? ($effectiveWaiting >= $extremeWaitingThreshold));
+                        @endphp
                         <div class="p-5 rounded-[5px] border {{ $isPending ? 'border-[#ffd5b8] bg-[#ffecdf]/35' : 'border-[#ebeef4] bg-[#f6f9ff]' }} space-y-3 text-[13px]">
                             <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                                 <div>
@@ -136,8 +151,13 @@
                                                 Prioritas Antrean #{{ $qr->queue_position }}
                                             </span>
                                         @endif
+                                        @if($isPending)
+                                            <span class="px-2.5 py-1 rounded-[4px] font-bold text-[11px] {{ $isExtremeWaiting ? 'badge-soft-danger' : 'badge-soft-warning' }}">
+                                                {{ $isExtremeWaiting ? "Waiting List Ekstrem ({$effectiveWaiting} Mhs)" : "Waiting List Tidak Ekstrem ({$effectiveWaiting}/{$extremeWaitingThreshold})" }}
+                                            </span>
+                                        @endif
                                         <span class="px-2.5 py-1 rounded-[4px] font-bold text-[11px] {{ $isPending ? 'badge-soft-warning' : ($qr->kaprodi_decision === 'rejected' ? 'badge-soft-danger' : 'badge-soft-success') }}">
-                                            {{ $isPending ? 'Menunggu Evaluasi Kaprodi' : ($qr->kaprodi_decision === 'rejected' ? 'Ditolak' : 'Disetujui & Kuota Diperbarui') }}
+                                            {{ $isPending ? 'Menunggu Evaluasi Kaprodi' : ($qr->kaprodi_decision === 'rejected' ? ($qr->action_type === 'arahkan_mk_lain' ? 'Diarahkan ke MK Lain' : 'Ditolak') : 'Disetujui & Kuota Diperbarui') }}
                                         </span>
                                     </div>
                                     <span class="text-[11px] font-mono text-[#919191]">{{ $qr->created_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y, H:i') }} WIB</span>
@@ -149,59 +169,72 @@
                                     <x-icon name="check-badge" class="w-4 h-4 text-[#4154f1] shrink-0" />
                                     <span>{{ $qr->system_validation_note ?? 'Lolos Validasi Otomatis: Mahasiswa aktif Semester 5 & membutuhkan mata kuliah ini.' }}</span>
                                 </div>
-                                <span class="font-bold font-mono badge-soft-primary px-2.5 py-0.5 rounded">
-                                    Peminat: {{ $qr->system_peminat_count }} Mhs
+                                <span class="font-bold font-mono {{ $isExtremeWaiting ? 'badge-soft-danger' : 'badge-soft-primary' }} px-2.5 py-0.5 rounded">
+                                    Waiting List: {{ $effectiveWaiting }} Mhs
                                 </span>
                             </div>
 
                             <p class="text-[#444444] italic m-0">"{{ $qr->notes }}"</p>
 
                             @if($qr->kaprodi_response_note)
-                                <div class="p-3 rounded-[4px] bg-[#e0f8e9] border border-[#b8f0cd] text-[#198754] text-xs">
+                                <div class="p-3 rounded-[4px] {{ $qr->kaprodi_decision === 'rejected' ? 'bg-[#fff3cd] border-[#ffe69c] text-[#664d03]' : 'bg-[#e0f8e9] border-[#b8f0cd] text-[#198754]' }} border text-xs">
                                     <strong>Catatan Tindak Lanjut Kaprodi:</strong> {{ $qr->kaprodi_response_note }}
                                 </div>
                             @endif
 
                             @if($isPending)
-                                <div class="pt-3 border-t border-[#ebeef4] flex flex-wrap items-center gap-2">
-                                    <div class="inline-flex items-center gap-1.5 bg-white border border-[#dfe2fe] rounded-[4px] p-1">
-                                        <label for="customAddQuota_{{ $qr->id }}" class="text-[11px] font-bold text-[#012970] pl-2">Tambah</label>
-                                        <input
-                                            type="number"
-                                            id="customAddQuota_{{ $qr->id }}"
-                                            min="1"
-                                            max="200"
-                                            value="15"
-                                            aria-label="Jumlah penambahan kuota kursi"
-                                            class="w-16 px-2 py-1 text-xs font-mono font-bold text-[#012970] border border-[#ced4da] rounded-[3px] focus:outline-none focus:border-[#4154f1]"
-                                        />
-                                        <span class="text-[11px] font-semibold text-[#51678f] pr-1">Kursi</span>
+                                <div class="pt-3 border-t border-[#ebeef4] space-y-2.5">
+                                    @if(!$isExtremeWaiting)
+                                        <div class="p-2.5 rounded-[4px] bg-[#fff3cd]/70 border border-[#ffe69c] text-[#664d03] text-xs">
+                                            <strong>Rekomendasi Sistem:</strong> Waiting list saat ini (<strong>{{ $effectiveWaiting }} mahasiswa</strong>) belum ekstrem (&lt; {{ $extremeWaitingThreshold }}). Pembukaan kelas paralel dinonaktifkan; silakan arahkan mahasiswa mengambil mata kuliah alternatif lain yang masih tersedia atau tambah kursi secukupnya.
+                                        </div>
+                                    @else
+                                        <div class="p-2.5 rounded-[4px] bg-[#f8d7da]/55 border border-[#f5c2c7] text-[#842029] text-xs">
+                                            <strong>Kondisi Waiting List Ekstrem ({{ $effectiveWaiting }} &ge; {{ $extremeWaitingThreshold }} Mhs):</strong> Anda dapat membuka kelas paralel baru apabila ada dosen pengampu yang bersedia dan jadwal tidak bentrok.
+                                        </div>
+                                    @endif
+
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <div class="inline-flex items-center gap-1.5 bg-white border border-[#dfe2fe] rounded-[4px] p-1">
+                                            <label for="customAddQuota_{{ $qr->id }}" class="text-[11px] font-bold text-[#012970] pl-2">Tambah</label>
+                                            <input
+                                                type="number"
+                                                id="customAddQuota_{{ $qr->id }}"
+                                                min="1"
+                                                max="200"
+                                                value="15"
+                                                aria-label="Jumlah penambahan kuota kursi"
+                                                class="w-16 px-2 py-1 text-xs font-mono font-bold text-[#012970] border border-[#ced4da] rounded-[3px] focus:outline-none focus:border-[#4154f1]"
+                                            />
+                                            <span class="text-[11px] font-semibold text-[#51678f] pr-1">Kursi</span>
+                                            <button
+                                                type="button"
+                                                onclick="executeQuotaDecision('{{ $qr->id }}', 'tambah_kuota', '{{ addslashes($qr->course->name) }}')"
+                                                class="py-1.5 px-3 btn-nice-primary text-xs inline-flex items-center gap-1.5"
+                                            >
+                                                <x-icon name="plus-circle" class="w-4 h-4" />
+                                                <span>Tambah Kuota</span>
+                                            </button>
+                                        </div>
+
                                         <button
                                             type="button"
-                                            onclick="executeQuotaDecision('{{ $qr->id }}', 'tambah_kuota', '{{ addslashes($qr->course->name) }}')"
-                                            class="py-1.5 px-3 btn-nice-primary text-xs inline-flex items-center gap-1.5"
+                                            onclick="openParallelClassModal('{{ $qr->id }}', '{{ addslashes($qr->course->name) }}', '{{ addslashes($qr->course->code) }}', '{{ $qr->course->lecturer_id }}', {{ $isExtremeWaiting ? 'true' : 'false' }}, {{ $effectiveWaiting }})"
+                                            class="py-2 px-3.5 text-xs inline-flex items-center gap-1.5 {{ $isExtremeWaiting ? 'btn-nice-navy' : 'rounded-[4px] border border-[#cbd5e1] bg-slate-100 text-slate-500 cursor-not-allowed' }}"
                                         >
-                                            <x-icon name="plus-circle" class="w-4 h-4" />
-                                            <span>Tambah Kuota</span>
+                                            <x-icon name="plus" class="w-4 h-4" />
+                                            <span>{{ $isExtremeWaiting ? 'Buka Kelas Paralel (Konfirmasi Dosen)' : "Buka Kelas Paralel (Butuh ≥ {$extremeWaitingThreshold} Mhs)" }}</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onclick="promptRejectQuota('{{ $qr->id }}', '{{ addslashes($qr->course->name) }}', '{{ $qr->course_id }}', {{ $isExtremeWaiting ? 'true' : 'false' }})"
+                                            class="py-2 px-3.5 btn-nice-danger-soft text-xs inline-flex items-center gap-1.5"
+                                        >
+                                            <x-icon name="arrow-uturn-right" class="w-4 h-4" />
+                                            <span>{{ $isExtremeWaiting ? 'Tolak & Arahkan MK Lain' : 'Arahkan ke MK Lain' }}</span>
                                         </button>
                                     </div>
-
-                                    <button
-                                        type="button"
-                                        onclick="executeQuotaDecision('{{ $qr->id }}', 'buka_paralel', '{{ addslashes($qr->course->name) }}', 40)"
-                                        class="py-2 px-3.5 btn-nice-navy text-xs inline-flex items-center gap-1.5"
-                                    >
-                                        <x-icon name="plus" class="w-4 h-4" />
-                                        <span>Buka Kelas Paralel Baru (IF 7C)</span>
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onclick="promptRejectQuota('{{ $qr->id }}', '{{ addslashes($qr->course->name) }}')"
-                                        class="py-2 px-3.5 btn-nice-danger-soft text-xs"
-                                    >
-                                        Tolak Pengajuan
-                                    </button>
                                 </div>
                             @endif
                         </div>
@@ -628,6 +661,7 @@
                                                 class="lecturer-option-btn w-full text-left px-3 py-2 transition flex items-center justify-between gap-2 {{ $isLecSelected ? 'bg-[#f6f6fe]' : 'hover:bg-[#f6f9ff]' }}"
                                             >
                                                 <span class="font-semibold text-xs text-[#012970] leading-snug truncate">{{ $lec->name }}</span>
+                                                <span class="lecturer-conflict-badge hidden text-[10px] font-bold px-1.5 py-0.5 rounded badge-soft-danger shrink-0">Bentrok</span>
                                                 <span class="lecturer-check-icon {{ $isLecSelected ? '' : 'hidden' }} text-[#4154f1] shrink-0">
                                                     <x-icon name="check" class="w-4 h-4" />
                                                 </span>
@@ -655,7 +689,26 @@
                         </select>
                     </div>
 
+                    <div id="kpConflictNotificationBanner" role="alert" class="hidden p-3.5 rounded-[5px] border border-[#f5c2c7] bg-[#f8d7da] text-[#842029] text-xs space-y-2 shadow-xs">
+                        <div class="flex items-start gap-2">
+                            <x-icon name="exclamation-triangle" class="w-5 h-5 text-[#dc3545] shrink-0 mt-0.5" />
+                            <div class="space-y-1 flex-1">
+                                <div class="font-bold text-[13px]" id="kpConflictBannerTitle">Notifikasi Bentrok Jadwal Kelas Baru (Dosen / Ruangan)</div>
+                                <div id="kpConflictBannerBody"></div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div id="addMkRoomStatus" class="p-3 rounded-[5px] text-xs border"></div>
+
+                    @if(isset($recentConflictAlerts) && $recentConflictAlerts->isNotEmpty())
+                        <div class="p-3 rounded-[5px] bg-[#fff3cd]/65 border border-[#ffe69c] text-[#664d03] text-xs space-y-1">
+                            <div class="font-bold">Riwayat Notifikasi Bentrok Jadwal Kelas Baru Terakhir:</div>
+                            @foreach($recentConflictAlerts as $alertLog)
+                                <div class="text-[11px]">&bull; {{ $alertLog->detail }} ({{ $alertLog->created_at->timezone('Asia/Jakarta')->format('H:i') }} WIB)</div>
+                            @endforeach
+                        </div>
+                    @endif
 
                     <div class="pt-1">
                         <button type="submit" class="py-2.5 px-5 btn-nice-primary text-[13px] inline-flex items-center gap-1.5">
@@ -813,10 +866,85 @@
     </div>
     @endif
 
+    @if($currentPage === 'monitoring')
+    <!-- 6. TAB 5: MONITORING KUOTA & KAPASITAS KELAS (KHUSUS KAPRODI) -->
+    <div id="kpView_monitoring" class="kp-view space-y-6">
+        <div class="pagetitle">
+            <h1>Monitoring Kapasitas Kelas</h1>
+            <nav aria-label="Breadcrumb">
+                <ol class="nice-breadcrumb mb-0!">
+                    <li><a href="{{ route($portalHomeRoute) }}">Beranda</a></li>
+                    <li class="breadcrumb-sep">/</li>
+                    <li class="active">Monitoring Kuota</li>
+                </ol>
+            </nav>
+        </div>
+
+        <div class="nice-card">
+            <div class="nice-card-body space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#ebeef4] pb-3">
+                    <div>
+                        <h5 class="nice-card-title pb-1!">Monitoring Kapasitas Kelas</h5>
+                        <p class="text-[12px] text-[#899bbd] m-0">Hak akses khusus Kaprodi untuk memantau keterisian kursi, status penuh, dan antrean waiting list ekstrem per mata kuliah.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="{{ route($routePrefix . '.kuota') }}" class="py-1.5 px-3 btn-nice-primary text-xs inline-flex items-center gap-1.5">
+                            <x-icon name="arrow-trending-up" class="w-4 h-4" />
+                            <span>Evaluasi Kuota ({{ $stats['pending_quota_requests'] }})</span>
+                        </a>
+                        <a href="{{ route($routePrefix . '.jadwal_mk') }}" class="py-1.5 px-3 btn-nice-navy text-xs inline-flex items-center gap-1.5">
+                            <x-icon name="plus-circle" class="w-4 h-4" />
+                            <span>Tambah Kelas Baru</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    @foreach($allCourses as $c)
+                        @php
+                            $isFull = $c->enrolled >= $c->quota;
+                            $pct = $c->quota > 0 ? min(100, round(($c->enrolled / $c->quota) * 100)) : 0;
+                            $waitingCnt = (int) ($pendingCountsByCourse[$c->id] ?? 0);
+                            $isExtreme = $waitingCnt >= $extremeWaitingThreshold;
+                        @endphp
+                        <div class="p-4 rounded-[5px] border {{ $isFull ? 'border-[#f5c2c7] bg-[#f8d7da]/25' : 'border-[#ebeef4] bg-[#f6f9ff]' }} space-y-2 text-[13px]">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="font-mono text-[11px] text-[#4154f1] font-bold">{{ $c->code }} &middot; {{ $c->kelas }}</span>
+                                    <h3 class="font-bold text-[#012970] leading-snug text-[14px] m-0">{{ $c->name }}</h3>
+                                </div>
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold shrink-0 {{ $isFull ? 'badge-soft-danger' : 'badge-soft-primary' }}">
+                                    {{ $c->enrolled }}/{{ $c->quota }}
+                                </span>
+                            </div>
+                            <div class="text-[12px] text-[#777777]">{{ $c->schedule }} ({{ $c->room }})</div>
+                            <div class="text-[11px] text-[#51678f] truncate">Dosen: {{ $c->lecturer }}</div>
+                            <div class="w-full nice-progress-track h-1.5">
+                                <div class="h-1.5 rounded-full {{ $isFull ? 'bg-[#dc3545]' : 'nice-progress-fill' }}" style="width: {{ $pct }}%"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] pt-0.5">
+                                <span class="font-semibold {{ $isFull ? 'text-[#dc3545]' : 'text-[#198754]' }}">
+                                    {{ $isFull ? 'Kuota Penuh (100%)' : 'Sisa ' . max(0, $c->quota - $c->enrolled) . ' Kursi (' . $pct . '%)' }}
+                                </span>
+                                @if($waitingCnt > 0)
+                                    <span class="px-2 py-0.5 rounded font-bold {{ $isExtreme ? 'badge-soft-danger' : 'badge-soft-warning' }}">
+                                        Antrean: {{ $waitingCnt }} {{ $isExtreme ? '(Ekstrem)' : '' }}
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
+
 </section>
 
 @php
     $kaprodiSchedulesJson = $allCourses->map(fn($c) => [
+        'id' => $c->id,
         'code' => $c->code,
         'name' => $c->name,
         'kelas' => $c->kelas,
@@ -824,18 +952,63 @@
         'time_start' => $c->time_start,
         'time_end' => $c->time_end,
         'room' => $c->room,
+        'lecturer_id' => $c->lecturer_id,
+        'lecturer' => $c->lecturer,
+    ])->values();
+    $kaprodiLecturersJson = $lecturers->map(fn($l) => ['id' => $l->id, 'name' => $l->name])->values();
+    $kaprodiRoomsJson = $rooms->pluck('name')->merge($allCourses->pluck('room'))->unique()->sort()->values();
+    $kaprodiOpenAlternativesJson = ($openAlternativeCourses ?? collect())->map(fn($c) => [
+        'id' => $c->id,
+        'code' => $c->code,
+        'name' => $c->name,
+        'kelas' => $c->kelas,
+        'semester' => $c->semester,
+        'remaining' => max(0, $c->quota - $c->enrolled),
+        'schedule' => $c->schedule,
     ])->values();
 @endphp
 
 <script>
     const kaprodiCoursesSchedule = @json($kaprodiSchedulesJson);
+    const kaprodiLecturers = @json($kaprodiLecturersJson);
+    const kaprodiRooms = @json($kaprodiRoomsJson);
+    const kaprodiOpenAlternatives = @json($kaprodiOpenAlternativesJson);
+    const EXTREME_WAITING_THRESHOLD = @json($extremeWaitingThreshold ?? 3);
+
+    function findScheduleConflictsForSlot(day, start, end, room, lecturerId, lecturerName = '') {
+        const overlapping = kaprodiCoursesSchedule.filter(c =>
+            c.day === day && start < c.time_end && end > c.time_start
+        );
+
+        const roomClash = overlapping.find(c => c.room === room) || null;
+        const normName = String(lecturerName || '').trim().toLowerCase();
+        const lecturerClash = overlapping.find(c =>
+            (lecturerId && String(c.lecturer_id) === String(lecturerId)) ||
+            (normName && String(c.lecturer || '').trim().toLowerCase() === normName)
+        ) || null;
+
+        const busyRooms = new Set(overlapping.map(c => c.room));
+        const freeRooms = kaprodiRooms.filter(r => !busyRooms.has(r));
+
+        const busyLecturerIds = new Set(overlapping.map(c => String(c.lecturer_id || '')));
+        const busyLecturerNames = new Set(overlapping.map(c => String(c.lecturer || '').trim().toLowerCase()));
+        const freeLecturers = kaprodiLecturers.filter(l =>
+            !busyLecturerIds.has(String(l.id)) && !busyLecturerNames.has(l.name.trim().toLowerCase())
+        );
+
+        return { overlapping, roomClash, lecturerClash, freeRooms, freeLecturers };
+    }
 
     function updateKaprodiRoomAvailability(autoSelectFree = true) {
         const dayEl = document.getElementById('addMkDay');
         const startEl = document.getElementById('addMkStart');
         const endEl = document.getElementById('addMkEnd');
         const roomEl = document.getElementById('addMkRoom');
+        const lecIdEl = document.getElementById('addMkLecturerId');
+        const lecLabelEl = document.getElementById('addMkLecturerLabel');
         const statusEl = document.getElementById('addMkRoomStatus');
+        const bannerEl = document.getElementById('kpConflictNotificationBanner');
+        const bannerBodyEl = document.getElementById('kpConflictBannerBody');
         if (!dayEl || !startEl || !endEl || !roomEl || !statusEl) return;
 
         const day = dayEl.value;
@@ -843,24 +1016,28 @@
         const end = endEl.value;
 
         if (!start || !end || end <= start) {
+            if (bannerEl) bannerEl.classList.add('hidden');
             statusEl.className = 'p-3 rounded-[5px] text-xs border bg-[#fff3cd] border-[#ffe69c] text-[#664d03]';
-            statusEl.textContent = 'Pastikan Jam Selesai lebih akhir daripada Jam Mulai untuk memeriksa ketersediaan ruangan.';
+            statusEl.textContent = 'Pastikan Jam Selesai lebih akhir daripada Jam Mulai untuk memeriksa ketersediaan ruangan dan dosen.';
             return;
         }
 
-        const busyMap = {};
-        kaprodiCoursesSchedule.forEach(c => {
-            if (c.day === day && start < c.time_end && end > c.time_start) {
-                busyMap[c.room] = c;
-            }
+        const overlapping = kaprodiCoursesSchedule.filter(c => c.day === day && start < c.time_end && end > c.time_start);
+        const busyRoomMap = {};
+        const busyLecById = {};
+        const busyLecByName = {};
+        overlapping.forEach(c => {
+            busyRoomMap[c.room] = c;
+            if (c.lecturer_id) busyLecById[String(c.lecturer_id)] = c;
+            if (c.lecturer) busyLecByName[String(c.lecturer).trim().toLowerCase()] = c;
         });
 
         const freeRooms = [];
         Array.from(roomEl.options).forEach(opt => {
             const roomName = opt.value;
-            if (busyMap[roomName]) {
+            if (busyRoomMap[roomName]) {
                 opt.disabled = true;
-                opt.textContent = `${roomName} — Terpakai (${busyMap[roomName].code} ${busyMap[roomName].kelas})`;
+                opt.textContent = `${roomName} — Terpakai (${busyRoomMap[roomName].code} ${busyRoomMap[roomName].kelas})`;
             } else {
                 opt.disabled = false;
                 opt.textContent = `${roomName} (Tersedia)`;
@@ -868,23 +1045,58 @@
             }
         });
 
-        if (autoSelectFree && busyMap[roomEl.value] && freeRooms.length > 0) {
+        if (autoSelectFree && busyRoomMap[roomEl.value] && freeRooms.length > 0) {
             roomEl.value = freeRooms[0];
         }
 
+        document.querySelectorAll('.lecturer-option-btn').forEach(btn => {
+            const lid = String(btn.getAttribute('data-id') || '');
+            const lname = String(btn.getAttribute('data-name') || '').trim().toLowerCase();
+            const badge = btn.querySelector('.lecturer-conflict-badge');
+            const clash = busyLecById[lid] || busyLecByName[lname] || null;
+            if (badge) {
+                if (clash) {
+                    badge.textContent = `Bentrok (${clash.code})`;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+        });
+
         const currentRoom = roomEl.value;
-        if (busyMap[currentRoom]) {
-            const c = busyMap[currentRoom];
-            const buttonsHtml = freeRooms.map(r => `<button type="button" onclick="selectKaprodiRoom('${r.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded bg-white border border-[#198754] text-[#146c43] font-semibold hover:bg-[#d1e7dd]">${r}</button>`).join(' ');
-            statusEl.className = 'p-3 rounded-[5px] text-xs border bg-[#f8d7da] border-[#f5c2c7] text-[#842029] space-y-2';
-            statusEl.innerHTML = `<div><strong>Bentrok Ruangan:</strong> ${currentRoom} terpakai oleh <strong>${c.code} - ${c.name}</strong> (${c.kelas}, ${c.time_start}-${c.time_end} WIB).</div>` +
-                (freeRooms.length > 0
-                    ? `<div class="flex flex-wrap items-center gap-1.5"><span>Opsi ruangan tersedia:</span> ${buttonsHtml}</div>`
-                    : `<div>Semua ruangan sedang terpakai pada jam tersebut. Silakan pilih hari atau jam lain.</div>`);
+        const currentLecId = lecIdEl ? String(lecIdEl.value || '') : '';
+        const currentLecName = lecLabelEl ? String(lecLabelEl.textContent || '').trim() : '';
+        const { roomClash, lecturerClash, freeLecturers } = findScheduleConflictsForSlot(
+            day, start, end, currentRoom, currentLecId, currentLecName
+        );
+
+        const roomButtonsHtml = freeRooms.map(r => `<button type="button" onclick="selectKaprodiRoom('${r.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded bg-white border border-[#198754] text-[#146c43] font-semibold hover:bg-[#d1e7dd]">${r}</button>`).join(' ');
+        const lecButtonsHtml = freeLecturers.slice(0, 5).map(l => `<button type="button" onclick="selectKaprodiLecturer('${l.id}')" class="px-2 py-0.5 rounded bg-white border border-[#198754] text-[#146c43] font-semibold hover:bg-[#d1e7dd]">${l.name}</button>`).join(' ');
+
+        if (roomClash || lecturerClash) {
+            const alertParts = [];
+            if (roomClash) {
+                alertParts.push(`<div><strong>Bentrok Ruangan:</strong> ${currentRoom} sudah dipakai oleh <strong>${roomClash.code} - ${roomClash.name}</strong> (${roomClash.kelas}, ${roomClash.time_start}-${roomClash.time_end} WIB).</div>`);
+            }
+            if (lecturerClash) {
+                alertParts.push(`<div><strong>Bentrok Dosen Pengampu:</strong> ${currentLecName} sedang mengajar <strong>${lecturerClash.code} - ${lecturerClash.name}</strong> (${lecturerClash.kelas}, ${lecturerClash.time_start}-${lecturerClash.time_end} WIB di ${lecturerClash.room}).</div>`);
+            }
+
+            if (bannerEl && bannerBodyEl) {
+                bannerEl.classList.remove('hidden');
+                bannerBodyEl.innerHTML = alertParts.join('') +
+                    (roomClash && freeRooms.length > 0 ? `<div class="mt-1.5 flex flex-wrap items-center gap-1.5"><span>Opsi ruangan kosong:</span> ${roomButtonsHtml}</div>` : '') +
+                    (lecturerClash && freeLecturers.length > 0 ? `<div class="mt-1.5 flex flex-wrap items-center gap-1.5"><span>Opsi dosen kosong:</span> ${lecButtonsHtml}</div>` : '');
+            }
+
+            statusEl.className = 'p-3 rounded-[5px] text-xs border bg-[#f8d7da] border-[#f5c2c7] text-[#842029] space-y-1.5';
+            statusEl.innerHTML = alertParts.join('');
         } else {
+            if (bannerEl) bannerEl.classList.add('hidden');
             const freeListText = freeRooms.length > 0 ? freeRooms.join(', ') : '-';
             statusEl.className = 'p-3 rounded-[5px] text-xs border bg-[#e0f8e9] border-[#b8f0cd] text-[#146c43]';
-            statusEl.innerHTML = `<strong>Ruangan Tersedia:</strong> ${currentRoom} kosong pada ${day}, ${start} - ${end} WIB. Opsi kosong lainnya: <span class="font-semibold">${freeListText}</span>.`;
+            statusEl.innerHTML = `<strong>Jadwal &amp; Dosen Aman (Tidak Bentrok):</strong> ${currentRoom} dan ${currentLecName || 'Dosen terpilih'} tersedia pada ${day}, ${start} - ${end} WIB. Opsi ruang kosong lainnya: <span class="font-semibold">${freeListText}</span>.`;
         }
     }
 
@@ -1040,6 +1252,7 @@
         });
 
         toggleLecturerDropdown(false);
+        updateKaprodiRoomAvailability(false);
     }
 
     function handleLecturerSearchKeydown(event) {
@@ -1064,6 +1277,160 @@
         }
     });
 
+    function openParallelClassModal(requestId, courseName, courseCode, defaultLecturerId, isExtreme, waitingCount) {
+        if (!isExtreme) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Waiting List Belum Ekstrem',
+                html: `<div class="text-left text-xs space-y-2">
+                    <p>Permintaan waiting list untuk <strong>${courseCode} - ${courseName}</strong> saat ini berjumlah <strong>${waitingCount} mahasiswa</strong> (batas ekstrem minimal <strong>${EXTREME_WAITING_THRESHOLD} mahasiswa</strong>).</p>
+                    <p class="font-semibold text-[#664d03]">Sesuai aturan, silakan gunakan tombol <strong>"Arahkan ke MK Lain"</strong> untuk menyarankan mata kuliah alternatif yang masih tersedia.</p>
+                </div>`,
+                confirmButtonColor: '#4154f1',
+                confirmButtonText: 'Mengerti'
+            });
+            return;
+        }
+
+        const lecturerOpts = kaprodiLecturers.map(l =>
+            `<option value="${l.id}" ${String(l.id) === String(defaultLecturerId) ? 'selected' : ''}>${l.name}</option>`
+        ).join('');
+        const roomOpts = kaprodiRooms.map(r =>
+            `<option value="${r}" ${r === 'R. Gedung F-301' ? 'selected' : ''}>${r}</option>`
+        ).join('');
+
+        Swal.fire({
+            title: `Buka Kelas Paralel: ${courseName}`,
+            width: '600px',
+            html: `<div class="text-left text-xs space-y-3">
+                <div class="p-2.5 rounded bg-[#e0f8e9] border border-[#b8f0cd] text-[#146c43]">
+                    Waiting list mencapai kategori <strong>Ekstrem (${waitingCount} mahasiswa)</strong>. Kelas paralel baru hanya dibuka apabila ada dosen yang bersedia dan jadwal tidak bentrok.
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-[#012970] mb-1">Nama Kelas Paralel</label>
+                        <input id="swalParallelClass" value="IF 7C" class="w-full px-2.5 py-1.5 border border-[#ced4da] rounded text-xs" />
+                    </div>
+                    <div>
+                        <label class="block font-bold text-[#012970] mb-1">Kuota Kursi</label>
+                        <input id="swalParallelQuota" type="number" min="10" max="100" value="40" class="w-full px-2.5 py-1.5 border border-[#ced4da] rounded text-xs" />
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-[#012970] mb-1">Dosen Pengampu Kelas Baru</label>
+                    <select id="swalParallelLecturer" class="w-full px-2.5 py-1.5 border border-[#ced4da] rounded text-xs">${lecturerOpts}</select>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block font-bold text-[#012970] mb-1">Hari</label>
+                        <select id="swalParallelDay" class="w-full px-2.5 py-1.5 border border-[#ced4da] rounded text-xs">
+                            <option value="Senin">Senin</option>
+                            <option value="Selasa">Selasa</option>
+                            <option value="Rabu">Rabu</option>
+                            <option value="Kamis">Kamis</option>
+                            <option value="Jumat" selected>Jumat</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-[#012970] mb-1">Jam Mulai</label>
+                        <input id="swalParallelStart" type="time" value="13:00" class="w-full px-2.5 py-1.5 border border-[#ced4da] rounded text-xs" />
+                    </div>
+                    <div>
+                        <label class="block font-bold text-[#012970] mb-1">Jam Selesai</label>
+                        <input id="swalParallelEnd" type="time" value="15:30" class="w-full px-2.5 py-1.5 border border-[#ced4da] rounded text-xs" />
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-[#012970] mb-1">Ruangan</label>
+                    <select id="swalParallelRoom" class="w-full px-2.5 py-1.5 border border-[#ced4da] rounded text-xs">${roomOpts}</select>
+                </div>
+                <div id="swalParallelConflictAlert" class="hidden p-2.5 rounded bg-[#f8d7da] border border-[#f5c2c7] text-[#842029]"></div>
+                <label class="flex items-start gap-2 p-2.5 rounded bg-[#f6f9ff] border border-[#ebeef4] cursor-pointer">
+                    <input id="swalLecturerWilling" type="checkbox" checked class="mt-0.5" />
+                    <span class="font-semibold text-[#012970]">Dosen pengampu terpilih menyatakan <strong>bersedia</strong> mengampu kelas paralel baru ini.</span>
+                </label>
+            </div>`,
+            showCancelButton: true,
+            confirmButtonColor: '#012970',
+            cancelButtonColor: '#899bbd',
+            confirmButtonText: 'Buka Kelas Paralel',
+            cancelButtonText: 'Batal',
+            didOpen: () => {
+                const checkModalConflict = () => {
+                    const day = document.getElementById('swalParallelDay').value;
+                    const start = document.getElementById('swalParallelStart').value;
+                    const end = document.getElementById('swalParallelEnd').value;
+                    const room = document.getElementById('swalParallelRoom').value;
+                    const lecSel = document.getElementById('swalParallelLecturer');
+                    const lecId = lecSel.value;
+                    const lecName = lecSel.options[lecSel.selectedIndex]?.text || '';
+                    const alertBox = document.getElementById('swalParallelConflictAlert');
+                    const { roomClash, lecturerClash } = findScheduleConflictsForSlot(day, start, end, room, lecId, lecName);
+                    if (roomClash || lecturerClash) {
+                        const msgs = [];
+                        if (roomClash) msgs.push(`<strong>Notifikasi Bentrok Ruangan:</strong> ${room} terpakai oleh ${roomClash.code} (${roomClash.kelas}).`);
+                        if (lecturerClash) msgs.push(`<strong>Notifikasi Bentrok Dosen:</strong> ${lecName} mengajar ${lecturerClash.code} (${lecturerClash.kelas}).`);
+                        alertBox.innerHTML = msgs.join('<br>');
+                        alertBox.classList.remove('hidden');
+                    } else {
+                        alertBox.classList.add('hidden');
+                    }
+                };
+                ['swalParallelDay', 'swalParallelStart', 'swalParallelEnd', 'swalParallelRoom', 'swalParallelLecturer'].forEach(id => {
+                    document.getElementById(id)?.addEventListener('change', checkModalConflict);
+                });
+                checkModalConflict();
+            },
+            preConfirm: () => {
+                const lecturerWilling = document.getElementById('swalLecturerWilling').checked;
+                if (!lecturerWilling) {
+                    Swal.showValidationMessage('Konfirmasi kesediaan dosen wajib dicentang. Jika tidak ada dosen yang mau, batalkan dan arahkan mahasiswa ke mata kuliah lain.');
+                    return false;
+                }
+                return {
+                    action: 'buka_paralel',
+                    lecturer_willing: true,
+                    parallel_class: document.getElementById('swalParallelClass').value,
+                    add_quota: parseInt(document.getElementById('swalParallelQuota').value, 10) || 40,
+                    parallel_lecturer_id: document.getElementById('swalParallelLecturer').value,
+                    parallel_day: document.getElementById('swalParallelDay').value,
+                    parallel_time_start: document.getElementById('swalParallelStart').value,
+                    parallel_time_end: document.getElementById('swalParallelEnd').value,
+                    parallel_room: document.getElementById('swalParallelRoom').value,
+                };
+            }
+        }).then((result) => {
+            if (!result.isConfirmed) return;
+            fetch(`/kaprodi/evaluate-quota/${requestId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(result.value)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Kelas Paralel Dibuka!',
+                        text: data.message,
+                        confirmButtonColor: '#4154f1'
+                    }).then(() => window.location.reload());
+                } else {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: data.notification?.title || 'Pembukaan Kelas Paralel Gagal / Bentrok',
+                        text: data.message,
+                        confirmButtonColor: '#dc3545'
+                    });
+                }
+            });
+        });
+    }
+
     function executeQuotaDecision(requestId, action, courseName, defaultQuota = 40) {
         let addQuota = defaultQuota;
         if (action === 'tambah_kuota') {
@@ -1076,13 +1443,8 @@
             addQuota = parsed;
         }
 
-        const title = action === 'tambah_kuota'
-            ? `Tambah Kuota (+${addQuota} Kursi)?`
-            : `Buka Kelas Paralel Baru (${courseName} IF 7C)?`;
-
-        const text = action === 'tambah_kuota'
-            ? `Kapasitas kelas akan ditambah sebesar +${addQuota} kursi dan sistem otomatis menyiarkan notifikasi resmi ke mahasiswa.`
-            : `Kelas paralel IF 7C baru akan dibuka dengan kuota ${addQuota} kursi di R. Gedung F-301.`;
+        const title = `Tambah Kuota (+${addQuota} Kursi)?`;
+        const text = `Kapasitas kelas ${courseName} akan ditambah sebesar +${addQuota} kursi dan sistem otomatis menyiarkan notifikasi resmi ke mahasiswa.`;
 
         Swal.fire({
             title: title,
@@ -1121,15 +1483,28 @@
         });
     }
 
-    function promptRejectQuota(requestId, courseName) {
+    function promptRejectQuota(requestId, courseName, courseId = '', isExtreme = false) {
+        const altListHtml = kaprodiOpenAlternatives
+            .filter(c => c.id !== courseId)
+            .slice(0, 3)
+            .map(c => `<li><strong>${c.code} - ${c.name}</strong> (${c.kelas}, sisa ${c.remaining} kursi, ${c.schedule})</li>`)
+            .join('');
+
         Swal.fire({
-            title: `Tolak Permintaan Kuota ${courseName}?`,
+            title: isExtreme ? `Tolak & Arahkan ke MK Lain (${courseName})` : `Arahkan Mahasiswa ke MK Lain (${courseName})`,
+            html: `<div class="text-left text-xs space-y-2 mb-2">
+                <p class="text-[#664d03] bg-[#fff3cd] border border-[#ffe69c] p-2 rounded">
+                    ${isExtreme ? 'Tidak ada dosen/ruang tersedia untuk membuka kelas paralel.' : 'Jumlah waiting list belum ekstrem sehingga tidak dibuka kelas paralel baru.'}
+                    Sistem akan menyarankan mata kuliah yang masih terbuka berikut ke mahasiswa:
+                </p>
+                <ul class="list-disc pl-4 space-y-1 text-[#012970]">${altListHtml || '<li>Mata kuliah alternatif dengan kuota tersedia di katalog KRS</li>'}</ul>
+            </div>`,
             input: 'textarea',
-            inputLabel: 'Alasan Penolakan',
-            inputPlaceholder: 'Contoh: Kapasitas laboratorium komputasi cerdas telah mencapai batas maksimal...',
+            inputLabel: 'Catatan Tambahan untuk Mahasiswa (Opsional)',
+            inputPlaceholder: 'Contoh: Silakan mengambil mata kuliah pilihan semester yang masih tersedia di atas...',
             showCancelButton: true,
             confirmButtonColor: '#dc3545',
-            confirmButtonText: 'Tolak Pengajuan',
+            confirmButtonText: 'Arahkan ke Mata Kuliah Lain',
             cancelButtonText: 'Batal'
         }).then((result) => {
             if (result.isConfirmed) {
@@ -1140,11 +1515,11 @@
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
                         'Accept': 'application/json'
                     },
-                    body: JSON.stringify({ action: 'tolak', note: result.value })
+                    body: JSON.stringify({ action: 'arahkan_mk_lain', note: result.value })
                 })
                 .then(res => res.json())
                 .then(data => {
-                    Swal.fire('Selesai', data.message, 'info').then(() => window.location.reload());
+                    Swal.fire('Arahan Terkirim', data.message, 'info').then(() => window.location.reload());
                 });
             }
         });
@@ -1299,7 +1674,18 @@
                     confirmButtonColor: '#4154f1'
                 }).then(() => window.location.reload());
             } else {
-                Swal.fire('Gagal!', data.message, 'error');
+                const bannerEl = document.getElementById('kpConflictNotificationBanner');
+                const bannerBodyEl = document.getElementById('kpConflictBannerBody');
+                if (bannerEl && bannerBodyEl && data.notification) {
+                    bannerEl.classList.remove('hidden');
+                    bannerBodyEl.textContent = data.message;
+                }
+                Swal.fire({
+                    icon: 'warning',
+                    title: data.notification?.title || 'Notifikasi Bentrok Jadwal Kelas Baru',
+                    text: data.message,
+                    confirmButtonColor: '#dc3545'
+                });
             }
         });
     }

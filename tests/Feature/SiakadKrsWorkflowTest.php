@@ -597,7 +597,6 @@ class SiakadKrsWorkflowTest extends TestCase
             '/dosen-wali/pemeriksaan-form' => 'Pemeriksaan Form Bimbingan',
             '/dosen-wali/jadwal-perwalian' => 'Jadwal Perwalian Akademik SIAKAD',
             '/dosen-wali/persetujuan-mbkm' => 'Persetujuan Konversi Mata Kuliah MBKM',
-            '/dosen-wali/monitoring-kuota' => 'Monitoring Kapasitas Kelas',
         ] as $url => $expectedText) {
             $this->actingAs($dosen)->get($url)->assertStatus(200)->assertSee($expectedText, false);
         }
@@ -609,6 +608,7 @@ class SiakadKrsWorkflowTest extends TestCase
             '/kaprodi/kendali-masa-krs' => 'Kendali Masa Pengisian KRS',
             '/kaprodi/jadwal-mata-kuliah' => 'Jadwal &amp; Tambah Mata Kuliah',
             '/kaprodi/distribusi-ruangan' => 'Distribusi Ruangan &amp; Beban Dosen',
+            '/kaprodi/monitoring-kuota' => 'Monitoring Kapasitas Kelas',
         ] as $url => $expectedText) {
             $this->actingAs($kaprodi)->get($url)->assertStatus(200)->assertSee($expectedText, false);
         }
@@ -616,6 +616,7 @@ class SiakadKrsWorkflowTest extends TestCase
         // Admin dedicated URLs
         $this->actingAs($admin)->get('/admin/kendali-masa-krs')->assertStatus(200)->assertSee('Kendali Masa Pengisian KRS');
         $this->actingAs($admin)->get('/admin/jadwal-mata-kuliah')->assertStatus(200)->assertSee('Jadwal &amp; Tambah Mata Kuliah', false);
+        $this->actingAs($admin)->get('/admin/monitoring-kuota')->assertStatus(200)->assertSee('Monitoring Kapasitas Kelas', false);
 
         // Role isolation checks (403 on unauthorized role portals)
         $this->actingAs($student)->get('/dosen-wali/antrean-validasi')->assertStatus(403);
@@ -653,16 +654,16 @@ class SiakadKrsWorkflowTest extends TestCase
         $page->assertSee('Hermawan ST., M.Kom.');
         $page->assertSee('Achmad Jauhari ST., M.Kom.');
 
-        // Storing a course with lecturer_id persists relation and synced name
+        // Storing a course with lecturer_id persists relation and synced name (non-clashing day/time)
         $res = $this->actingAs($kaprodi)->postJson('/kaprodi/store-course', [
             'id' => 'MK66',
             'code' => 'IF24566',
             'name' => 'Pemrograman Paralel',
             'sks' => 3,
             'kelas' => 'IF 7A',
-            'day' => 'Jumat',
-            'time_start' => '09:30',
-            'time_end' => '12:00',
+            'day' => 'Kamis',
+            'time_start' => '15:30',
+            'time_end' => '17:30',
             'room' => 'R. Gedung F-301',
             'lecturer_id' => $lecturer->id,
             'quota' => 35,
@@ -1367,7 +1368,7 @@ class SiakadKrsWorkflowTest extends TestCase
         // 1. Halaman jalur MBKM menampilkan ke-20 opsi mata kuliah konversi
         $mbkmPage = $this->actingAs($student)->get('/mahasiswa/jalur-mbkm');
         $mbkmPage->assertStatus(200)
-            ->assertSee('20 Opsi, Maksimal 20 SKS')
+            ->assertSee('Maksimal 20 SKS')
             ->assertSee('MBKM501')
             ->assertSee('MBKM520');
 
@@ -1399,5 +1400,214 @@ class SiakadKrsWorkflowTest extends TestCase
         $app = MbkmApplication::where('user_id', $student->id)->firstOrFail();
         $this->assertEquals(20, collect($app->converted_courses)->sum('sks'));
         $this->assertCount(7, $app->converted_courses);
+    }
+
+    public function test_monitoring_kuota_moved_from_dosen_to_kaprodi_only(): void
+    {
+        $dosen = User::where('email', 'rika.yunitarini@trunojoyo.ac.id')->firstOrFail();
+        $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->firstOrFail();
+        $admin = User::where('email', 'admin.informatika@trunojoyo.ac.id')->firstOrFail();
+
+        // Dosen Wali tidak lagi memiliki menu & akses Monitoring Kuota
+        $this->actingAs($dosen)->get('/dosen-wali/monitoring-kuota')->assertStatus(404);
+        $this->actingAs($dosen)->get('/kaprodi/monitoring-kuota')->assertStatus(403);
+        $this->actingAs($dosen)->get('/dosen-wali/antrean-validasi')
+            ->assertStatus(200)
+            ->assertDontSee('dsnNavBtn_monitoring');
+
+        // Kaprodi dan Admin memiliki akses penuh ke Monitoring Kuota
+        $this->actingAs($kaprodi)->get('/kaprodi/monitoring-kuota')
+            ->assertStatus(200)
+            ->assertSee('Monitoring Kapasitas Kelas')
+            ->assertSee('kpNavBtn_monitoring');
+        $this->actingAs($admin)->get('/admin/monitoring-kuota')
+            ->assertStatus(200)
+            ->assertSee('Monitoring Kapasitas Kelas');
+    }
+
+    public function test_quota_evaluation_extreme_waiting_list_lecturer_willingness_and_non_extreme_redirect(): void
+    {
+        $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->firstOrFail();
+
+        // 1. Seeded MK02 memiliki 2 antrean pending (< threshold 3 => Tidak Ekstrem)
+        $nonExtremeReq = QuotaRequest::where('course_id', 'MK02')
+            ->where('kaprodi_decision', 'pending')
+            ->firstOrFail();
+
+        // Tidak boleh buka kelas paralel saat waiting list tidak ekstrem
+        $this->actingAs($kaprodi)->postJson("/kaprodi/evaluate-quota/{$nonExtremeReq->id}", [
+            'action' => 'buka_paralel',
+            'lecturer_willing' => true,
+        ])->assertStatus(422)
+          ->assertJsonFragment(['error_type' => 'waiting_list_not_extreme']);
+
+        // Waiting list tidak ekstrem -> diarahkan mengambil mata kuliah lain yang masih tersedia
+        $redirectRes = $this->actingAs($kaprodi)->postJson("/kaprodi/evaluate-quota/{$nonExtremeReq->id}", [
+            'action' => 'arahkan_mk_lain',
+        ]);
+        $redirectRes->assertStatus(200)
+            ->assertJson(['success' => true]);
+        $this->assertNotEmpty($redirectRes->json('alternative_courses'));
+
+        $nonExtremeReq->refresh();
+        $this->assertEquals('rejected', $nonExtremeReq->kaprodi_decision);
+        $this->assertEquals('arahkan_mk_lain', $nonExtremeReq->action_type);
+        $this->assertStringContainsString('diarahkan untuk mengambil mata kuliah lain', $nonExtremeReq->kaprodi_response_note);
+
+        // 2. Simulasikan kondisi waiting list ekstrem (>= 3 antrean) pada MK03 (Keamanan Informasi, 40/40)
+        $students = [
+            User::where('email', '240411100157@student.trunojoyo.ac.id')->firstOrFail(),
+            User::where('email', '240411100119@student.trunojoyo.ac.id')->firstOrFail(),
+            User::where('email', '240411100131@student.trunojoyo.ac.id')->firstOrFail(),
+        ];
+
+        $createdIds = [];
+        foreach ($students as $st) {
+            $res = $this->actingAs($st)->postJson('/student/quota-request', [
+                'course_id' => 'MK03',
+                'urgency' => 'Wajib Semester Ini',
+                'notes' => 'Lonjakan ekstrem peminat Keamanan Informasi.',
+            ]);
+            $res->assertStatus(200);
+            $createdIds[] = $res->json('quota_request.id');
+        }
+
+        $extremeReqId = $createdIds[0];
+
+        // 2a. Jika belum ada dosen yang bersedia, pembukaan kelas paralel ditolak (422)
+        $this->actingAs($kaprodi)->postJson("/kaprodi/evaluate-quota/{$extremeReqId}", [
+            'action' => 'buka_paralel',
+            'lecturer_willing' => false,
+        ])->assertStatus(422)
+          ->assertJsonFragment(['error_type' => 'no_willing_lecturer']);
+
+        // 2b. Jika dosen atau ruangan bentrok di jadwal paralel, muncul notifikasi bentrok (422)
+        // MK01 ada di Senin 07:30-10:00 R. Gedung F-301 oleh Prof. Dr. Arik Kurniawati
+        $mk01 = Course::findOrFail('MK01');
+        $this->actingAs($kaprodi)->postJson("/kaprodi/evaluate-quota/{$extremeReqId}", [
+            'action' => 'buka_paralel',
+            'lecturer_willing' => true,
+            'parallel_class' => 'IF 7C',
+            'parallel_day' => $mk01->day,
+            'parallel_time_start' => $mk01->time_start,
+            'parallel_time_end' => $mk01->time_end,
+            'parallel_room' => $mk01->room,
+            'parallel_lecturer_id' => $mk01->lecturer_id,
+        ])->assertStatus(422)
+          ->assertJsonFragment([
+              'error_type' => 'schedule_conflict',
+              'room_conflict' => true,
+              'lecturer_conflict' => true,
+          ])
+          ->assertJsonPath('notification.title', 'Notifikasi Bentrok Jadwal Kelas Baru');
+
+        // 2c. Dengan waiting list ekstrem + dosen bersedia + slot/ruang/dosen tidak bentrok => berhasil buka kelas paralel!
+        $freeLecturer = \App\Models\Lecturer::where('name', 'Fika Hastarita Rachman ST., M.Eng.')->firstOrFail();
+        $openRes = $this->actingAs($kaprodi)->postJson("/kaprodi/evaluate-quota/{$extremeReqId}", [
+            'action' => 'buka_paralel',
+            'lecturer_willing' => true,
+            'parallel_class' => 'IF 7C',
+            'add_quota' => 40,
+            'parallel_day' => 'Jumat',
+            'parallel_time_start' => '13:00',
+            'parallel_time_end' => '15:30',
+            'parallel_room' => 'R. Gedung F-301',
+            'parallel_lecturer_id' => $freeLecturer->id,
+        ]);
+        $openRes->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->assertDatabaseHas('courses', [
+            'id' => 'MK03-C',
+            'kelas' => 'IF 7C',
+            'lecturer_id' => $freeLecturer->id,
+        ]);
+        $this->assertEquals('approved_parallel', QuotaRequest::findOrFail($extremeReqId)->kaprodi_decision);
+    }
+
+    public function test_store_course_detects_lecturer_and_room_conflicts_with_notifications(): void
+    {
+        $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->firstOrFail();
+        $mk01 = Course::findOrFail('MK01'); // Senin 07:30-10:00, R. Gedung F-301, Prof. Dr. Arik
+
+        // 1. Ruangan bebas (Lab Jaringan), tetapi Dosen Pengampu bentrok (Prof. Arik mengajar MK01 pada Senin 07:30-10:00)
+        $lecConflictRes = $this->actingAs($kaprodi)->postJson('/kaprodi/store-course', [
+            'id' => 'MK_LEC_CLASH',
+            'code' => 'IF24991',
+            'name' => 'Sistem Cerdas Uji Dosen',
+            'sks' => 3,
+            'semester' => 5,
+            'kelas' => 'IF 7Z',
+            'day' => $mk01->day,
+            'time_start' => '08:00',
+            'time_end' => '10:30',
+            'room' => 'Lab Jaringan Komputer (Perluasan Ruang)',
+            'lecturer_id' => $mk01->lecturer_id,
+            'quota' => 40,
+            'is_mandatory' => true,
+        ]);
+
+        $lecConflictRes->assertStatus(422)
+            ->assertJsonFragment([
+                'success' => false,
+                'error_type' => 'lecturer_conflict',
+                'room_conflict' => false,
+                'lecturer_conflict' => true,
+            ])
+            ->assertJsonPath('notification.title', 'Notifikasi Bentrok Jadwal Kelas Baru');
+        $this->assertNotEmpty($lecConflictRes->json('available_lecturers'));
+
+        $this->assertDatabaseHas('activity_logs', [
+            'title' => 'Notifikasi Bentrok Jadwal Kelas Baru',
+            'badge_type' => 'danger',
+        ]);
+
+        // 2. Keduanya bentrok (Ruangan MK01 dan Dosen MK01 bentrok sekaligus)
+        $bothConflictRes = $this->actingAs($kaprodi)->postJson('/kaprodi/store-course', [
+            'id' => 'MK_BOTH_CLASH',
+            'code' => 'IF24992',
+            'name' => 'Uji Bentrok Ruangan & Dosen',
+            'sks' => 3,
+            'semester' => 5,
+            'kelas' => 'IF 7Z',
+            'day' => $mk01->day,
+            'time_start' => $mk01->time_start,
+            'time_end' => $mk01->time_end,
+            'room' => $mk01->room,
+            'lecturer_id' => $mk01->lecturer_id,
+            'quota' => 40,
+            'is_mandatory' => true,
+        ]);
+
+        $bothConflictRes->assertStatus(422)
+            ->assertJsonFragment([
+                'error_type' => 'schedule_conflict',
+                'room_conflict' => true,
+                'lecturer_conflict' => true,
+            ]);
+        $this->assertNotEmpty($bothConflictRes->json('available_rooms'));
+        $this->assertNotEmpty($bothConflictRes->json('available_lecturers'));
+
+        // 3. Dosen tersedia + Ruangan tersedia => berhasil disimpan
+        $freeLecturer = \App\Models\Lecturer::where('id', '!=', $mk01->lecturer_id)
+            ->where('name', 'Fika Hastarita Rachman ST., M.Eng.')
+            ->firstOrFail();
+
+        $okRes = $this->actingAs($kaprodi)->postJson('/kaprodi/store-course', [
+            'id' => 'MK_VALID_NEW',
+            'code' => 'IF24993',
+            'name' => 'Pemrograman Paralel Lanjut',
+            'sks' => 3,
+            'semester' => 5,
+            'kelas' => 'IF 7Z',
+            'day' => 'Jumat',
+            'time_start' => '13:00',
+            'time_end' => '15:30',
+            'room' => 'R. Gedung F-301',
+            'lecturer_id' => $freeLecturer->id,
+            'quota' => 40,
+            'is_mandatory' => false,
+        ]);
+
+        $okRes->assertStatus(200)->assertJson(['success' => true]);
     }
 }

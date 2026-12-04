@@ -62,7 +62,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/pemeriksaan-form', [AdvisorController::class, 'pemeriksaanForm'])->name('bimbingan');
         Route::get('/jadwal-perwalian', [AdvisorController::class, 'jadwalPerwalian'])->name('schedule');
         Route::get('/persetujuan-mbkm', [AdvisorController::class, 'persetujuanMbkm'])->name('mbkm');
-        Route::get('/monitoring-kuota', [AdvisorController::class, 'monitoringKuota'])->name('monitoring');
     });
 
     // Dosen Wali Action Endpoints (BPMN: Lane Dosen Wali)
@@ -86,6 +85,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/kendali-masa-krs', [KaprodiController::class, 'kendaliMasaKrs'])->name('masa_krs');
         Route::get('/jadwal-mata-kuliah', [KaprodiController::class, 'jadwalMataKuliah'])->name('jadwal_mk');
         Route::get('/distribusi-ruangan', [KaprodiController::class, 'distribusiRuangan'])->name('ruangan');
+        Route::get('/monitoring-kuota', [KaprodiController::class, 'monitoringKuota'])->name('monitoring');
     });
 
     Route::prefix('kaprodi')->name('kaprodi.')->group(function () {
@@ -105,6 +105,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/validasi-mbkm', [KaprodiController::class, 'validasiMbkm'])->name('mbkm');
         Route::get('/jadwal-mata-kuliah', [KaprodiController::class, 'jadwalMataKuliah'])->name('jadwal_mk');
         Route::get('/distribusi-ruangan', [KaprodiController::class, 'distribusiRuangan'])->name('ruangan');
+        Route::get('/monitoring-kuota', [KaprodiController::class, 'monitoringKuota'])->name('monitoring');
     });
 
     Route::prefix('admin')->name('admin.')->group(function () {
