@@ -1156,4 +1156,60 @@ class SiakadKrsWorkflowTest extends TestCase
             'notes' => 'Semua kelas MK02 penuh, mohon tambah kuota.',
         ])->assertStatus(200);
     }
+
+    public function test_course_semester_package_creation_and_student_package_switching(): void
+    {
+        $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->firstOrFail();
+        $student = User::where('email', '240411100209@student.trunojoyo.ac.id')->firstOrFail(); // M. Fatihul Umam (Sem 5)
+
+        // 1. Form tambah MK Kaprodi memiliki field Paket Semester
+        $kpPage = $this->actingAs($kaprodi)->get('/kaprodi/jadwal-mata-kuliah');
+        $kpPage->assertStatus(200)
+            ->assertSee('id="addMkSemester"', false)
+            ->assertSee('Paket Semester 1')
+            ->assertSee('Paket Semester 3')
+            ->assertSee('Paket Semester 5');
+
+        // 2. Kaprodi menambahkan mata kuliah baru ke Paket Semester 3
+        $this->actingAs($kaprodi)->postJson('/kaprodi/store-course', [
+            'id' => 'MK33',
+            'code' => 'IF24333',
+            'name' => 'Pemrograman Berbasis Objek Lanjut',
+            'semester' => 3,
+            'sks' => 3,
+            'kelas' => 'IF 3C',
+            'day' => 'Rabu',
+            'time_start' => '13:00',
+            'time_end' => '15:30',
+            'room' => 'R. Gedung F-302',
+            'lecturer' => 'Achmad Jauhari ST., M.Kom.',
+            'quota' => 40,
+            'is_mandatory' => 1,
+        ])->assertStatus(200);
+
+        $this->assertDatabaseHas('courses', [
+            'id' => 'MK33',
+            'semester' => 3,
+        ]);
+
+        // 3. Halaman KRS mahasiswa menampilkan field Paket Mata Kuliah & daftar paket terbuka
+        $krsDefault = $this->actingAs($student)->get('/mahasiswa/krs-reguler');
+        $krsDefault->assertStatus(200)
+            ->assertSee('id="coursePackageFilter"', false)
+            ->assertSee('Paket Semester 1')
+            ->assertSee('Paket Semester 3')
+            ->assertSee('Paket Semester 5')
+            ->assertSee('data-semester="3"', false)
+            ->assertSee('data-semester="5"', false);
+
+        // 4. Mahasiswa semester 5 bisa membuka Paket Semester 3 dan mengambil MK di dalamnya
+        $krsPkg3 = $this->actingAs($student)->get('/mahasiswa/krs-reguler?paket=3');
+        $krsPkg3->assertStatus(200)
+            ->assertSee('Pemrograman Berbasis Objek Lanjut')
+            ->assertSee('Basis Data 1');
+
+        $this->actingAs($student)->postJson('/student/add-course', [
+            'course_id' => 'MK33',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+    }
 }

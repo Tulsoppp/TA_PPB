@@ -488,6 +488,7 @@
                                     data-code="{{ $fc->code }}"
                                     data-name="{{ $fc->name }}"
                                     data-sks="{{ $fc->sks }}"
+                                    data-semester="{{ $fc->semester }}"
                                     data-lecturer-id="{{ $fc->lecturer_id }}"
                                     data-lecturer="{{ $fc->lecturer }}"
                                     data-mandatory="{{ $fc->is_mandatory ? '1' : '0' }}">
@@ -514,7 +515,15 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-5 gap-4">
+                        <div>
+                            <label for="addMkSemester" class="block font-semibold text-[#012970] mb-1">Paket Semester</label>
+                            <select id="addMkSemester" required class="nice-select">
+                                @for($sem = 1; $sem <= 8; $sem++)
+                                    <option value="{{ $sem }}" {{ $sem === 5 ? 'selected' : '' }}>Paket Semester {{ $sem }}</option>
+                                @endfor
+                            </select>
+                        </div>
                         <div>
                             <label for="addMkSks" class="block font-semibold text-[#012970] mb-1">Bobot SKS</label>
                             <input type="number" id="addMkSks" required min="1" max="6" value="3" class="nice-input" />
@@ -650,28 +659,62 @@
         </div>
 
         <div class="nice-card mb-0!">
-            <div class="nice-card-body">
-                <h5 class="nice-card-title">Daftar Mata Kuliah</h5>
+            <div class="nice-card-body space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#ebeef4] pb-2">
+                    <h5 class="nice-card-title pb-0!">Daftar Mata Kuliah</h5>
+                    <div class="flex items-center gap-2">
+                        <label for="kpCoursePackageSelect" class="text-xs font-semibold text-[#012970] shrink-0">Paket Mata Kuliah:</label>
+                        <select id="kpCoursePackageSelect" onchange="selectKaprodiCoursePackage(this.value)" class="nice-select text-xs! font-semibold">
+                            @foreach($coursePackages as $pkgSem => $pkgCourses)
+                                <option value="{{ $pkgSem }}" {{ (string) $selectedCoursePackage === (string) $pkgSem ? 'selected' : '' }}>
+                                    Paket Semester {{ $pkgSem }} ({{ $pkgCourses->count() }} MK)
+                                </option>
+                            @endforeach
+                            <option value="all" {{ (string) $selectedCoursePackage === 'all' ? 'selected' : '' }}>
+                                Semua Paket ({{ $allCourses->count() }} MK)
+                            </option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-[5px] bg-[#f6f9ff] border border-[#ebeef4] flex flex-col items-start gap-1">
+                    @foreach($coursePackages as $pkgSem => $pkgCourses)
+                        <button
+                            type="button"
+                            onclick="selectKaprodiCoursePackage('{{ $pkgSem }}')"
+                            data-kp-package-btn="{{ $pkgSem }}"
+                            class="kp-package-link text-left text-[13px] underline transition cursor-pointer {{ (string) $selectedCoursePackage === (string) $pkgSem ? 'text-[#012970] font-bold bg-[#dfe2fe]/60 px-2 py-0.5 rounded' : 'text-[#4154f1] font-semibold hover:text-[#012970]' }}"
+                        >
+                            Paket Semester {{ $pkgSem }} ({{ $pkgCourses->count() }} Kelas)
+                        </button>
+                    @endforeach
+                </div>
+
                 <div class="overflow-x-auto">
                     <table class="nice-table">
                         <thead>
                             <tr>
-                                <th>Kode &amp; Mata Kuliah</th>
-                                <th class="text-center!">SKS</th>
-                                <th>Kelas</th>
-                                <th>Jadwal &amp; Ruang</th>
+                                <th class="text-center! w-10">No</th>
+                                <th>Kode</th>
+                                <th>Mata Kuliah</th>
                                 <th>Dosen Pengampu</th>
+                                <th>Kelas</th>
+                                <th class="text-center!">W/P</th>
+                                <th class="text-center!">SKS</th>
+                                <th>Jadwal &amp; Ruang</th>
                                 <th class="text-center!">Kapasitas</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($allCourses as $c)
-                                <tr>
+                            @foreach($allCourses as $idx => $c)
+                                <tr class="kp-course-row" data-semester="{{ $c->semester }}" style="{{ ($selectedCoursePackage !== 'all' && (string) $c->semester !== (string) $selectedCoursePackage) ? 'display: none;' : '' }}">
+                                    <td class="kp-row-no text-center font-mono text-xs text-[#51678f]">{{ $idx + 1 }}</td>
+                                    <td class="font-mono text-[12px] font-bold text-[#4154f1]">{{ $c->code }}</td>
                                     <td>
                                         <div class="font-bold text-[#012970]">{{ $c->name }}</div>
-                                        <div class="font-mono text-[11px] font-bold text-[#4154f1] mt-0.5">{{ $c->code }}</div>
+                                        <div class="text-[10px] font-semibold text-[#51678f]">Paket Semester {{ $c->semester }}</div>
                                     </td>
-                                    <td class="text-center font-bold text-[#012970] font-mono">{{ $c->sks }}</td>
+                                    <td class="text-[#012970]">{{ $c->lecturer }}</td>
                                     <td>
                                         @if(str_contains($c->kelas, 'IF 7C'))
                                             <span class="inline-flex px-2.5 py-0.5 rounded-[4px] font-bold text-xs badge-soft-success">{{ $c->kelas }}</span>
@@ -679,8 +722,11 @@
                                             <span class="inline-flex px-2.5 py-0.5 rounded-[4px] font-bold text-xs badge-soft-primary">{{ $c->kelas }}</span>
                                         @endif
                                     </td>
+                                    <td class="text-center font-bold text-xs {{ $c->is_mandatory ? 'text-[#4154f1]' : 'text-[#51678f]' }}">
+                                        {{ $c->is_mandatory ? 'W' : 'P' }}
+                                    </td>
+                                    <td class="text-center font-bold text-[#012970] font-mono">{{ $c->sks }}</td>
                                     <td class="text-[#444444]">{{ $c->schedule }} ({{ $c->room }})</td>
-                                    <td class="text-[#012970]">{{ $c->lecturer }}</td>
                                     <td class="text-center font-mono font-bold {{ $c->enrolled >= $c->quota ? 'text-[#dc3545]' : 'text-[#012970]' }}">
                                         {{ $c->enrolled }}/{{ $c->quota }}
                                     </td>
@@ -883,6 +929,7 @@
         document.getElementById('addMkId').value = sel.value + '-C';
         document.getElementById('addMkCode').value = opt.getAttribute('data-code') || '';
         document.getElementById('addMkName').value = opt.getAttribute('data-name') || '';
+        document.getElementById('addMkSemester').value = opt.getAttribute('data-semester') || '5';
         document.getElementById('addMkSks').value = opt.getAttribute('data-sks') || 3;
         document.getElementById('addMkKelas').value = 'IF 7C';
         document.getElementById('addMkMandatory').value = opt.getAttribute('data-mandatory') || '1';
@@ -1150,11 +1197,44 @@
         });
     }
 
+    function selectKaprodiCoursePackage(pkg) {
+        const sel = document.getElementById('kpCoursePackageSelect');
+        if (sel && sel.value !== String(pkg)) {
+            sel.value = String(pkg);
+        }
+
+        document.querySelectorAll('.kp-package-link').forEach(btn => {
+            const isSelected = btn.getAttribute('data-kp-package-btn') === String(pkg);
+            btn.className = 'kp-package-link text-left text-[13px] underline transition cursor-pointer ' + (
+                isSelected
+                    ? 'text-[#012970] font-bold bg-[#dfe2fe]/60 px-2 py-0.5 rounded'
+                    : 'text-[#4154f1] font-semibold hover:text-[#012970]'
+            );
+        });
+
+        let visibleIndex = 0;
+        document.querySelectorAll('.kp-course-row').forEach(row => {
+            const show = String(pkg) === 'all' || row.getAttribute('data-semester') === String(pkg);
+            row.style.display = show ? '' : 'none';
+            if (show) {
+                visibleIndex++;
+                const noCell = row.querySelector('.kp-row-no');
+                if (noCell) noCell.textContent = visibleIndex;
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const sel = document.getElementById('kpCoursePackageSelect');
+        if (sel) selectKaprodiCoursePackage(sel.value);
+    });
+
     function handleStoreCourse(e) {
         e.preventDefault();
         const id = document.getElementById('addMkId').value;
         const code = document.getElementById('addMkCode').value;
         const name = document.getElementById('addMkName').value;
+        const semester = document.getElementById('addMkSemester').value;
         const sks = document.getElementById('addMkSks').value;
         const kelas = document.getElementById('addMkKelas').value;
         const quota = document.getElementById('addMkQuota').value;
@@ -1177,7 +1257,7 @@
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
                 'Accept': 'application/json'
             },
-            body: JSON.stringify({ id, code, name, sks, kelas, quota, is_mandatory, day, time_start, time_end, room, lecturer_id })
+            body: JSON.stringify({ id, code, name, semester, sks, kelas, quota, is_mandatory, day, time_start, time_end, room, lecturer_id })
         })
         .then(res => res.json())
         .then(data => {

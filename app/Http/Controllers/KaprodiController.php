@@ -75,6 +75,11 @@ class KaprodiController extends Controller
         $mbkmApplications = MbkmApplication::with('user')->latest()->get();
         $fullCourses = Course::whereRaw('enrolled >= quota')->get();
         $allCourses = Course::with('lecturerProfile')->orderBy('semester')->orderBy('code')->get();
+        $coursePackages = $allCourses->groupBy('semester')->sortKeys();
+        $selectedCoursePackage = (string) $request->query('paket', $coursePackages->has(5) ? '5' : (string) ($coursePackages->keys()->first() ?? '5'));
+        if ($selectedCoursePackage !== 'all' && !$coursePackages->has((int) $selectedCoursePackage)) {
+            $selectedCoursePackage = (string) ($coursePackages->keys()->first() ?? '5');
+        }
         $rooms = Room::all();
         $lecturers = Lecturer::orderBy('name')->get();
         $students = User::where('role', 'mahasiswa')->with('krs.courses')->get();
@@ -94,6 +99,7 @@ class KaprodiController extends Controller
 
         return view('dashboard.kaprodi', compact(
             'user', 'quotaRequests', 'mbkmApplications', 'fullCourses', 'allCourses',
+            'coursePackages', 'selectedCoursePackage',
             'rooms', 'lecturers', 'students', 'stats', 'broadcast', 'isKrsOpen',
             'activePage', 'pageTitle', 'routePrefix'
         ));
@@ -194,6 +200,7 @@ class KaprodiController extends Controller
             'code' => 'required|string|max:20',
             'name' => 'required|string|max:255',
             'sks' => 'required|integer|min:1|max:6',
+            'semester' => 'nullable|integer|min:1|max:8',
             'kelas' => 'required|string|max:20',
             'day' => 'required|string',
             'time_start' => 'required|date_format:H:i',
@@ -256,6 +263,7 @@ class KaprodiController extends Controller
             'code' => $request->code,
             'name' => $request->name,
             'sks' => $request->sks,
+            'semester' => (int) $request->input('semester', 5),
             'kelas' => $request->kelas,
             'day' => $request->day,
             'time_start' => $request->time_start,
@@ -274,7 +282,7 @@ class KaprodiController extends Controller
             'user_id' => $user->id,
             'portal' => $user->role === 'admin' ? 'admin' : 'kaprodi',
             'title' => 'Input Mata Kuliah Baru',
-            'detail' => "{$actorLabel} menambahkan mata kuliah {$course->code} - {$course->name} (Kelas {$course->kelas}, Kuota {$course->quota}, {$course->schedule} di {$course->room}).",
+            'detail' => "{$actorLabel} menambahkan mata kuliah {$course->code} - {$course->name} (Paket Semester {$course->semester}, Kelas {$course->kelas}, Kuota {$course->quota}, {$course->schedule} di {$course->room}).",
             'badge_type' => 'info',
         ]);
 

@@ -62,6 +62,11 @@ class StudentController extends Controller
         $krs->load('courses');
 
         $courses = Course::orderBy('semester')->orderBy('code')->get();
+        $coursePackages = $courses->groupBy('semester')->sortKeys();
+        $selectedPackage = (string) $request->query('paket', (string) ($user->semester ?? 5));
+        if ($selectedPackage !== 'all' && !$coursePackages->has((int) $selectedPackage)) {
+            $selectedPackage = (string) ($coursePackages->keys()->first() ?? 5);
+        }
         $selectedCourseIds = $krs->courses->pluck('id')->toArray();
         $totalSks = $krs->courses->sum('sks');
 
@@ -104,7 +109,7 @@ class StudentController extends Controller
         $timetableView = $request->query('tampilan', 'grid') === 'list' ? 'list' : 'grid';
 
         return view('dashboard.student', compact(
-            'user', 'krs', 'courses', 'selectedCourseIds', 'totalSks',
+            'user', 'krs', 'courses', 'coursePackages', 'selectedPackage', 'selectedCourseIds', 'totalSks',
             'quotaRequests', 'mbkm', 'advisingSchedule', 'advisingSchedules', 'allowedAdvisingMethods',
             'advisingProgress', 'broadcast', 'isKrsOpen', 'semesterKrsMap',
             'activePage', 'pageTitle', 'selectedSemester', 'selectedCategory', 'timetableView'

@@ -348,9 +348,22 @@
         <!-- Left 8 Cols: Offerings Table -->
         <div class="lg:col-span-8 nice-card mb-0! overflow-hidden">
             <div class="nice-card-body">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#ebeef4] pb-2 mb-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#ebeef4] pb-2 mb-3">
                     <h5 class="nice-card-title pb-1!">Daftar Mata Kuliah</h5>
-                    <div class="flex items-center gap-2 my-2 sm:my-0">
+                    <div class="flex flex-wrap items-center gap-2 my-2 sm:my-0">
+                        <div class="flex items-center gap-1.5">
+                            <label for="coursePackageFilter" class="text-xs font-semibold text-[#012970] shrink-0">Paket Mata Kuliah:</label>
+                            <select id="coursePackageFilter" onchange="selectCoursePackage(this.value)" class="nice-select text-xs! font-semibold">
+                                @foreach($coursePackages as $pkgSem => $pkgCourses)
+                                    <option value="{{ $pkgSem }}" {{ (string) $selectedPackage === (string) $pkgSem ? 'selected' : '' }}>
+                                        Paket Semester {{ $pkgSem }} ({{ $pkgCourses->count() }} MK)
+                                    </option>
+                                @endforeach
+                                <option value="all" {{ (string) $selectedPackage === 'all' ? 'selected' : '' }}>
+                                    Semua Paket Tersedia ({{ $courses->count() }} MK)
+                                </option>
+                            </select>
+                        </div>
                         <label for="courseCategoryFilter" class="sr-only">Filter Kategori Mata Kuliah</label>
                         <select id="courseCategoryFilter" onchange="filterCourses()" class="nice-select text-xs! font-semibold">
                             <option value="all" {{ ($selectedCategory ?? 'all') === 'all' ? 'selected' : '' }}>Semua Mata Kuliah</option>
@@ -362,10 +375,28 @@
                     </div>
                 </div>
 
+                <!-- Pengelompokan Paket Semester (Klik untuk Membuka Paket yang Tersedia) -->
+                <div class="mb-3 p-3 rounded-[5px] bg-[#f6f9ff] border border-[#ebeef4] flex flex-col items-start gap-1">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#51678f] mb-0.5">
+                        Paket Mata Kuliah Tersedia (Semua mahasiswa dapat membuka paket berikut):
+                    </div>
+                    @foreach($coursePackages as $pkgSem => $pkgCourses)
+                        <button
+                            type="button"
+                            onclick="selectCoursePackage('{{ $pkgSem }}')"
+                            data-package-btn="{{ $pkgSem }}"
+                            class="course-package-link text-left text-[13px] underline transition cursor-pointer {{ (string) $selectedPackage === (string) $pkgSem ? 'text-[#012970] font-bold bg-[#dfe2fe]/60 px-2 py-0.5 rounded' : 'text-[#4154f1] font-semibold hover:text-[#012970]' }}"
+                        >
+                            Paket Semester {{ $pkgSem }} ({{ $pkgCourses->count() }} Kelas)
+                        </button>
+                    @endforeach
+                </div>
+
                 <div class="overflow-x-auto">
                     <table class="nice-table text-[13px]!">
                         <thead>
                             <tr>
+                                <th class="text-center! w-10">No</th>
                                 <th>Kode &amp; Mata Kuliah</th>
                                 <th class="text-center!">SKS</th>
                                 <th>Kelas</th>
@@ -376,7 +407,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($courses as $c)
+                            @foreach($courses as $idx => $c)
                                 @php
                                     $isEnrolled = in_array($c->id, $selectedCourseIds);
                                     $isFull = $c->enrolled >= $c->quota;
@@ -385,12 +416,16 @@
                                         return (strtotime($c->time_start) < strtotime($ec->time_end)) && (strtotime($c->time_end) > strtotime($ec->time_start));
                                     }) : null;
                                     $sameCodeEnrolled = !$isEnrolled ? $krs->courses->first(fn($ec) => $ec->code === $c->code && $ec->id !== $c->id) : null;
+                                    $isHiddenPkg = ($selectedPackage !== 'all' && (string) $c->semester !== (string) $selectedPackage);
                                 @endphp
                                 <tr class="course-row {{ $clashingWith ? 'bg-[#f8d7da]/20' : '' }}"
                                     data-id="{{ $c->id }}"
+                                    data-semester="{{ $c->semester }}"
                                     data-mandatory="{{ $c->is_mandatory ? '1' : '0' }}"
                                     data-full="{{ $isFull ? '1' : '0' }}"
+                                    style="{{ $isHiddenPkg ? 'display: none;' : '' }}"
                                 >
+                                    <td class="student-course-no text-center font-mono text-xs text-[#51678f]">{{ $idx + 1 }}</td>
                                     <td>
                                         <div class="font-bold text-[#012970]">{{ $c->name }}</div>
                                         <div class="flex flex-wrap items-center gap-1.5 mt-1">
@@ -1063,7 +1098,7 @@
                         <select id="reqCourseId" required class="nice-select font-semibold">
                             @foreach($courses as $c)
                                 <option value="{{ $c->id }}" {{ $c->id === 'MK02' ? 'selected' : '' }}>
-                                    {{ $c->name }} ({{ $c->code }}) | {{ $c->enrolled }}/{{ $c->quota }} Kursi
+                                    [Paket Sem {{ $c->semester }}] {{ $c->name }} ({{ $c->code }}) | {{ $c->enrolled }}/{{ $c->quota }} Kursi
                                 </option>
                             @endforeach
                         </select>
@@ -1443,24 +1478,59 @@
         }
     }
 
+    function selectCoursePackage(pkg, syncUrl = true) {
+        const pkgSelect = document.getElementById('coursePackageFilter');
+        if (pkgSelect && pkgSelect.value !== String(pkg)) {
+            pkgSelect.value = String(pkg);
+        }
+
+        document.querySelectorAll('.course-package-link').forEach(btn => {
+            const isSelected = btn.getAttribute('data-package-btn') === String(pkg);
+            btn.className = 'course-package-link text-left text-[13px] underline transition cursor-pointer ' + (
+                isSelected
+                    ? 'text-[#012970] font-bold bg-[#dfe2fe]/60 px-2 py-0.5 rounded'
+                    : 'text-[#4154f1] font-semibold hover:text-[#012970]'
+            );
+        });
+
+        if (syncUrl) {
+            updateUrlParam('paket', String(pkg), String(@json((string) ($user->semester ?? 5))));
+        }
+
+        filterCourses(false);
+    }
+
     function filterCourses(syncUrl = true) {
         const selectEl = document.getElementById('courseCategoryFilter');
+        const pkgSelect = document.getElementById('coursePackageFilter');
         if (!selectEl) return;
         const val = selectEl.value;
+        const activePkg = pkgSelect ? pkgSelect.value : 'all';
         if (syncUrl) {
             updateUrlParam('kategori', val, 'all');
         }
         const rows = document.querySelectorAll('.course-row');
 
+        let visibleNo = 0;
         rows.forEach(r => {
             const isMandatory = r.getAttribute('data-mandatory') === '1';
             const isFull = r.getAttribute('data-full') === '1';
+            const rowSem = r.getAttribute('data-semester');
 
-            if (val === 'all') r.style.display = '';
-            else if (val === 'mandatory') r.style.display = isMandatory ? '' : 'none';
-            else if (val === 'elective') r.style.display = !isMandatory ? '' : 'none';
-            else if (val === 'available') r.style.display = !isFull ? '' : 'none';
-            else if (val === 'full') r.style.display = isFull ? '' : 'none';
+            const matchesPackage = activePkg === 'all' || rowSem === String(activePkg);
+            let matchesCategory = true;
+            if (val === 'mandatory') matchesCategory = isMandatory;
+            else if (val === 'elective') matchesCategory = !isMandatory;
+            else if (val === 'available') matchesCategory = !isFull;
+            else if (val === 'full') matchesCategory = isFull;
+
+            const show = matchesPackage && matchesCategory;
+            r.style.display = show ? '' : 'none';
+            if (show) {
+                visibleNo++;
+                const noCell = r.querySelector('.student-course-no');
+                if (noCell) noCell.textContent = visibleNo;
+            }
         });
     }
 
