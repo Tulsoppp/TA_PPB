@@ -359,6 +359,48 @@ class StudentController extends Controller
             ], 422);
         }
 
+        // Pastikan kelas yang diajukan memang penuh (atau seluruh sisa kursinya terkunci antrean waiting list)
+        if ($course->enrolled < $course->quota) {
+            $openSeats = $course->quota - $course->enrolled;
+            $pendingQueueCount = QuotaRequest::where('course_id', $course->id)
+                ->where('kaprodi_decision', 'pending')
+                ->count();
+            if ($pendingQueueCount < $openSeats) {
+                return response()->json([
+                    'success' => false,
+                    'error_type' => 'course_still_available',
+                    'message' => "Kelas {$course->name} ({$course->code} - {$course->kelas}) masih memiliki " . ($openSeats - $pendingQueueCount) . " kursi tersedia. Anda dapat langsung mengambil kelas ini pada halaman KRS Reguler tanpa masuk waiting list."
+                ], 422);
+            }
+        }
+
+        // Pastikan tidak ada kelas paralel mata kuliah yang sama yang kuotanya tersedia dan tidak bentrok jadwal
+        $availableAlternatives = $this->findAvailableAlternativeClasses($user, $krs, $course);
+        if ($availableAlternatives->isNotEmpty()) {
+            $suggestions = $availableAlternatives->map(fn (Course $alt) => [
+                'id' => $alt->id,
+                'code' => $alt->code,
+                'name' => $alt->name,
+                'kelas' => $alt->kelas,
+                'schedule' => $alt->schedule,
+                'room' => $alt->room,
+                'enrolled' => $alt->enrolled,
+                'quota' => $alt->quota,
+                'remaining' => max(0, $alt->quota - $alt->enrolled),
+            ])->values()->all();
+
+            $suggestionList = $availableAlternatives
+                ->map(fn (Course $alt) => "Kelas {$alt->kelas} ({$alt->schedule}, {$alt->room}, sisa " . ($alt->quota - $alt->enrolled) . " kursi)")
+                ->implode('; ');
+
+            return response()->json([
+                'success' => false,
+                'error_type' => 'alternative_class_available',
+                'suggested_classes' => $suggestions,
+                'message' => "Tidak dapat masuk waiting list karena mata kuliah {$course->name} ({$course->code}) masih tersedia pada kelas lain yang tidak bentrok dengan jadwal Anda: {$suggestionList}. Silakan ambil kelas yang tersedia tersebut di KRS Reguler."
+            ], 422);
+        }
+
         // Hitung akumulasi peminat untuk mata kuliah ini di sistem (BPMN: Peminat Masih Banyak?)
         $currentPendingCount = QuotaRequest::where('course_id', $course->id)
             ->where('kaprodi_decision', 'pending')
@@ -403,6 +445,55 @@ class StudentController extends Controller
             'quota_request' => $quotaReq,
             'peminat_count' => $currentPendingCount
         ]);
+    }
+
+    /**
+     * Find parallel classes of the same course that have unreserved seats and do not clash with the student's KRS.
+     */
+    private function findAvailableAlternativeClasses(User $user, ?StudentKrs $krs, Course $targetCourse)
+    {
+        $enrolledCourses = $krs ? $krs->courses()->get() : collect();
+        $unmet = $user->unmet_prerequisites ?? [];
+        if (is_string($unmet)) {
+            $unmet = json_decode($unmet, true) ?: [];
+        }
+
+        return Course::where('code', $targetCourse->code)
+            ->where('id', '!=', $targetCourse->id)
+            ->orderBy('kelas')
+            ->get()
+            ->filter(function (Course $alt) use ($enrolledCourses, $unmet) {
+                if ($alt->enrolled >= $alt->quota) {
+                    return false;
+                }
+
+                $openSeats = $alt->quota - $alt->enrolled;
+                $pendingQueueCount = QuotaRequest::where('course_id', $alt->id)
+                    ->where('kaprodi_decision', 'pending')
+                    ->count();
+                if ($pendingQueueCount >= $openSeats) {
+                    return false;
+                }
+
+                if ($alt->prerequisite_course_code && is_array($unmet) && in_array($alt->prerequisite_course_code, $unmet, true)) {
+                    return false;
+                }
+
+                $altStart = strtotime((string) $alt->time_start);
+                $altEnd = strtotime((string) $alt->time_end);
+                foreach ($enrolledCourses as $ec) {
+                    if ($ec->day === $alt->day) {
+                        $ecStart = strtotime((string) $ec->time_start);
+                        $ecEnd = strtotime((string) $ec->time_end);
+                        if (($altStart < $ecEnd) && ($altEnd > $ecStart)) {
+                            return false;
+                        }
+                    }
+                }
+
+                return true;
+            })
+            ->values();
     }
 
     // BPMN To-Be: Mahasiswa Mengajukan Program MBKM & Bukti Penerimaan (Jalur MBKM)

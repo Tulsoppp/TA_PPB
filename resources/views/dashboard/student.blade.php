@@ -1609,6 +1609,25 @@
                     confirmButtonColor: '#4154f1',
                     confirmButtonText: 'OK'
                 }).then(() => window.location.reload());
+            } else if (body.error_type === 'alternative_class_available' && Array.isArray(body.suggested_classes)) {
+                const listHtml = body.suggested_classes.map(c => `
+                    <div class="p-2.5 rounded-[4px] bg-[#e0f8e9] border border-[#b8f0cd] text-[#0f5132] text-xs text-left flex items-center justify-between gap-2">
+                        <div>
+                            <div class="font-bold">${c.name} (${c.code}) &mdash; Kelas ${c.kelas}</div>
+                            <div>${c.schedule} &middot; ${c.room} &middot; Sisa <strong>${c.remaining} kursi</strong></div>
+                        </div>
+                        <button type="button" onclick="Swal.close(); addCourse('${c.id}')" class="px-2.5 py-1.5 rounded bg-[#198754] text-white font-bold text-[11px] shrink-0 hover:opacity-90">
+                            Ambil Kelas
+                        </button>
+                    </div>
+                `).join('');
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Kelas Lain Masih Tersedia!',
+                    html: `<p class="text-xs mb-3 text-[#444444]">${body.message}</p><div class="space-y-2">${listHtml}</div>`,
+                    confirmButtonColor: '#4154f1',
+                    confirmButtonText: 'Tutup'
+                });
             } else {
                 Swal.fire('Gagal!', body.message, 'error');
             }

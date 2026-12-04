@@ -1092,4 +1092,68 @@ class SiakadKrsWorkflowTest extends TestCase
         $this->assertEquals('approved_quota', $req3->kaprodi_decision);
         $this->assertDatabaseHas('krs_items', ['student_krs_id' => $krs3->id, 'course_id' => $course->id]);
     }
+
+    public function test_waiting_list_rejects_and_suggests_available_non_clashing_parallel_class(): void
+    {
+        $studentNoClash = User::where('email', '240411100209@student.trunojoyo.ac.id')->firstOrFail(); // M. Fatihul Umam (KRS kosong)
+        $studentWithClash = User::where('email', '240411100119@student.trunojoyo.ac.id')->firstOrFail(); // Ali Murtadho
+
+        // MK02 penuh (40/40), tambahkan kelas paralel MK02-C pada Jumat 13:00-15:30 dengan kuota tersedia
+        $fullAi = Course::findOrFail('MK02');
+        $parallelAi = Course::create([
+            'id' => 'MK02-C',
+            'code' => $fullAi->code,
+            'name' => $fullAi->name,
+            'sks' => $fullAi->sks,
+            'kelas' => 'IF 7C',
+            'semester' => 5,
+            'day' => 'Jumat',
+            'time_start' => '13:00',
+            'time_end' => '15:30',
+            'schedule' => 'Jumat, 13.00 - 15.30 WIB',
+            'room' => 'R. Gedung F-301',
+            'lecturer' => $fullAi->lecturer,
+            'enrolled' => 5,
+            'quota' => 40,
+            'is_mandatory' => 1,
+            'prerequisite_course_code' => $fullAi->prerequisite_course_code,
+            'prerequisite_course_name' => $fullAi->prerequisite_course_name,
+        ]);
+
+        // 1. Mahasiswa yang belum mengambil MK09 (15/40 tersedia) ditolak masuk waiting list
+        $this->actingAs($studentNoClash)->postJson('/student/quota-request', [
+            'course_id' => 'MK09',
+            'urgency' => 'Wajib Semester 5',
+            'notes' => 'Mencoba waiting list padahal kuota tersedia.',
+        ])->assertStatus(422)->assertJsonFragment(['error_type' => 'course_still_available']);
+
+        // 2. Mahasiswa tanpa bentrok jadwal Jumat 13:00-15:30 ditolak masuk waiting list MK02 & disarankan MK02-C
+        $rejectRes = $this->actingAs($studentNoClash)->postJson('/student/quota-request', [
+            'course_id' => 'MK02',
+            'urgency' => 'Wajib Semester 5',
+            'notes' => 'Ingin ikut kelas IF 7B.',
+        ]);
+        $rejectRes->assertStatus(422)
+            ->assertJsonFragment(['error_type' => 'alternative_class_available'])
+            ->assertJsonFragment(['id' => 'MK02-C', 'kelas' => 'IF 7C']);
+
+        // 3. Mahasiswa yang jadwal Jumat 13:00-15:30 sudah bentrok (ambil MK15 pada jam yang sama) tetap boleh masuk waiting list MK02
+        $this->actingAs($studentWithClash)->postJson('/student/add-course', [
+            'course_id' => 'MK15', // Jumat 13:00-15:30
+        ])->assertStatus(200);
+
+        $this->actingAs($studentWithClash)->postJson('/student/quota-request', [
+            'course_id' => 'MK02',
+            'urgency' => 'Wajib Semester 5',
+            'notes' => 'Kelas paralel IF 7C bentrok dengan MK15 pada hari Jumat.',
+        ])->assertStatus(200);
+
+        // 4. Jika MK02-C juga penuh (40/40), mahasiswa tanpa bentrok sekarang diizinkan masuk waiting list MK02
+        $parallelAi->update(['enrolled' => 40]);
+        $this->actingAs($studentNoClash)->postJson('/student/quota-request', [
+            'course_id' => 'MK02',
+            'urgency' => 'Wajib Semester 5',
+            'notes' => 'Semua kelas MK02 penuh, mohon tambah kuota.',
+        ])->assertStatus(200);
+    }
 }
