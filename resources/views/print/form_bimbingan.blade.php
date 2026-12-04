@@ -85,7 +85,10 @@
                 <div class="flex"><span class="w-36 text-black font-bold">IPK Kumulatif</span><span class="font-mono font-bold">: {{ number_format($user->ipk, 2) }}</span></div>
                 <div class="flex"><span class="w-36 text-black font-bold">Total SKS Ditempuh</span><span class="font-mono font-bold">: {{ $progress->sks_completed ?? 88 }} SKS</span></div>
                 <div class="flex"><span class="w-36 text-black font-bold">Dosen Pembimbing</span><span class="font-bold">: {{ optional($user->advisor)->name }}</span></div>
-                <div class="flex"><span class="w-36 text-black font-bold">Metode Perwalian</span><span class="font-bold uppercase text-black">: {{ $progress->method ?? 'Offline' }}</span></div>
+                <div class="flex"><span class="w-36 text-black font-bold">Metode Perwalian</span><span class="font-bold uppercase text-black">: {{ $effectiveMethod ?? $progress->method ?? 'Offline' }}</span></div>
+                @if($progress->advisingSchedule)
+                    <div class="flex"><span class="w-36 text-black font-bold">Sesi Perwalian</span><span>: {{ $progress->advisingSchedule->formattedDate() }} ({{ $progress->advisingSchedule->time_range }})</span></div>
+                @endif
             </div>
         </div>
 

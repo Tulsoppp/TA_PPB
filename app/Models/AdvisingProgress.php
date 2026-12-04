@@ -29,4 +29,9 @@ class AdvisingProgress extends Model
     {
         return $this->belongsTo(User::class, 'advisor_id');
     }
+
+    public function advisingSchedule(): BelongsTo
+    {
+        return $this->belongsTo(AdvisingSchedule::class, 'advising_schedule_id');
+    }
 }

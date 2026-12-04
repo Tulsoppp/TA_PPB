@@ -107,7 +107,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#ebeef4] pb-2">
                     <div>
                         <h5 class="nice-card-title pb-1!">Evaluasi Permintaan Kuota Penuh</h5>
-                        <p class="text-[12px] text-[#899bbd] m-0">&lt; 10 peminat: tambah kuota (+15) &middot; &ge; 10 peminat: buka kelas paralel</p>
+                        <p class="text-[12px] text-[#899bbd] m-0">&lt; 10 peminat: tambah kuota (jumlah kursi custom) &middot; &ge; 10 peminat: buka kelas paralel</p>
                     </div>
                 </div>
 
@@ -130,9 +130,16 @@
                                 </div>
 
                                 <div class="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 shrink-0">
-                                    <span class="px-2.5 py-1 rounded-[4px] font-bold text-[11px] {{ $isPending ? 'badge-soft-warning' : ($qr->kaprodi_decision === 'rejected' ? 'badge-soft-danger' : 'badge-soft-success') }}">
-                                        {{ $isPending ? 'Menunggu Evaluasi Kaprodi' : ($qr->kaprodi_decision === 'rejected' ? 'Ditolak' : 'Disetujui & Kuota Diperbarui') }}
-                                    </span>
+                                    <div class="flex flex-wrap items-center gap-1.5 justify-end">
+                                        @if($isPending && !empty($qr->queue_position))
+                                            <span class="px-2.5 py-1 rounded-[4px] font-bold text-[11px] badge-soft-primary">
+                                                Prioritas Antrean #{{ $qr->queue_position }}
+                                            </span>
+                                        @endif
+                                        <span class="px-2.5 py-1 rounded-[4px] font-bold text-[11px] {{ $isPending ? 'badge-soft-warning' : ($qr->kaprodi_decision === 'rejected' ? 'badge-soft-danger' : 'badge-soft-success') }}">
+                                            {{ $isPending ? 'Menunggu Evaluasi Kaprodi' : ($qr->kaprodi_decision === 'rejected' ? 'Ditolak' : 'Disetujui & Kuota Diperbarui') }}
+                                        </span>
+                                    </div>
                                     <span class="text-[11px] font-mono text-[#919191]">{{ $qr->created_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y, H:i') }} WIB</span>
                                 </div>
                             </div>
@@ -157,14 +164,27 @@
 
                             @if($isPending)
                                 <div class="pt-3 border-t border-[#ebeef4] flex flex-wrap items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onclick="executeQuotaDecision('{{ $qr->id }}', 'tambah_kuota', '{{ addslashes($qr->course->name) }}', 15)"
-                                        class="py-2 px-3.5 btn-nice-primary text-xs inline-flex items-center gap-1.5"
-                                    >
-                                        <x-icon name="plus-circle" class="w-4 h-4" />
-                                        <span>Tambah Kuota (+15 Kursi)</span>
-                                    </button>
+                                    <div class="inline-flex items-center gap-1.5 bg-white border border-[#dfe2fe] rounded-[4px] p-1">
+                                        <label for="customAddQuota_{{ $qr->id }}" class="text-[11px] font-bold text-[#012970] pl-2">Tambah</label>
+                                        <input
+                                            type="number"
+                                            id="customAddQuota_{{ $qr->id }}"
+                                            min="1"
+                                            max="200"
+                                            value="15"
+                                            aria-label="Jumlah penambahan kuota kursi"
+                                            class="w-16 px-2 py-1 text-xs font-mono font-bold text-[#012970] border border-[#ced4da] rounded-[3px] focus:outline-none focus:border-[#4154f1]"
+                                        />
+                                        <span class="text-[11px] font-semibold text-[#51678f] pr-1">Kursi</span>
+                                        <button
+                                            type="button"
+                                            onclick="executeQuotaDecision('{{ $qr->id }}', 'tambah_kuota', '{{ addslashes($qr->course->name) }}')"
+                                            class="py-1.5 px-3 btn-nice-primary text-xs inline-flex items-center gap-1.5"
+                                        >
+                                            <x-icon name="plus-circle" class="w-4 h-4" />
+                                            <span>Tambah Kuota</span>
+                                        </button>
+                                    </div>
 
                                     <button
                                         type="button"
@@ -977,7 +997,18 @@
         }
     });
 
-    function executeQuotaDecision(requestId, action, courseName, addQuota) {
+    function executeQuotaDecision(requestId, action, courseName, defaultQuota = 40) {
+        let addQuota = defaultQuota;
+        if (action === 'tambah_kuota') {
+            const inputEl = document.getElementById(`customAddQuota_${requestId}`);
+            const parsed = inputEl ? parseInt(inputEl.value, 10) : defaultQuota;
+            if (!Number.isInteger(parsed) || parsed < 1 || parsed > 200) {
+                Swal.fire('Jumlah Tidak Valid', 'Masukkan jumlah penambahan kuota antara 1 hingga 200 kursi.', 'warning');
+                return;
+            }
+            addQuota = parsed;
+        }
+
         const title = action === 'tambah_kuota'
             ? `Tambah Kuota (+${addQuota} Kursi)?`
             : `Buka Kelas Paralel Baru (${courseName} IF 7C)?`;

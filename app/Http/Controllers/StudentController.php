@@ -72,14 +72,21 @@ class StudentController extends Controller
 
         $mbkm = MbkmApplication::where('user_id', $user->id)->first();
 
-        $advisingSchedule = AdvisingSchedule::where('advisor_id', $user->advisor_id)
+        $advisingSchedules = AdvisingSchedule::where('advisor_id', $user->advisor_id)
             ->where('is_active', true)
-            ->latest()
-            ->first();
+            ->orderBy('id')
+            ->get();
+        $advisingSchedule = $advisingSchedules->first();
+        $allowedAdvisingMethods = AdvisingSchedule::allowedMethodsForAdvisor($user->advisor_id);
 
         $advisingProgress = AdvisingProgress::firstOrCreate(
             ['user_id' => $user->id],
-            ['advisor_id' => $user->advisor_id, 'current_ipk' => $user->ipk]
+            [
+                'advisor_id' => $user->advisor_id,
+                'current_ipk' => $user->ipk,
+                'method' => $allowedAdvisingMethods[0] ?? 'offline',
+                'document_status' => 'draft',
+            ]
         );
 
         $semesterKrsMap = self::getSemesterKrsMap($user, $krs);
@@ -98,8 +105,8 @@ class StudentController extends Controller
 
         return view('dashboard.student', compact(
             'user', 'krs', 'courses', 'selectedCourseIds', 'totalSks',
-            'quotaRequests', 'mbkm', 'advisingSchedule', 'advisingProgress',
-            'broadcast', 'isKrsOpen', 'semesterKrsMap',
+            'quotaRequests', 'mbkm', 'advisingSchedule', 'advisingSchedules', 'allowedAdvisingMethods',
+            'advisingProgress', 'broadcast', 'isKrsOpen', 'semesterKrsMap',
             'activePage', 'pageTitle', 'selectedSemester', 'selectedCategory', 'timetableView'
         ));
     }
@@ -218,8 +225,28 @@ class StudentController extends Controller
             ], 422);
         }
 
+        // 7. Prioritas Waiting List (kursi tersedia diprioritaskan bagi pengantre lebih awal)
+        $pendingWaitingUsers = QuotaRequest::where('course_id', $course->id)
+            ->where('kaprodi_decision', 'pending')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->pluck('user_id');
+
+        if ($pendingWaitingUsers->isNotEmpty()) {
+            $availableSeats = max(0, $course->quota - $course->enrolled);
+            $priorityUserIds = $pendingWaitingUsers->take($availableSeats);
+            if (!$priorityUserIds->contains($user->id)) {
+                return response()->json([
+                    'success' => false,
+                    'error_type' => 'waiting_list_priority',
+                    'course_id' => $course->id,
+                    'message' => "Kursi yang tersedia untuk {$course->name} ({$course->code}) saat ini diprioritaskan bagi {$pendingWaitingUsers->count()} mahasiswa yang telah mengisi waiting list terlebih dahulu."
+                ], 422);
+            }
+        }
+
         // Lolos seluruh pengecekan sistem (BPMN: Hasil Sistem -> Berhasil)
-        DB::transaction(function () use ($krs, $course, $swapOldCourse) {
+        DB::transaction(function () use ($krs, $course, $swapOldCourse, $user) {
             if ($swapOldCourse) {
                 KrsItem::where('student_krs_id', $krs->id)
                     ->where('course_id', $swapOldCourse->id)
@@ -234,6 +261,16 @@ class StudentController extends Controller
                 'status' => 'enrolled',
             ]);
             $course->increment('enrolled');
+
+            QuotaRequest::where('user_id', $user->id)
+                ->where('course_id', $course->id)
+                ->where('kaprodi_decision', 'pending')
+                ->update([
+                    'kaprodi_decision' => 'approved_quota',
+                    'action_type' => 'tambah_kuota',
+                    'kaprodi_response_note' => "Anda masuk ke kelas {$course->name} ({$course->kelas}) sesuai prioritas waiting list.",
+                    'resolved_at' => now(),
+                ]);
         });
 
         $msg = $swapOldCourse
@@ -439,20 +476,58 @@ class StudentController extends Controller
     // BPMN To-Be: Persiapan Perwalian - Pengisian Form Progress Bimbingan & Cetak Hardfile
     public function updateFormBimbingan(Request $request)
     {
+        $user = Auth::user();
+        $activeSchedules = AdvisingSchedule::where('advisor_id', $user->advisor_id)
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get();
+
+        $chosenSchedule = null;
+        if ($request->filled('advising_schedule_id')) {
+            $chosenSchedule = $activeSchedules->firstWhere('id', (int) $request->input('advising_schedule_id'));
+            if (!$chosenSchedule) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Sesi perwalian yang dipilih tidak valid atau sudah diarsipkan.',
+                ], 422);
+            }
+
+            $allowedMethods = [];
+            if ($chosenSchedule->allowsOffline()) {
+                $allowedMethods[] = 'offline';
+            }
+            if ($chosenSchedule->allowsOnline()) {
+                $allowedMethods[] = 'online';
+            }
+        } else {
+            $allowedMethods = AdvisingSchedule::allowedMethodsForAdvisor($user->advisor_id);
+        }
+
         $request->validate([
+            'advising_schedule_id' => 'nullable|integer',
+            'sks_completed' => 'nullable|integer|min:0|max:200',
             'study_plan_notes' => 'required|string|min:5',
             'obstacles_encountered' => 'nullable|string',
-            'method' => 'required|in:offline,online',
+            'method' => ['required', 'in:' . implode(',', $allowedMethods)],
+        ], [
+            'method.in' => 'Metode perwalian yang dipilih tidak tersedia pada sesi jadwal yang disiarkan oleh Dosen Wali.',
         ]);
 
-        $user = Auth::user();
+        if (!$chosenSchedule && $activeSchedules->isNotEmpty()) {
+            $chosenSchedule = $activeSchedules->first(function (AdvisingSchedule $sched) use ($request) {
+                return $request->method === 'offline' ? $sched->allowsOffline() : $sched->allowsOnline();
+            }) ?? $activeSchedules->first();
+        }
+
         $progress = AdvisingProgress::firstOrCreate(
             ['user_id' => $user->id],
             ['advisor_id' => $user->advisor_id]
         );
 
         $progress->update([
+            'advising_schedule_id' => $chosenSchedule?->id,
             'current_ipk' => $user->ipk,
+            'sks_completed' => $request->filled('sks_completed') ? (int) $request->sks_completed : ($progress->sks_completed ?? 88),
             'study_plan_notes' => $request->study_plan_notes,
             'obstacles_encountered' => $request->obstacles_encountered,
             'method' => $request->method,
@@ -460,11 +535,15 @@ class StudentController extends Controller
             'document_status' => 'submitted',
         ]);
 
+        $sessionInfo = $chosenSchedule
+            ? " pada sesi {$chosenSchedule->formattedDate()} ({$chosenSchedule->time_range})"
+            : '';
+
         ActivityLog::create([
             'user_id' => $user->id,
             'portal' => 'advisor',
             'title' => 'Form Bimbingan Diisi & Diserahkan',
-            'detail' => "{$user->name} ({$user->identifier}) telah mengisi form bimbingan akademik dan mencetak hard file untuk perwalian " . strtoupper($request->method) . ".",
+            'detail' => "{$user->name} ({$user->identifier}) telah mengisi form bimbingan akademik dan mencetak hard file untuk perwalian " . strtoupper($request->method) . "{$sessionInfo}.",
             'badge_type' => 'info',
         ]);
 
@@ -619,12 +698,22 @@ class StudentController extends Controller
     {
         $user = Auth::user();
         $advisor = $user->advisor;
+        $allowedMethods = AdvisingSchedule::allowedMethodsForAdvisor($user->advisor_id);
         $progress = AdvisingProgress::firstOrCreate(
             ['user_id' => $user->id],
-            ['advisor_id' => $user->advisor_id, 'current_ipk' => $user->ipk]
+            [
+                'advisor_id' => $user->advisor_id,
+                'current_ipk' => $user->ipk,
+                'method' => $allowedMethods[0] ?? 'offline',
+                'document_status' => 'draft',
+            ]
         );
+        $progress->load('advisingSchedule');
+        $effectiveMethod = count($allowedMethods) === 1
+            ? $allowedMethods[0]
+            : ($progress->method ?? 'offline');
         $krs = StudentKrs::where('user_id', $user->id)->with('courses')->first();
 
-        return view('print.form_bimbingan', compact('user', 'advisor', 'progress', 'krs'));
+        return view('print.form_bimbingan', compact('user', 'advisor', 'progress', 'krs', 'effectiveMethod'));
     }
 }

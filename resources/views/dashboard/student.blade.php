@@ -118,12 +118,12 @@
             </div>
         @endif
 
-        <!-- Alert Wejangan / Catatan Dosen Wali jika ada -->
-        @if($krs->advisor_note)
-            <div role="status" class="p-4 rounded-[5px] border text-[13px] space-y-1 {{ $krs->status === 'approved' ? 'bg-[#e0f8e9] border-[#b8f0cd] text-[#0f5132]' : 'bg-[#f8d7da] border-[#f5c2c7] text-[#842029]' }}">
+        <!-- Alert Wejangan Dosen Wali jika KRS telah disahkan (ACC) -->
+        @if($krs->advisor_note && $krs->status === 'approved')
+            <div role="status" class="p-4 rounded-[5px] border text-[13px] space-y-1 bg-[#e0f8e9] border-[#b8f0cd] text-[#0f5132]">
                 <div class="font-bold flex items-center gap-1.5">
-                    <x-icon name="{{ $krs->status === 'approved' ? 'check-circle' : 'exclamation-circle' }}" class="w-4 h-4 {{ $krs->status === 'approved' ? 'text-[#2eca6a]' : 'text-[#dc3545]' }}" />
-                    <span>{{ $krs->status === 'approved' ? 'Pengesahan & Wejangan Dosen Wali (ACC)' : 'Catatan Revisi dari Dosen Wali' }}</span>
+                    <x-icon name="check-circle" class="w-4 h-4 text-[#2eca6a]" />
+                    <span>Pengesahan &amp; Wejangan Dosen Wali (ACC)</span>
                 </div>
                 <p class="italic m-0">"{{ $krs->advisor_note }}"</p>
                 <div class="text-[11px] font-mono pt-1 opacity-80">
@@ -326,11 +326,18 @@
             </div>
         @endif
 
-        @if(isset($advisingSchedule) && $advisingSchedule)
+        @if(isset($advisingSchedules) && $advisingSchedules->isNotEmpty())
             <div class="p-3.5 rounded-[5px] bg-[#f6f6fe] border border-[#dfe2fe] text-[#012970] text-xs flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <x-icon name="calendar" class="w-4 h-4 text-[#4154f1] shrink-0" />
-                    <span><strong>Jadwal Perwalian Dosen Wali:</strong> {{ $advisingSchedule->schedule_date }} ({{ $advisingSchedule->time_range }}) &middot; Metode: <strong>{{ strtoupper($advisingSchedule->method) }}</strong></span>
+                <div class="space-y-1">
+                    @foreach($advisingSchedules as $idx => $sched)
+                        <div class="flex items-center gap-2">
+                            <x-icon name="calendar" class="w-4 h-4 text-[#4154f1] shrink-0" />
+                            <span>
+                                <strong>Jadwal Perwalian{{ $advisingSchedules->count() > 1 ? ' #' . ($idx + 1) : '' }} Dosen Wali:</strong>
+                                {{ $sched->formattedDate() }} ({{ $sched->time_range }}) &middot; Metode: <strong>{{ $sched->methodLabel() }}</strong>
+                            </span>
+                        </div>
+                    @endforeach
                 </div>
                 <a href="{{ route('mahasiswa.perwalian') }}" class="text-[#4154f1] font-bold hover:underline">Isi Form Bimbingan &rarr;</a>
             </div>
@@ -789,43 +796,82 @@
         <!-- Left: Jadwal Resmi Perwalian SIAKAD dari Dosen Wali -->
         <div class="lg:col-span-5 nice-card mb-0!">
             <div class="nice-card-body space-y-4">
-                <div>
-                    <h5 class="nice-card-title pb-1!">Jadwal Perwalian SIAKAD <span>| Dosen Wali</span></h5>
-                    <p class="text-[12px] text-[#899bbd] m-0">{{ optional($user->advisor)->name }}</p>
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h5 class="nice-card-title pb-1!">Jadwal Perwalian SIAKAD <span>| Dosen Wali</span></h5>
+                        <p class="text-[12px] text-[#899bbd] m-0">{{ optional($user->advisor)->name }}</p>
+                    </div>
+                    @if(isset($advisingSchedules) && $advisingSchedules->count() > 1)
+                        <span class="px-2.5 py-0.5 rounded text-[11px] font-bold badge-soft-success shrink-0">
+                            {{ $advisingSchedules->count() }} Jadwal
+                        </span>
+                    @endif
                 </div>
 
-                @if($advisingSchedule)
-                    <div class="p-4 rounded-[5px] bg-[#e0f8e9]/70 border border-[#b8f0cd] text-[13px] space-y-2.5">
-                        <div class="font-bold text-[#012970] text-[14px]">{{ $advisingSchedule->title }}</div>
+                @php
+                    $hasSubmittedForm = $advisingProgress
+                        && $advisingProgress->document_status !== 'draft'
+                        && !empty($advisingProgress->study_plan_notes);
+                    $filledScheduleId = $hasSubmittedForm ? $advisingProgress->advising_schedule_id : null;
+                @endphp
+
+                @forelse($advisingSchedules ?? collect() as $idx => $sched)
+                    @php
+                        $isFilledSession = $filledScheduleId && (int) $filledScheduleId === (int) $sched->id;
+                    @endphp
+                    <div class="p-4 rounded-[5px] {{ $isFilledSession ? 'bg-[#e0f8e9] border-2 border-[#198754]' : 'bg-[#e0f8e9]/70 border border-[#b8f0cd]' }} text-[13px] space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="font-bold text-[#012970] text-[14px]">
+                                @if(($advisingSchedules ?? collect())->count() > 1)
+                                    <span class="inline-block px-2 py-0.5 mr-1 rounded text-[10px] font-bold bg-[#198754]/15 text-[#0f5132]">Sesi #{{ $idx + 1 }}</span>
+                                @endif
+                                {{ $sched->title }}
+                            </div>
+                            <div class="flex flex-wrap items-center justify-end gap-1 shrink-0">
+                                @if($isFilledSession)
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold badge-soft-success">✓ Sudah Diisi</span>
+                                @endif
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold badge-soft-primary">{{ $sched->methodLabel() }}</span>
+                            </div>
+                        </div>
+                        @if($isFilledSession)
+                            <div class="px-2.5 py-1.5 rounded-[4px] bg-white/80 border border-[#b8f0cd] text-[11px] font-semibold text-[#0f5132]">
+                                Anda sudah mengisi form perwalian untuk sesi ini (Metode: <span class="uppercase">{{ $advisingProgress->method }}</span>).
+                            </div>
+                        @endif
                         <div class="space-y-1.5 text-[#012970]">
                             <div class="flex items-center gap-2">
                                 <x-icon name="calendar" class="w-4 h-4 text-[#2eca6a] shrink-0" />
-                                <span><strong>Tanggal:</strong> {{ $advisingSchedule->schedule_date }}</span>
+                                <span><strong>Tanggal:</strong> {{ $sched->formattedDate() }}</span>
                             </div>
                             <div class="flex items-center gap-2">
                                 <x-icon name="clock" class="w-4 h-4 text-[#2eca6a] shrink-0" />
-                                <span><strong>Waktu:</strong> {{ $advisingSchedule->time_range }}</span>
+                                <span><strong>Waktu:</strong> {{ $sched->time_range }}</span>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <x-icon name="building-office" class="w-4 h-4 text-[#2eca6a] shrink-0" />
-                                <span><strong>Tatap Muka:</strong> {{ $advisingSchedule->location_offline }}</span>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <x-icon name="video-camera" class="w-4 h-4 text-[#2eca6a] shrink-0" />
-                                <span><strong>Daring:</strong> <a href="{{ $advisingSchedule->link_online }}" target="_blank" rel="noopener" class="underline font-bold text-[#198754]">Tautan Google Meet</a></span>
-                            </div>
+                            @if($sched->allowsOffline() && $sched->location_offline)
+                                <div class="flex items-center gap-2">
+                                    <x-icon name="building-office" class="w-4 h-4 text-[#2eca6a] shrink-0" />
+                                    <span><strong>Tatap Muka:</strong> {{ $sched->location_offline }}</span>
+                                </div>
+                            @endif
+                            @if($sched->allowsOnline() && $sched->link_online)
+                                <div class="flex items-center gap-2">
+                                    <x-icon name="video-camera" class="w-4 h-4 text-[#2eca6a] shrink-0" />
+                                    <span><strong>Daring:</strong> <a href="{{ $sched->link_online }}" target="_blank" rel="noopener" class="underline font-bold text-[#198754]">Tautan Google Meet</a></span>
+                                </div>
+                            @endif
                         </div>
-                        @if($advisingSchedule->notes)
+                        @if($sched->notes)
                             <div class="pt-2 border-t border-[#b8f0cd] text-[#444444] italic text-xs">
-                                "Catatan Dosen: {{ $advisingSchedule->notes }}"
+                                "Catatan Dosen: {{ $sched->notes }}"
                             </div>
                         @endif
                     </div>
-                @else
+                @empty
                     <div class="py-6 text-center text-[#899bbd] text-[13px]">
                         Jadwal perwalian belum diinputkan oleh Dosen Wali.
                     </div>
-                @endif
+                @endforelse
             </div>
         </div>
 
@@ -841,6 +887,71 @@
                 </div>
 
                 <form onsubmit="submitFormBimbingan(event)" class="space-y-4">
+                    @php
+                        $activeScheds = $advisingSchedules ?? collect();
+                        $selectedSchedule = $activeScheds->firstWhere('id', $advisingProgress->advising_schedule_id) ?? $activeScheds->first();
+                        if ($selectedSchedule) {
+                            $allowedMethods = [];
+                            if ($selectedSchedule->allowsOffline()) {
+                                $allowedMethods[] = 'offline';
+                            }
+                            if ($selectedSchedule->allowsOnline()) {
+                                $allowedMethods[] = 'online';
+                            }
+                        } else {
+                            $allowedMethods = $allowedAdvisingMethods ?? ['offline', 'online'];
+                        }
+                        $allowsOffline = in_array('offline', $allowedMethods, true);
+                        $allowsOnline = in_array('online', $allowedMethods, true);
+                        $currentMethod = $advisingProgress->method ?? ($allowsOffline ? 'offline' : 'online');
+                        if (!in_array($currentMethod, $allowedMethods, true)) {
+                            $currentMethod = $allowedMethods[0] ?? 'offline';
+                        }
+                        $offlineLocationHint = $selectedSchedule?->location_offline
+                            ?? optional($activeScheds->first(fn ($s) => $s->allowsOffline() && $s->location_offline))->location_offline
+                            ?? 'R. Dosen F-203';
+                    @endphp
+
+                    @if($activeScheds->isNotEmpty())
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <label for="formScheduleId" class="block text-[13px] font-semibold text-[#012970]">Pilih Sesi Perwalian</label>
+                                @if($filledScheduleId && $activeScheds->contains('id', $filledScheduleId))
+                                    <span id="formFilledSessionBadge" class="px-2 py-0.5 rounded text-[11px] font-bold badge-soft-success">
+                                        ✓ Sudah Diisi pada Sesi Terpilih
+                                    </span>
+                                @endif
+                            </div>
+                            <select id="formScheduleId" data-filled-schedule-id="{{ $filledScheduleId ?? '' }}" data-filled-method="{{ $hasSubmittedForm ? strtoupper($advisingProgress->method ?? '') : '' }}" onchange="syncStudentMethodOptions()" class="nice-select font-semibold">
+                                @foreach($activeScheds as $idx => $schedOpt)
+                                    @php
+                                        $isOptFilled = $filledScheduleId && (int) $filledScheduleId === (int) $schedOpt->id;
+                                    @endphp
+                                    <option
+                                        value="{{ $schedOpt->id }}"
+                                        data-method="{{ $schedOpt->method }}"
+                                        data-location="{{ $schedOpt->location_offline ?? 'R. Dosen F-203' }}"
+                                        data-filled="{{ $isOptFilled ? '1' : '0' }}"
+                                        {{ ($selectedSchedule && $selectedSchedule->id === $schedOpt->id) ? 'selected' : '' }}
+                                    >
+                                        {{ $activeScheds->count() > 1 ? 'Sesi #' . ($idx + 1) . ' — ' : '' }}{{ $schedOpt->formattedDate() }} ({{ $schedOpt->time_range }}) &middot; {{ $schedOpt->methodLabel() }}{{ $isOptFilled ? ' [Sudah Diisi]' : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @if($hasSubmittedForm && $selectedSchedule && (int) $filledScheduleId === (int) $selectedSchedule->id)
+                                <p id="formScheduleFilledHint" class="text-[11px] font-semibold text-[#0f5132] mt-1 mb-0">
+                                    ✓ Anda sudah mengisi form perwalian pada sesi ini (Metode: {{ strtoupper($advisingProgress->method ?? 'offline') }}).
+                                </p>
+                            @elseif($hasSubmittedForm && $advisingProgress->advisingSchedule)
+                                <p id="formScheduleFilledHint" class="text-[11px] font-semibold text-[#51678f] mt-1 mb-0">
+                                    Form sebelumnya telah diisi pada sesi: {{ $advisingProgress->advisingSchedule->formattedDate() }} ({{ $advisingProgress->advisingSchedule->time_range }}).
+                                </p>
+                            @else
+                                <p id="formScheduleFilledHint" class="text-[11px] text-[#51678f] mt-1 mb-0 hidden"></p>
+                            @endif
+                        </div>
+                    @endif
+
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label for="formSksCompleted" class="block text-[13px] font-semibold text-[#012970] mb-1">Total SKS Telah Ditempuh</label>
@@ -854,9 +965,22 @@
                         <div>
                             <label for="formMethod" class="block text-[13px] font-semibold text-[#012970] mb-1">Rencana Metode Perwalian</label>
                             <select id="formMethod" class="nice-select font-semibold">
-                                <option value="offline" {{ ($advisingProgress->method ?? 'offline') === 'offline' ? 'selected' : '' }}>Tatap Muka (Offline di R. Dosen F-203)</option>
-                                <option value="online" {{ ($advisingProgress->method ?? 'offline') === 'online' ? 'selected' : '' }}>Daring (Online via Google Meet)</option>
+                                @if($allowsOffline)
+                                    <option value="offline" {{ $currentMethod === 'offline' ? 'selected' : '' }}>Tatap Muka (Offline di {{ $offlineLocationHint }})</option>
+                                @endif
+                                @if($allowsOnline)
+                                    <option value="online" {{ $currentMethod === 'online' ? 'selected' : '' }}>Daring (Online via Google Meet)</option>
+                                @endif
                             </select>
+                            <p id="formMethodHint" class="text-[11px] text-[#51678f] mt-1 mb-0">
+                                @if($allowsOffline && !$allowsOnline)
+                                    Dosen Wali hanya membuka metode Tatap Muka (Offline).
+                                @elseif($allowsOnline && !$allowsOffline)
+                                    Dosen Wali hanya membuka metode Daring (Online).
+                                @else
+                                    Tersedia pilihan Tatap Muka (Offline) dan Daring (Online).
+                                @endif
+                            </p>
                         </div>
                     </div>
 
@@ -1596,8 +1720,69 @@
         });
     }
 
+    function syncStudentMethodOptions() {
+        const schedSelect = document.getElementById('formScheduleId');
+        const methodSelect = document.getElementById('formMethod');
+        const hintEl = document.getElementById('formMethodHint');
+        if (!schedSelect || !methodSelect) return;
+
+        const selectedOpt = schedSelect.options[schedSelect.selectedIndex];
+        if (!selectedOpt) return;
+
+        const schedMethod = selectedOpt.getAttribute('data-method') || 'both';
+        const locHint = selectedOpt.getAttribute('data-location') || 'R. Dosen F-203';
+        const prevValue = methodSelect.value;
+
+        methodSelect.innerHTML = '';
+        if (schedMethod === 'offline' || schedMethod === 'both') {
+            const opt = document.createElement('option');
+            opt.value = 'offline';
+            opt.textContent = `Tatap Muka (Offline di ${locHint})`;
+            methodSelect.appendChild(opt);
+        }
+        if (schedMethod === 'online' || schedMethod === 'both') {
+            const opt = document.createElement('option');
+            opt.value = 'online';
+            opt.textContent = 'Daring (Online via Google Meet)';
+            methodSelect.appendChild(opt);
+        }
+
+        if (Array.from(methodSelect.options).some(o => o.value === prevValue)) {
+            methodSelect.value = prevValue;
+        }
+
+        if (hintEl) {
+            if (schedMethod === 'offline') {
+                hintEl.textContent = 'Dosen Wali hanya membuka metode Tatap Muka (Offline) pada sesi ini.';
+            } else if (schedMethod === 'online') {
+                hintEl.textContent = 'Dosen Wali hanya membuka metode Daring (Online) pada sesi ini.';
+            } else {
+                hintEl.textContent = 'Tersedia pilihan Tatap Muka (Offline) dan Daring (Online).';
+            }
+        }
+
+        const filledBadge = document.getElementById('formFilledSessionBadge');
+        const filledHint = document.getElementById('formScheduleFilledHint');
+        const isFilled = selectedOpt.getAttribute('data-filled') === '1';
+        const filledMethod = schedSelect.getAttribute('data-filled-method') || '';
+        if (filledBadge) {
+            filledBadge.classList.toggle('hidden', !isFilled);
+        }
+        if (filledHint && schedSelect.getAttribute('data-filled-schedule-id')) {
+            filledHint.classList.remove('hidden');
+            if (isFilled) {
+                filledHint.className = 'text-[11px] font-semibold text-[#0f5132] mt-1 mb-0';
+                filledHint.textContent = `✓ Anda sudah mengisi form perwalian pada sesi ini (Metode: ${filledMethod}).`;
+            } else {
+                filledHint.className = 'text-[11px] font-semibold text-[#51678f] mt-1 mb-0';
+                filledHint.textContent = 'Anda belum mengisi form untuk sesi ini. Mengirim form akan memindahkan pilihan ke sesi ini.';
+            }
+        }
+    }
+
     function submitFormBimbingan(e) {
         e.preventDefault();
+        const advising_schedule_id = document.getElementById('formScheduleId')?.value || null;
         const sks_completed = document.getElementById('formSksCompleted').value;
         const method = document.getElementById('formMethod').value;
         const study_plan_notes = document.getElementById('formStudyPlan').value;
@@ -1610,7 +1795,7 @@
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
                 'Accept': 'application/json'
             },
-            body: JSON.stringify({ sks_completed, method, study_plan_notes, obstacles_encountered })
+            body: JSON.stringify({ advising_schedule_id, sks_completed, method, study_plan_notes, obstacles_encountered })
         })
         .then(res => res.json())
         .then(data => {

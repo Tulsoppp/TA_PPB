@@ -68,6 +68,7 @@ Route::middleware('auth')->group(function () {
     // Dosen Wali Action Endpoints (BPMN: Lane Dosen Wali)
     Route::middleware('role:dosen_wali')->prefix('advisor')->name('advisor.')->group(function () {
         Route::post('/schedule', [AdvisorController::class, 'saveSchedule'])->name('save_schedule');
+        Route::post('/schedule/{schedule}/deactivate', [AdvisorController::class, 'deactivateSchedule'])->name('deactivate_schedule');
         Route::get('/student/{student}', [AdvisorController::class, 'getStudentKrs'])->name('get_student');
         Route::post('/verify-document/{student}', [AdvisorController::class, 'verifyBimbinganDocument'])->name('verify_document');
         Route::post('/approve/{student}', [AdvisorController::class, 'approveKrs'])->name('approve');

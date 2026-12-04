@@ -49,12 +49,12 @@ class AdvisorController extends Controller
 
         $advisees = User::where('role', 'mahasiswa')
             ->where('advisor_id', $user->id)
-            ->with(['krs.courses', 'advisingProgress', 'mbkmApplication'])
+            ->with(['krs.courses', 'advisingProgress.advisingSchedule', 'mbkmApplication'])
             ->get();
 
         if ($advisees->isEmpty()) {
             $advisees = User::where('role', 'mahasiswa')
-                ->with(['krs.courses', 'advisingProgress', 'mbkmApplication'])
+                ->with(['krs.courses', 'advisingProgress.advisingSchedule', 'mbkmApplication'])
                 ->get();
         }
 
@@ -69,7 +69,24 @@ class AdvisorController extends Controller
             'pending_mbkm' => $mbkmApplications->whereIn('status', ['pending', 'advisor_approved'])->count(),
         ];
 
-        $schedule = AdvisingSchedule::where('advisor_id', $user->id)->where('is_active', true)->latest()->first();
+        $submittedProgressLoader = function ($query) {
+            $query->where('document_status', '!=', 'draft')
+                ->whereNotNull('study_plan_notes')
+                ->with('user')
+                ->orderByDesc('updated_at');
+        };
+
+        $activeSchedules = AdvisingSchedule::where('advisor_id', $user->id)
+            ->where('is_active', true)
+            ->with(['advisingProgresses' => $submittedProgressLoader])
+            ->orderBy('id')
+            ->get();
+        $archivedSchedules = AdvisingSchedule::where('advisor_id', $user->id)
+            ->where('is_active', false)
+            ->with(['advisingProgresses' => $submittedProgressLoader])
+            ->latest()
+            ->get();
+        $schedule = $activeSchedules->last();
         $allSchedules = AdvisingSchedule::where('advisor_id', $user->id)->latest()->get();
         $courses = Course::orderBy('code')->get();
 
@@ -80,7 +97,7 @@ class AdvisorController extends Controller
 
         return view('dashboard.advisor', compact(
             'user', 'advisees', 'mbkmApplications', 'stats', 'schedule',
-            'allSchedules', 'courses', 'broadcast', 'isKrsOpen',
+            'activeSchedules', 'archivedSchedules', 'allSchedules', 'courses', 'broadcast', 'isKrsOpen',
             'activePage', 'pageTitle', 'selectedStatus'
         ));
     }
@@ -88,49 +105,68 @@ class AdvisorController extends Controller
     // BPMN: Dosen Wali Menentukan Jadwal & Metode Perwalian -> Menginput ke SIAKAD
     public function saveSchedule(Request $request)
     {
-        $request->validate([
+        $usesTimeInputs = $request->filled('time_start') || $request->filled('time_end');
+
+        $rules = [
             'title' => 'required|string|max:255',
             'schedule_date' => 'required|string|max:255',
-            'time_range' => 'required|string|max:100',
             'method' => 'required|in:offline,online,both',
-            'location_offline' => 'nullable|string|max:255',
-            'link_online' => 'nullable|string|max:255',
+            'location_offline' => 'required_if:method,offline,both|nullable|string|max:255',
+            'link_online' => 'required_if:method,online,both|nullable|string|max:255',
             'notes' => 'nullable|string',
+        ];
+
+        if ($usesTimeInputs) {
+            $rules['time_start'] = 'required|date_format:H:i';
+            $rules['time_end'] = 'required|date_format:H:i|after:time_start';
+        } else {
+            $rules['time_range'] = 'required|string|max:100';
+        }
+
+        $validated = $request->validate($rules, [
+            'location_offline.required_if' => 'Lokasi tatap muka wajib diisi untuk metode Offline atau Hybrid.',
+            'link_online.required_if' => 'Tautan Google Meet wajib diisi untuk metode Online atau Hybrid.',
+            'time_start.date_format' => 'Format jam mulai harus HH:MM.',
+            'time_end.date_format' => 'Format jam selesai harus HH:MM.',
+            'time_end.after' => 'Jam selesai harus lebih akhir daripada jam mulai.',
         ]);
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $validated['schedule_date'])) {
+            $request->validate(['schedule_date' => 'date_format:Y-m-d']);
+        }
+
+        $timeRange = $usesTimeInputs
+            ? str_replace(':', '.', $validated['time_start']) . ' - ' . str_replace(':', '.', $validated['time_end']) . ' WIB'
+            : $validated['time_range'];
 
         $advisor = Auth::user();
 
-        // Nonaktifkan jadwal lama jika ada
-        AdvisingSchedule::where('advisor_id', $advisor->id)->update(['is_active' => false]);
+        $locationOffline = in_array($validated['method'], ['offline', 'both'], true)
+            ? trim((string) $validated['location_offline'])
+            : null;
+        $linkOnline = in_array($validated['method'], ['online', 'both'], true)
+            ? trim((string) $validated['link_online'])
+            : null;
 
         $schedule = AdvisingSchedule::create([
             'advisor_id' => $advisor->id,
-            'title' => $request->title,
-            'schedule_date' => $request->schedule_date,
-            'time_range' => $request->time_range,
-            'method' => $request->method,
-            'location_offline' => $request->location_offline ?? 'Ruang Dosen F-203, Lantai 2 Gedung Fakultas Teknik UTM',
-            'link_online' => $request->link_online ?? 'https://meet.google.com/utm-krs-wali',
-            'notes' => $request->notes,
+            'title' => $validated['title'],
+            'schedule_date' => $validated['schedule_date'],
+            'time_range' => $timeRange,
+            'method' => $validated['method'],
+            'location_offline' => $locationOffline,
+            'link_online' => $linkOnline,
+            'notes' => $validated['notes'] ?? null,
             'is_active' => true,
         ]);
 
-        // Sistem SIAKAD otomatis mengirim pengumuman/notifikasi ke mahasiswa bimbingan
-        BroadcastMessage::query()->update(['is_active' => false]);
-        BroadcastMessage::create([
-            'sender_id' => $advisor->id,
-            'sender_name' => $advisor->name,
-            'sender_role' => 'dosen_wali',
-            'type' => 'jadwal_perwalian',
-            'message' => "Pengumuman Dosen Wali ({$advisor->name}): Jadwal perwalian akademik KRS telah diumumkan untuk {$schedule->schedule_date} ({$schedule->time_range}). Metode: " . strtoupper($schedule->method) . ". Mahasiswa dipersilakan melengkapi form progress bimbingan dan menyiapkan draf KRS.",
-            'is_active' => true,
-        ]);
+        $this->syncScheduleBroadcast($advisor);
 
         ActivityLog::create([
             'user_id' => $advisor->id,
             'portal' => 'advisor',
             'title' => 'Input Jadwal Perwalian SIAKAD',
-            'detail' => "Dosen Wali menginput jadwal perwalian ({$schedule->schedule_date}). Sistem menyimpan data dan menyiarkan notifikasi resmi ke seluruh mahasiswa bimbingan.",
+            'detail' => "Dosen Wali menginput jadwal perwalian ({$schedule->formattedDate()}). Sistem menyimpan data dan menyiarkan notifikasi resmi ke seluruh mahasiswa bimbingan.",
             'badge_type' => 'info',
         ]);
 
@@ -138,6 +174,55 @@ class AdvisorController extends Controller
             'success' => true,
             'message' => 'Jadwal dan metode perwalian berhasil disimpan ke SIAKAD dan telah disiarkan ke mahasiswa bimbingan.',
             'schedule' => $schedule
+        ]);
+    }
+
+    /**
+     * Archive an individual advising schedule so it is no longer broadcasted to students.
+     */
+    public function deactivateSchedule(AdvisingSchedule $schedule)
+    {
+        $advisor = Auth::user();
+        if ($schedule->advisor_id !== $advisor->id) {
+            abort(403, 'Anda tidak berhak mengubah jadwal perwalian milik dosen lain.');
+        }
+
+        $schedule->update(['is_active' => false]);
+        $this->syncScheduleBroadcast($advisor);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Jadwal perwalian ({$schedule->formattedDate()}) berhasil diarsipkan.",
+        ]);
+    }
+
+    /**
+     * Refresh the active broadcast announcement to reflect all currently active advising schedules.
+     */
+    private function syncScheduleBroadcast(User $advisor): void
+    {
+        $activeSchedules = AdvisingSchedule::where('advisor_id', $advisor->id)
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get();
+
+        BroadcastMessage::query()->update(['is_active' => false]);
+
+        if ($activeSchedules->isEmpty()) {
+            return;
+        }
+
+        $summary = $activeSchedules
+            ->map(fn (AdvisingSchedule $s) => "{$s->formattedDate()} ({$s->time_range}) [" . $s->methodLabel() . "]")
+            ->implode('; ');
+
+        BroadcastMessage::create([
+            'sender_id' => $advisor->id,
+            'sender_name' => $advisor->name,
+            'sender_role' => 'dosen_wali',
+            'type' => 'jadwal_perwalian',
+            'message' => "Pengumuman Dosen Wali ({$advisor->name}): Jadwal perwalian akademik KRS telah disiarkan ({$activeSchedules->count()} jadwal aktif): {$summary}. Mahasiswa dipersilakan melengkapi form progress bimbingan sesuai metode yang tersedia dan menyiapkan draf KRS.",
+            'is_active' => true,
         ]);
     }
 
@@ -205,7 +290,7 @@ class AdvisorController extends Controller
     public function getStudentKrs(User $student)
     {
         $krs = StudentKrs::where('user_id', $student->id)->with('courses')->first();
-        $progress = AdvisingProgress::where('user_id', $student->id)->first();
+        $progress = AdvisingProgress::where('user_id', $student->id)->with('advisingSchedule')->first();
         $mbkm = MbkmApplication::where('user_id', $student->id)->first();
 
         return response()->json([
@@ -226,6 +311,9 @@ class AdvisorController extends Controller
                 'study_plan_notes' => $progress->study_plan_notes,
                 'obstacles_encountered' => $progress->obstacles_encountered,
                 'method' => $progress->method,
+                'schedule_label' => $progress->advisingSchedule
+                    ? "{$progress->advisingSchedule->formattedDate()} ({$progress->advisingSchedule->time_range})"
+                    : null,
                 'advisor_feedback' => $progress->advisor_feedback,
                 'is_hardfile_printed' => $progress->is_hardfile_printed,
                 'archived_at' => $progress->archived_at ? $progress->archived_at->format('d M Y, H:i') . ' WIB' : null,
@@ -329,7 +417,10 @@ class AdvisorController extends Controller
         ]);
 
         $advisor = Auth::user();
-        $krs = StudentKrs::where('user_id', $student->id)->firstOrFail();
+        $krs = StudentKrs::firstOrCreate(
+            ['user_id' => $student->id],
+            ['advisor_id' => $advisor->id, 'status' => 'draft', 'path' => 'reguler']
+        );
 
         if ($krs->status === 'approved') {
             return response()->json([

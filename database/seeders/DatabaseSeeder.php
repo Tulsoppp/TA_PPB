@@ -610,23 +610,13 @@ class DatabaseSeeder extends Seeder
             'submitted_at' => null,
         ]);
 
-        // Student 4: M. Fatihul Umam (Draf)
-        $krs4 = StudentKrs::create([
-            'user_id' => $createdStudents[4]->id,
-            'advisor_id' => $dosen->id,
-            'status' => 'draft',
-            'path' => 'reguler',
-            'submitted_at' => null,
-        ]);
-        foreach (['MK01', 'MK05', 'MK07'] as $cid) {
-            KrsItem::create(['student_krs_id' => $krs4->id, 'course_id' => $cid, 'status' => 'enrolled']);
-        }
+        // Student 4: M. Fatihul Umam dibiarkan kosongan (tanpa KRS tersimpan di awal)
 
         // 8. Seed Advising Schedule (Dosen Wali menginput jadwal & metode perwalian)
         $schedule = AdvisingSchedule::create([
             'advisor_id' => $dosen->id,
             'title' => 'Perwalian Akademik Pengesahan KRS Semester Gasal 2026/2027',
-            'schedule_date' => 'Senin - Rabu, 10 - 12 November 2026',
+            'schedule_date' => '2026-11-10',
             'time_range' => '09.00 - 15.00 WIB',
             'method' => 'both',
             'location_offline' => 'Ruang Dosen F-203, Gedung Fakultas Teknik UTM',
@@ -641,6 +631,7 @@ class DatabaseSeeder extends Seeder
             AdvisingProgress::create([
                 'user_id' => $st->id,
                 'advisor_id' => $dosen->id,
+                'advising_schedule_id' => $schedule->id,
                 'semester' => 5,
                 'current_ipk' => $st->ipk,
                 'sks_completed' => 88,

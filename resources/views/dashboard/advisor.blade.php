@@ -263,11 +263,14 @@
                                     <strong class="text-[#012970]">Kendala Perkuliahan:</strong>
                                     <span class="ml-1">{{ $p->obstacles_encountered ?? 'Tidak ada kendala dicatat.' }}</span>
                                 </div>
-                                <div class="text-[12px] text-[#899bbd] pt-2 flex items-center gap-2 border-t border-[#ebeef4]">
+                                <div class="text-[12px] text-[#899bbd] pt-2 flex flex-wrap items-center gap-2 border-t border-[#ebeef4]">
                                     <span class="font-bold">Metode Diinginkan:</span>
                                     <span class="px-2 py-0.5 rounded font-bold uppercase badge-soft-primary">
                                         {{ $p->method ?? 'offline' }}
                                     </span>
+                                    @if($p && $p->advisingSchedule)
+                                        <span class="text-[#51678f]">&middot; <strong>Sesi:</strong> {{ $p->advisingSchedule->formattedDate() }} ({{ $p->advisingSchedule->time_range }})</span>
+                                    @endif
                                 </div>
                             </div>
 
@@ -339,53 +342,68 @@
                             />
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div>
-                                <label for="schedDate" class="block text-[13px] font-semibold text-[#012970] mb-1">Hari &amp; Tanggal Pelaksanaan</label>
+                                <label for="schedDate" class="block text-[13px] font-semibold text-[#012970] mb-1">Tanggal Pelaksanaan</label>
                                 <input
-                                    type="text"
+                                    type="date"
                                     id="schedDate"
                                     required
-                                    value="{{ $schedule->schedule_date ?? 'Senin - Rabu, 10 - 12 November 2026' }}"
+                                    value="{{ $schedule ? $schedule->inputDateValue() : '2026-11-10' }}"
                                     class="nice-input font-semibold"
                                 />
                             </div>
                             <div>
-                                <label for="schedTime" class="block text-[13px] font-semibold text-[#012970] mb-1">Rentang Jam / Sesi</label>
+                                <label for="schedTimeStart" class="block text-[13px] font-semibold text-[#012970] mb-1">Jam Mulai</label>
                                 <input
-                                    type="text"
-                                    id="schedTime"
+                                    type="time"
+                                    id="schedTimeStart"
                                     required
-                                    value="{{ $schedule->time_range ?? '09.00 - 15.00 WIB' }}"
+                                    value="{{ $schedule ? $schedule->inputTimeStart() : '09:00' }}"
+                                    class="nice-input font-semibold"
+                                />
+                            </div>
+                            <div>
+                                <label for="schedTimeEnd" class="block text-[13px] font-semibold text-[#012970] mb-1">Jam Selesai</label>
+                                <input
+                                    type="time"
+                                    id="schedTimeEnd"
+                                    required
+                                    value="{{ $schedule ? $schedule->inputTimeEnd() : '15:00' }}"
                                     class="nice-input font-semibold"
                                 />
                             </div>
                         </div>
 
+                        @php
+                            $initialMethod = $schedule->method ?? 'both';
+                        @endphp
                         <div>
                             <label for="schedMethod" class="block text-[13px] font-semibold text-[#012970] mb-1">Metode Perwalian</label>
-                            <select id="schedMethod" class="nice-select font-semibold">
-                                <option value="both" {{ ($schedule->method ?? 'both') === 'both' ? 'selected' : '' }}>Hybrid (Tatap Muka &amp; Daring Tersedia)</option>
-                                <option value="offline" {{ ($schedule->method ?? 'both') === 'offline' ? 'selected' : '' }}>Hanya Tatap Muka (Offline di Kampus)</option>
-                                <option value="online" {{ ($schedule->method ?? 'both') === 'online' ? 'selected' : '' }}>Hanya Daring (Online via Google Meet)</option>
+                            <select id="schedMethod" onchange="toggleScheduleMethodFields()" class="nice-select font-semibold">
+                                <option value="both" {{ $initialMethod === 'both' ? 'selected' : '' }}>Hybrid (Tatap Muka &amp; Daring Tersedia)</option>
+                                <option value="offline" {{ $initialMethod === 'offline' ? 'selected' : '' }}>Hanya Tatap Muka (Offline di Kampus)</option>
+                                <option value="online" {{ $initialMethod === 'online' ? 'selected' : '' }}>Hanya Daring (Online via Google Meet)</option>
                             </select>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
+                        <div id="schedLocationGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div id="schedOfflineGroup" class="{{ $initialMethod === 'online' ? 'hidden' : '' }} {{ $initialMethod === 'offline' ? 'sm:col-span-2' : '' }}">
                                 <label for="schedOffline" class="block text-[13px] font-semibold text-[#012970] mb-1">Lokasi Tatap Muka</label>
                                 <input
                                     type="text"
                                     id="schedOffline"
+                                    {{ $initialMethod !== 'online' ? 'required' : '' }}
                                     value="{{ $schedule->location_offline ?? 'Ruang Dosen F-203, Gedung Fakultas Teknik UTM' }}"
                                     class="nice-input font-semibold"
                                 />
                             </div>
-                            <div>
+                            <div id="schedOnlineGroup" class="{{ $initialMethod === 'offline' ? 'hidden' : '' }} {{ $initialMethod === 'online' ? 'sm:col-span-2' : '' }}">
                                 <label for="schedOnline" class="block text-[13px] font-semibold text-[#012970] mb-1">Tautan Daring (Online Meeting)</label>
                                 <input
                                     type="text"
                                     id="schedOnline"
+                                    {{ $initialMethod !== 'offline' ? 'required' : '' }}
                                     value="{{ $schedule->link_online ?? 'https://meet.google.com/utm-krs-wali' }}"
                                     class="nice-input font-semibold"
                                 />
@@ -397,10 +415,14 @@
                             <textarea id="schedNotes" rows="2" class="nice-textarea">{{ $schedule->notes ?? 'Harap mahasiswa mengisi Form Progress Bimbingan Akademik digital, mencetak hard file form bimbingan, dan membawa draf KRS saat perwalian.' }}</textarea>
                         </div>
 
+                        <div class="p-3 rounded-[5px] bg-[#f6f9ff] border border-[#ebeef4] text-[12px] text-[#51678f]">
+                            Anda dapat menyiarkan lebih dari satu jadwal perwalian (misalnya untuk 2 hari atau sesi berbeda). Jadwal baru akan ditambahkan ke daftar jadwal aktif tanpa menimpa jadwal yang sudah disiarkan.
+                        </div>
+
                         <div class="pt-1">
                             <button type="submit" class="w-full py-2.5 px-4 btn-nice-primary text-[13px] flex items-center justify-center gap-2">
                                 <x-icon name="paper-airplane" class="w-4 h-4" />
-                                <span>Simpan Jadwal &amp; Siarkan Pengumuman ke Mahasiswa</span>
+                                <span>Tambah &amp; Siarkan Jadwal Perwalian</span>
                             </button>
                         </div>
                     </form>
@@ -413,63 +435,91 @@
                     <div class="nice-card-body space-y-4">
                         <div class="flex items-center justify-between border-b border-[#ebeef4] pb-2">
                             <h5 class="nice-card-title pb-0!">Jadwal yang Sudah Dibuat</h5>
-                            @if($schedule)
-                                <span class="px-2.5 py-0.5 rounded text-[11px] font-bold badge-soft-success">Aktif &amp; Disiarkan</span>
+                            @if($activeSchedules->isNotEmpty())
+                                <span class="px-2.5 py-0.5 rounded text-[11px] font-bold badge-soft-success">{{ $activeSchedules->count() }} Jadwal Aktif</span>
                             @endif
                         </div>
 
-                        @if($schedule)
-                            <div class="p-4 rounded-[5px] bg-[#e0f8e9]/60 border border-[#b8f0cd] text-[13px] space-y-2.5">
-                                <div class="font-bold text-[#012970] text-[15px]">{{ $schedule->title }}</div>
-                                <div class="space-y-1.5 text-[#012970]">
-                                    <div class="flex items-center gap-2">
-                                        <x-icon name="calendar" class="w-4 h-4 text-[#198754] shrink-0" />
-                                        <span><strong>Tanggal:</strong> {{ $schedule->schedule_date }}</span>
-                                    </div>
-                                    <div class="flex items-center gap-2">
-                                        <x-icon name="clock" class="w-4 h-4 text-[#198754] shrink-0" />
-                                        <span><strong>Waktu:</strong> {{ $schedule->time_range }}</span>
-                                    </div>
-                                    <div class="flex items-center gap-2">
-                                        <x-icon name="adjustments-horizontal" class="w-4 h-4 text-[#198754] shrink-0" />
-                                        <span><strong>Metode:</strong> {{ strtoupper($schedule->method) }}</span>
-                                    </div>
-                                    @if($schedule->location_offline)
-                                        <div class="flex items-center gap-2">
-                                            <x-icon name="building-office" class="w-4 h-4 text-[#198754] shrink-0" />
-                                            <span><strong>Tatap Muka:</strong> {{ $schedule->location_offline }}</span>
+                        @if($activeSchedules->isNotEmpty())
+                            <div class="space-y-3">
+                                @foreach($activeSchedules as $idx => $activeSched)
+                                    <div class="p-4 rounded-[5px] bg-[#e0f8e9]/60 border border-[#b8f0cd] text-[13px] space-y-2.5">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div>
+                                                @if($activeSchedules->count() > 1)
+                                                    <span class="inline-block px-2 py-0.5 mb-1 rounded text-[10px] font-bold bg-[#198754]/15 text-[#0f5132]">Sesi #{{ $idx + 1 }}</span>
+                                                @endif
+                                                <div class="font-bold text-[#012970] text-[15px]">{{ $activeSched->title }}</div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onclick="archiveSchedule({{ $activeSched->id }})"
+                                                class="px-2 py-1 rounded text-[11px] font-bold bg-white border border-[#b8f0cd] text-[#51678f] hover:text-[#dc3545] hover:border-[#f5c2c7] transition shrink-0"
+                                                title="Arsipkan jadwal ini"
+                                            >
+                                                Arsipkan
+                                            </button>
                                         </div>
-                                    @endif
-                                    @if($schedule->link_online)
-                                        <div class="flex items-center gap-2">
-                                            <x-icon name="video-camera" class="w-4 h-4 text-[#198754] shrink-0" />
-                                            <span><strong>Daring:</strong> <a href="{{ $schedule->link_online }}" target="_blank" rel="noopener" class="underline font-bold text-[#198754]">{{ $schedule->link_online }}</a></span>
+                                        <div class="space-y-1.5 text-[#012970]">
+                                            <div class="flex items-center gap-2">
+                                                <x-icon name="calendar" class="w-4 h-4 text-[#198754] shrink-0" />
+                                                <span><strong>Tanggal:</strong> {{ $activeSched->formattedDate() }}</span>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <x-icon name="clock" class="w-4 h-4 text-[#198754] shrink-0" />
+                                                <span><strong>Waktu:</strong> {{ $activeSched->time_range }}</span>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <x-icon name="adjustments-horizontal" class="w-4 h-4 text-[#198754] shrink-0" />
+                                                <span><strong>Metode:</strong> {{ $activeSched->methodLabel() }}</span>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <x-icon name="users" class="w-4 h-4 text-[#198754] shrink-0" />
+                                                <span>
+                                                    <strong>Peserta Mengisi Form:</strong>
+                                                    <a href="#rekap-sesi-{{ $activeSched->id }}" class="underline font-bold text-[#012970] hover:text-[#4154f1]">
+                                                        {{ $activeSched->advisingProgresses->count() }} mahasiswa
+                                                    </a>
+                                                </span>
+                                            </div>
+                                            @if($activeSched->allowsOffline() && $activeSched->location_offline)
+                                                <div class="flex items-center gap-2">
+                                                    <x-icon name="building-office" class="w-4 h-4 text-[#198754] shrink-0" />
+                                                    <span><strong>Tatap Muka:</strong> {{ $activeSched->location_offline }}</span>
+                                                </div>
+                                            @endif
+                                            @if($activeSched->allowsOnline() && $activeSched->link_online)
+                                                <div class="flex items-center gap-2">
+                                                    <x-icon name="video-camera" class="w-4 h-4 text-[#198754] shrink-0" />
+                                                    <span><strong>Daring:</strong> <a href="{{ $activeSched->link_online }}" target="_blank" rel="noopener" class="underline font-bold text-[#198754]">{{ $activeSched->link_online }}</a></span>
+                                                </div>
+                                            @endif
                                         </div>
-                                    @endif
-                                </div>
-                                @if($schedule->notes)
-                                    <div class="pt-2 border-t border-[#b8f0cd] text-[#334155] text-xs italic">
-                                        "{{ $schedule->notes }}"
+                                        @if($activeSched->notes)
+                                            <div class="pt-2 border-t border-[#b8f0cd] text-[#334155] text-xs italic">
+                                                "{{ $activeSched->notes }}"
+                                            </div>
+                                        @endif
                                     </div>
-                                @endif
+                                @endforeach
                             </div>
                         @else
                             <div class="py-6 text-center text-[#899bbd] text-[13px]">
-                                Belum ada jadwal perwalian yang disimpan.
+                                Belum ada jadwal perwalian yang aktif disiarkan.
                             </div>
                         @endif
 
-                        @if(isset($allSchedules) && $allSchedules->count() > 1)
+                        @if($archivedSchedules->isNotEmpty())
                             <div class="pt-2 border-t border-[#ebeef4] space-y-2">
-                                <div class="text-xs font-bold text-[#012970]">Riwayat Jadwal Tersimpan ({{ $allSchedules->count() }})</div>
+                                <div class="text-xs font-bold text-[#012970]">Riwayat Jadwal Diarsipkan ({{ $archivedSchedules->count() }})</div>
                                 <div class="space-y-2 max-h-48 overflow-y-auto">
-                                    @foreach($allSchedules->skip(1) as $oldSched)
+                                    @foreach($archivedSchedules as $oldSched)
                                         <div class="p-3 rounded-[4px] bg-[#f6f9ff] border border-[#ebeef4] text-xs space-y-0.5">
                                             <div class="flex items-center justify-between gap-2">
                                                 <strong class="text-[#012970]">{{ $oldSched->title }}</strong>
                                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold badge-soft-secondary">Arsip</span>
                                             </div>
-                                            <div class="text-[#51678f]">{{ $oldSched->schedule_date }} | {{ $oldSched->time_range }} ({{ strtoupper($oldSched->method) }})</div>
+                                            <div class="text-[#51678f]">{{ $oldSched->formattedDate() }} | {{ $oldSched->time_range }} ({{ $oldSched->methodLabel() }}) &middot; {{ $oldSched->advisingProgresses->count() }} pengisi</div>
                                         </div>
                                     @endforeach
                                 </div>
@@ -477,6 +527,126 @@
                         @endif
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- Rekapitulasi Mahasiswa yang Sudah Mengisi Form Perwalian per Sesi -->
+        @php
+            $sessionsForRecap = $activeSchedules->concat(
+                $archivedSchedules->filter(fn ($s) => $s->advisingProgresses->isNotEmpty())
+            );
+            $submittedUserIds = $sessionsForRecap
+                ->flatMap(fn ($s) => $s->advisingProgresses->pluck('user_id'))
+                ->unique();
+            $notSubmittedAdvisees = $advisees->reject(fn ($a) => $submittedUserIds->contains($a->id));
+        @endphp
+        <div class="nice-card mb-0!">
+            <div class="nice-card-body space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#ebeef4] pb-2">
+                    <div>
+                        <h5 class="nice-card-title pb-0!">Daftar Mahasiswa Pengisi Form Perwalian per Sesi</h5>
+                        <p class="text-[12px] text-[#899bbd] m-0">Pantau siapa saja mahasiswa bimbingan yang telah mengisi dan memilih masing-masing sesi perwalian.</p>
+                    </div>
+                    <a href="{{ route('dosen.bimbingan') }}" class="px-3 py-1.5 btn-nice-outline text-xs shrink-0 inline-flex items-center gap-1.5">
+                        <x-icon name="document-check" class="w-4 h-4" />
+                        <span>Buka Pemeriksaan Form</span>
+                    </a>
+                </div>
+
+                @forelse($sessionsForRecap as $idx => $sess)
+                    @php
+                        $participants = $sess->advisingProgresses;
+                    @endphp
+                    <div id="rekap-sesi-{{ $sess->id }}" class="rounded-[5px] border border-[#ebeef4] overflow-hidden">
+                        <div class="p-3.5 bg-[#f6f9ff] border-b border-[#ebeef4] flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2 text-[13px]">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ $sess->is_active ? 'badge-soft-success' : 'badge-soft-secondary' }}">
+                                    {{ $sess->is_active ? 'Sesi #' . ($idx + 1) : 'Arsip' }}
+                                </span>
+                                <strong class="text-[#012970]">{{ $sess->title }}</strong>
+                                <span class="text-[#51678f]">&middot; {{ $sess->formattedDate() }} ({{ $sess->time_range }})</span>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold badge-soft-primary">{{ $sess->methodLabel() }}</span>
+                            </div>
+                            <span class="px-2.5 py-1 rounded text-[11px] font-bold {{ $participants->isNotEmpty() ? 'badge-soft-success' : 'badge-soft-warning' }}">
+                                {{ $participants->count() }} dari {{ $advisees->count() }} Mahasiswa Mengisi
+                            </span>
+                        </div>
+
+                        @if($participants->isNotEmpty())
+                            <div class="overflow-x-auto">
+                                <table class="nice-table text-[13px]! mb-0!">
+                                    <thead>
+                                        <tr>
+                                            <th>Mahasiswa</th>
+                                            <th>Kelas / Sem</th>
+                                            <th>Metode Dipilih</th>
+                                            <th>Rencana Studi</th>
+                                            <th>Status Berkas</th>
+                                            <th>Waktu Pengisian</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($participants as $prog)
+                                            @php
+                                                $st = $prog->user;
+                                            @endphp
+                                            @if($st)
+                                                <tr>
+                                                    <td>
+                                                        <div class="font-bold text-[#012970]">{{ $st->name }}</div>
+                                                        <div class="font-mono text-[11px] text-[#899bbd]">{{ $st->identifier }}</div>
+                                                    </td>
+                                                    <td class="text-xs text-[#444444]">{{ $st->kelas }} / Sem {{ $st->semester }}</td>
+                                                    <td>
+                                                        <span class="px-2 py-0.5 rounded font-bold text-[11px] uppercase badge-soft-primary">
+                                                            {{ $prog->method ?? 'offline' }}
+                                                        </span>
+                                                    </td>
+                                                    <td class="max-w-xs text-xs text-[#444444]">
+                                                        <div class="line-clamp-2">{{ $prog->study_plan_notes }}</div>
+                                                    </td>
+                                                    <td>
+                                                        @if($prog->document_status === 'verified_archived')
+                                                            <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-soft-success">Arsip Lengkap</span>
+                                                        @elseif($prog->document_status === 'incomplete')
+                                                            <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-soft-danger">Perlu Kelengkapan</span>
+                                                        @else
+                                                            <span class="px-2 py-0.5 rounded text-[11px] font-bold badge-soft-warning">Menunggu Verifikasi</span>
+                                                        @endif
+                                                    </td>
+                                                    <td class="font-mono text-[11px] text-[#51678f]">
+                                                        {{ optional($prog->updated_at)->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
+                                                    </td>
+                                                </tr>
+                                            @endif
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @else
+                            <div class="p-4 text-center text-[#899bbd] text-[13px] bg-white">
+                                Belum ada mahasiswa yang mengisi form perwalian untuk sesi ini.
+                            </div>
+                        @endif
+                    </div>
+                @empty
+                    <div class="py-6 text-center text-[#899bbd] text-[13px]">
+                        Belum ada sesi jadwal perwalian yang dibuat.
+                    </div>
+                @endforelse
+
+                @if($notSubmittedAdvisees->isNotEmpty())
+                    <div class="p-3.5 rounded-[5px] bg-[#fff3cd]/60 border border-[#ffe69c] text-xs text-[#664d03] space-y-1">
+                        <div class="font-bold">Mahasiswa Bimbingan yang Belum Mengisi / Memilih Sesi ({{ $notSubmittedAdvisees->count() }}):</div>
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            @foreach($notSubmittedAdvisees as $pendingSt)
+                                <span class="px-2 py-0.5 rounded bg-white border border-[#ffe69c] font-semibold text-[#664d03]">
+                                    {{ $pendingSt->name }} ({{ $pendingSt->identifier }})
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             </div>
         </div>
     </div>
@@ -959,14 +1129,47 @@
         });
     }
 
+    function toggleScheduleMethodFields() {
+        const methodEl = document.getElementById('schedMethod');
+        if (!methodEl) return;
+
+        const method = methodEl.value;
+        const offlineGroup = document.getElementById('schedOfflineGroup');
+        const onlineGroup = document.getElementById('schedOnlineGroup');
+        const offlineInput = document.getElementById('schedOffline');
+        const onlineInput = document.getElementById('schedOnline');
+
+        const showOffline = method === 'offline' || method === 'both';
+        const showOnline = method === 'online' || method === 'both';
+
+        offlineGroup.classList.toggle('hidden', !showOffline);
+        offlineGroup.classList.toggle('sm:col-span-2', method === 'offline');
+        offlineInput.required = showOffline;
+
+        onlineGroup.classList.toggle('hidden', !showOnline);
+        onlineGroup.classList.toggle('sm:col-span-2', method === 'online');
+        onlineInput.required = showOnline;
+    }
+
+    document.addEventListener('DOMContentLoaded', toggleScheduleMethodFields);
+
     function saveScheduleForm(e) {
         e.preventDefault();
         const title = document.getElementById('schedTitle').value;
         const schedule_date = document.getElementById('schedDate').value;
-        const time_range = document.getElementById('schedTime').value;
+        const time_start = document.getElementById('schedTimeStart').value;
+        const time_end = document.getElementById('schedTimeEnd').value;
+        if (time_start && time_end && time_end <= time_start) {
+            Swal.fire('Periksa Waktu!', 'Jam selesai harus lebih akhir daripada jam mulai.', 'warning');
+            return;
+        }
         const method = document.getElementById('schedMethod').value;
-        const location_offline = document.getElementById('schedOffline').value;
-        const link_online = document.getElementById('schedOnline').value;
+        const location_offline = (method === 'offline' || method === 'both')
+            ? document.getElementById('schedOffline').value
+            : null;
+        const link_online = (method === 'online' || method === 'both')
+            ? document.getElementById('schedOnline').value
+            : null;
         const notes = document.getElementById('schedNotes').value;
 
         fetch('{{ route("advisor.save_schedule") }}', {
@@ -976,7 +1179,7 @@
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
                 'Accept': 'application/json'
             },
-            body: JSON.stringify({ title, schedule_date, time_range, method, location_offline, link_online, notes })
+            body: JSON.stringify({ title, schedule_date, time_start, time_end, method, location_offline, link_online, notes })
         })
         .then(res => res.json())
         .then(data => {
@@ -988,7 +1191,40 @@
                     confirmButtonColor: '#4154f1'
                 }).then(() => window.location.reload());
             } else {
-                Swal.fire('Gagal!', data.message, 'error');
+                const firstErr = data.errors ? Object.values(data.errors).flat()[0] : null;
+                Swal.fire('Gagal!', firstErr || data.message || 'Terjadi kesalahan validasi.', 'error');
+            }
+        });
+    }
+
+    function archiveSchedule(scheduleId) {
+        Swal.fire({
+            title: 'Arsipkan Jadwal Perwalian?',
+            text: 'Jadwal yang diarsipkan tidak lagi tampil pada daftar jadwal aktif mahasiswa.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#4154f1',
+            cancelButtonColor: '#899bbd',
+            confirmButtonText: 'Ya, Arsipkan',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch(`/advisor/schedule/${scheduleId}/deactivate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                        'Accept': 'application/json'
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        Swal.fire('Diarsipkan!', data.message, 'success').then(() => window.location.reload());
+                    } else {
+                        Swal.fire('Gagal!', data.message || 'Tidak dapat mengarsipkan jadwal.', 'error');
+                    }
+                });
             }
         });
     }

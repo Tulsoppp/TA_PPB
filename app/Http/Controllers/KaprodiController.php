@@ -58,6 +58,20 @@ class KaprodiController extends Controller
         $pageTitle = "{$heading} | {$portalLabel} — SIAKAD UTM";
 
         $quotaRequests = QuotaRequest::with(['course', 'user'])->latest()->get();
+        $pendingQueuesByCourse = QuotaRequest::where('kaprodi_decision', 'pending')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('course_id');
+        foreach ($quotaRequests as $qrItem) {
+            if ($qrItem->kaprodi_decision === 'pending') {
+                $courseQueue = $pendingQueuesByCourse->get($qrItem->course_id, collect())->values();
+                $pos = $courseQueue->search(fn ($q) => $q->id === $qrItem->id);
+                $qrItem->queue_position = $pos !== false ? ($pos + 1) : null;
+            } else {
+                $qrItem->queue_position = null;
+            }
+        }
         $mbkmApplications = MbkmApplication::with('user')->latest()->get();
         $fullCourses = Course::whereRaw('enrolled >= quota')->get();
         $allCourses = Course::with('lecturerProfile')->orderBy('semester')->orderBy('code')->get();
@@ -276,37 +290,124 @@ class KaprodiController extends Controller
     {
         $request->validate([
             'action' => 'required|in:tambah_kuota,buka_paralel,tolak',
-            'add_quota' => 'nullable|integer|min:5|max:50',
+            'add_quota' => 'nullable|integer|min:1|max:200',
             'note' => 'nullable|string',
             'parallel_class' => 'nullable|string',
             'parallel_room' => 'nullable|string',
             'parallel_lecturer' => 'nullable|string',
             'parallel_schedule' => 'nullable|string',
+        ], [
+            'add_quota.integer' => 'Jumlah penambahan kuota harus berupa angka bulat.',
+            'add_quota.min' => 'Jumlah penambahan kuota minimal 1 kursi.',
+            'add_quota.max' => 'Jumlah penambahan kuota maksimal 200 kursi.',
         ]);
 
         $kaprodi = Auth::user();
         $course = $quotaRequest->course;
         $action = $request->action;
         $note = $request->note ?? '';
+        $summaryMessage = '';
 
-        DB::transaction(function () use ($quotaRequest, $course, $action, $note, $request, $kaprodi) {
+        DB::transaction(function () use ($quotaRequest, $course, $action, $note, $request, $kaprodi, &$summaryMessage) {
             if ($action === 'tambah_kuota') {
                 $addQuota = (int) ($request->add_quota ?? 15);
                 $oldQuota = $course->quota;
                 $course->quota += $addQuota;
                 $course->save();
 
-                $decisionNote = "Kaprodi menyetujui penambahan kuota (+{$addQuota} kursi). Kapasitas bertambah dari {$oldQuota} menjadi {$course->quota} kursi. " . $note;
-
-                // Update semua antrean request pending untuk MK ini
-                QuotaRequest::where('course_id', $course->id)
+                $waitingQueue = QuotaRequest::where('course_id', $course->id)
                     ->where('kaprodi_decision', 'pending')
-                    ->update([
+                    ->with('user')
+                    ->orderBy('created_at')
+                    ->orderBy('id')
+                    ->get();
+
+                $autoEnrolledNames = [];
+                $queueRank = 0;
+
+                foreach ($waitingQueue as $waitReq) {
+                    $course->refresh();
+                    if ($course->enrolled >= $course->quota) {
+                        break;
+                    }
+
+                    $waitStudent = $waitReq->user;
+                    if (!$waitStudent) {
+                        continue;
+                    }
+
+                    $studentKrs = StudentKrs::firstOrCreate(
+                        ['user_id' => $waitStudent->id],
+                        ['status' => 'draft', 'advisor_id' => $waitStudent->advisor_id, 'path' => 'reguler']
+                    );
+                    $studentKrs->load('courses');
+
+                    if ($studentKrs->courses->contains('id', $course->id)) {
+                        $waitReq->update([
+                            'kaprodi_decision' => 'approved_quota',
+                            'action_type' => 'tambah_kuota',
+                            'kaprodi_response_note' => "Kaprodi menyetujui penambahan kuota (+{$addQuota} kursi). Anda sudah terdaftar pada kelas {$course->name} ({$course->kelas}).",
+                            'resolved_at' => now(),
+                        ]);
+                        continue;
+                    }
+
+                    $skipReason = $this->autoEnrollIneligibilityReason($waitStudent, $studentKrs, $course);
+                    if ($skipReason !== null) {
+                        $waitReq->update([
+                            'kaprodi_decision' => 'rejected',
+                            'action_type' => 'tambah_kuota',
+                            'kaprodi_response_note' => "Kuota kelas bertambah (+{$addQuota} kursi), namun pendaftaran otomatis dilewati: {$skipReason}",
+                            'resolved_at' => now(),
+                        ]);
+                        continue;
+                    }
+
+                    $queueRank++;
+                    KrsItem::create([
+                        'student_krs_id' => $studentKrs->id,
+                        'course_id' => $course->id,
+                        'status' => 'enrolled',
+                    ]);
+                    $course->increment('enrolled');
+
+                    $waitReq->update([
                         'kaprodi_decision' => 'approved_quota',
                         'action_type' => 'tambah_kuota',
-                        'kaprodi_response_note' => $decisionNote,
+                        'kaprodi_response_note' => trim("Kaprodi menyetujui penambahan kuota (+{$addQuota} kursi, {$oldQuota} -> {$course->quota}). Anda masuk prioritas antrean #{$queueRank} dan otomatis terdaftar ke dalam kelas {$course->name} ({$course->kelas}). {$note}"),
                         'resolved_at' => now(),
                     ]);
+
+                    ActivityLog::create([
+                        'user_id' => $waitStudent->id,
+                        'portal' => 'student',
+                        'title' => 'Otomatis Masuk Kelas (Waiting List)',
+                        'detail' => "Anda masuk prioritas antrean #{$queueRank} dan otomatis terdaftar ke kelas {$course->code} - {$course->name} ({$course->kelas}) setelah kuota ditambah +{$addQuota} kursi.",
+                        'badge_type' => 'success',
+                    ]);
+
+                    $autoEnrolledNames[] = "{$waitStudent->name} ({$waitStudent->identifier})";
+                }
+
+                $remainingPending = QuotaRequest::where('course_id', $course->id)
+                    ->where('kaprodi_decision', 'pending')
+                    ->get();
+                if ($remainingPending->isNotEmpty()) {
+                    QuotaRequest::where('course_id', $course->id)
+                        ->where('kaprodi_decision', 'pending')
+                        ->update(['system_peminat_count' => $remainingPending->count()]);
+                }
+
+                $autoEnrolledCount = count($autoEnrolledNames);
+                $remainingCount = $remainingPending->count();
+                $autoInfo = $autoEnrolledCount > 0
+                    ? " Sebanyak {$autoEnrolledCount} mahasiswa waiting list prioritas awal otomatis masuk ke kelas (" . implode(', ', $autoEnrolledNames) . ")."
+                    : '';
+                $remainingInfo = $remainingCount > 0
+                    ? " {$remainingCount} mahasiswa lainnya masih menunggu di antrean waiting list."
+                    : '';
+
+                $summaryMessage = "Keputusan Kaprodi berhasil dieksekusi untuk {$course->name}: kuota bertambah dari {$oldQuota} menjadi {$course->quota} kursi.{$autoInfo}{$remainingInfo}";
 
                 // Sistem SIAKAD kirim broadcast pengumuman resmi ke seluruh mahasiswa
                 BroadcastMessage::query()->update(['is_active' => false]);
@@ -315,7 +416,7 @@ class KaprodiController extends Controller
                     'sender_name' => $kaprodi->name,
                     'sender_role' => 'kaprodi',
                     'type' => 'kuota_dibuka',
-                    'message' => "Pengumuman Kaprodi: Kuota mata kuliah {$course->name} ({$course->code}) telah ditambah +{$addQuota} kursi (Total Kuota: {$course->quota}). Mahasiswa yang sebelumnya belum dapat mengambil kelas dipersilakan melakukan pengisian KRS sekarang.",
+                    'message' => "Pengumuman Kaprodi: Kuota mata kuliah {$course->name} ({$course->code}) telah ditambah +{$addQuota} kursi (Total Kuota: {$course->quota}).{$autoInfo}{$remainingInfo}",
                     'is_active' => true,
                 ]);
 
@@ -323,7 +424,7 @@ class KaprodiController extends Controller
                     'user_id' => $kaprodi->id,
                     'portal' => 'kaprodi',
                     'title' => 'Penambahan Kuota Disetujui',
-                    'detail' => "Kaprodi menambah kapasitas {$course->name} sebanyak +{$addQuota} kursi. Sistem memperbarui data kuota.",
+                    'detail' => "Kaprodi menambah kapasitas {$course->name} sebanyak +{$addQuota} kursi.{$autoInfo}{$remainingInfo}",
                     'badge_type' => 'success',
                 ]);
 
@@ -410,9 +511,42 @@ class KaprodiController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Evaluasi pengajuan kuota berhasil diproses dan disimpan ke Sistem SIAKAD.',
+            'message' => $summaryMessage ?: 'Evaluasi pengajuan kuota berhasil diproses dan disimpan ke Sistem SIAKAD.',
             'course' => $course->fresh()
         ]);
+    }
+
+    /**
+     * Check whether a waiting-list student can be safely auto-enrolled into the course.
+     */
+    private function autoEnrollIneligibilityReason(User $student, StudentKrs $krs, Course $course): ?string
+    {
+        if ($krs->status === 'approved') {
+            return 'KRS sudah disahkan (ACC) dan terkunci.';
+        }
+
+        if ($krs->courses->contains('code', $course->code)) {
+            return 'Anda sudah mengambil kelas paralel lain untuk mata kuliah ini.';
+        }
+
+        $currentSks = $krs->courses->sum('sks');
+        if (($currentSks + $course->sks) > $student->max_sks) {
+            return "Batas maksimum SKS ({$student->max_sks} SKS) akan terlampaui.";
+        }
+
+        $cStart = strtotime((string) $course->time_start);
+        $cEnd = strtotime((string) $course->time_end);
+        foreach ($krs->courses as $ec) {
+            if ($ec->day === $course->day) {
+                $ecStart = strtotime((string) $ec->time_start);
+                $ecEnd = strtotime((string) $ec->time_end);
+                if (($cStart < $ecEnd) && ($cEnd > $ecStart)) {
+                    return "Jadwal bentrok dengan {$ec->name} ({$ec->schedule}).";
+                }
+            }
+        }
+
+        return null;
     }
 
     // BPMN: Kaprodi Memvalidasi Konversi Mata Kuliah MBKM & Menginput ke KRS

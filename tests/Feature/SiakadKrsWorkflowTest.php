@@ -284,9 +284,19 @@ class SiakadKrsWorkflowTest extends TestCase
 
         $fullCourse->refresh();
         $this->assertEquals(55, $fullCourse->quota);
+        $this->assertEquals(41, $fullCourse->enrolled);
 
-        // 5. Ahmad can now successfully add the course!
-        $addSuccessRes = $this->actingAs($student)->postJson('/student/add-course', [
+        // 5. Ahmad otomatis masuk ke dalam kelas dari waiting list (dan mahasiswa lain bisa mengambil sisa kuota)
+        $ahmadKrs = StudentKrs::where('user_id', $student->id)->firstOrFail();
+        $this->assertDatabaseHas('krs_items', [
+            'student_krs_id' => $ahmadKrs->id,
+            'course_id' => $fullCourse->id,
+        ]);
+        $req->refresh();
+        $this->assertEquals('approved_quota', $req->kaprodi_decision);
+
+        $otherStudent = User::where('email', '240411100209@student.trunojoyo.ac.id')->firstOrFail();
+        $addSuccessRes = $this->actingAs($otherStudent)->postJson('/student/add-course', [
             'course_id' => $fullCourse->id
         ]);
         $addSuccessRes->assertStatus(200);
@@ -681,5 +691,405 @@ class SiakadKrsWorkflowTest extends TestCase
             'is_mandatory' => 0,
         ]);
         $badRes->assertStatus(422);
+    }
+
+    public function test_advising_schedule_method_hides_unused_field_and_restricts_student_form_options(): void
+    {
+        $dosen = User::where('email', 'rika.yunitarini@trunojoyo.ac.id')->firstOrFail();
+        $student = User::where('email', '240411100157@student.trunojoyo.ac.id')->firstOrFail();
+
+        // Hapus jadwal awal dari seeder agar pengujian skenario offline/online bersih
+        AdvisingSchedule::where('advisor_id', $dosen->id)->delete();
+
+        // 1. Dosen memilih OFFLINE -> link_online harus null & gmeet disembunyikan; mahasiswa hanya bisa memilih offline
+        $offlineRes = $this->actingAs($dosen)->postJson('/advisor/schedule', [
+            'title' => 'Perwalian Hari 1 (Offline)',
+            'schedule_date' => 'Senin, 10 November 2026',
+            'time_range' => '09.00 - 12.00 WIB',
+            'method' => 'offline',
+            'location_offline' => 'Ruang Dosen F-203',
+            'link_online' => 'https://meet.google.com/should-be-ignored',
+        ]);
+        $offlineRes->assertStatus(200);
+        $this->assertDatabaseHas('advising_schedules', [
+            'advisor_id' => $dosen->id,
+            'method' => 'offline',
+            'location_offline' => 'Ruang Dosen F-203',
+            'link_online' => null,
+            'is_active' => 1,
+        ]);
+
+        $advisorOfflinePage = $this->actingAs($dosen)->get('/dosen-wali/jadwal-perwalian');
+        $advisorOfflinePage->assertStatus(200);
+        $advisorOfflinePage->assertSee('id="schedOnlineGroup" class="hidden', false);
+
+        $studentOfflinePage = $this->actingAs($student)->get('/mahasiswa/perwalian-bimbingan');
+        $studentOfflinePage->assertStatus(200);
+        $studentOfflinePage->assertSee('Ruang Dosen F-203');
+        $studentOfflinePage->assertDontSee('Tautan Google Meet');
+        $studentOfflinePage->assertSee('<option value="offline"', false);
+        $studentOfflinePage->assertDontSee('<option value="online"', false);
+
+        // Mahasiswa ditolak jika mencoba mengirim method online saat jadwal hanya offline
+        $this->actingAs($student)->postJson('/student/form-bimbingan', [
+            'study_plan_notes' => 'Rencana studi semester 5 fokus AI.',
+            'method' => 'online',
+        ])->assertStatus(422);
+
+        $this->actingAs($student)->postJson('/student/form-bimbingan', [
+            'study_plan_notes' => 'Rencana studi semester 5 fokus AI.',
+            'method' => 'offline',
+        ])->assertStatus(200);
+
+        // 2. Ganti ke jadwal ONLINE saja -> location_offline harus null & ruangan disembunyikan; mahasiswa hanya bisa memilih online
+        AdvisingSchedule::where('advisor_id', $dosen->id)->delete();
+
+        $onlineRes = $this->actingAs($dosen)->postJson('/advisor/schedule', [
+            'title' => 'Perwalian Daring',
+            'schedule_date' => 'Selasa, 11 November 2026',
+            'time_range' => '13.00 - 15.00 WIB',
+            'method' => 'online',
+            'location_offline' => 'Ruang yang harus diabaikan',
+            'link_online' => 'https://meet.google.com/utm-only-online',
+        ]);
+        $onlineRes->assertStatus(200);
+        $this->assertDatabaseHas('advising_schedules', [
+            'advisor_id' => $dosen->id,
+            'method' => 'online',
+            'location_offline' => null,
+            'link_online' => 'https://meet.google.com/utm-only-online',
+            'is_active' => 1,
+        ]);
+
+        $advisorOnlinePage = $this->actingAs($dosen)->get('/dosen-wali/jadwal-perwalian');
+        $advisorOnlinePage->assertStatus(200);
+        $advisorOnlinePage->assertSee('id="schedOfflineGroup" class="hidden', false);
+
+        $studentOnlinePage = $this->actingAs($student)->get('/mahasiswa/perwalian-bimbingan');
+        $studentOnlinePage->assertStatus(200);
+        $studentOnlinePage->assertSee('https://meet.google.com/utm-only-online');
+        $studentOnlinePage->assertDontSee('Tatap Muka:</strong>', false);
+        $studentOnlinePage->assertSee('<option value="online"', false);
+        $studentOnlinePage->assertDontSee('<option value="offline"', false);
+
+        // Mahasiswa ditolak jika mencoba mengirim method offline saat jadwal hanya online
+        $this->actingAs($student)->postJson('/student/form-bimbingan', [
+            'study_plan_notes' => 'Rencana studi semester 5 fokus AI.',
+            'method' => 'offline',
+        ])->assertStatus(422);
+
+        $this->actingAs($student)->postJson('/student/form-bimbingan', [
+            'study_plan_notes' => 'Rencana studi semester 5 fokus AI.',
+            'method' => 'online',
+        ])->assertStatus(200);
+    }
+
+    public function test_dosen_wali_can_broadcast_multiple_schedules_for_different_days(): void
+    {
+        $dosen = User::where('email', 'rika.yunitarini@trunojoyo.ac.id')->firstOrFail();
+        $student = User::where('email', '240411100157@student.trunojoyo.ac.id')->firstOrFail();
+
+        AdvisingSchedule::where('advisor_id', $dosen->id)->delete();
+
+        // Hari 1: Offline
+        $this->actingAs($dosen)->postJson('/advisor/schedule', [
+            'title' => 'Perwalian Hari Ke-1',
+            'schedule_date' => 'Senin, 10 November 2026',
+            'time_range' => '09.00 - 12.00 WIB',
+            'method' => 'offline',
+            'location_offline' => 'Ruang Dosen F-203',
+        ])->assertStatus(200);
+
+        // Hari 2: Online (harus tetap mempertahankan Hari 1 aktif)
+        $this->actingAs($dosen)->postJson('/advisor/schedule', [
+            'title' => 'Perwalian Hari Ke-2',
+            'schedule_date' => 'Selasa, 11 November 2026',
+            'time_range' => '13.00 - 15.00 WIB',
+            'method' => 'online',
+            'link_online' => 'https://meet.google.com/utm-hari-2',
+        ])->assertStatus(200);
+
+        $activeSchedules = AdvisingSchedule::where('advisor_id', $dosen->id)
+            ->where('is_active', true)
+            ->get();
+        $this->assertCount(2, $activeSchedules);
+
+        // Halaman dosen & mahasiswa menampilkan kedua jadwal aktif
+        $advisorPage = $this->actingAs($dosen)->get('/dosen-wali/jadwal-perwalian');
+        $advisorPage->assertStatus(200)
+            ->assertSee('2 Jadwal Aktif')
+            ->assertSee('Perwalian Hari Ke-1')
+            ->assertSee('Perwalian Hari Ke-2');
+
+        $studentPage = $this->actingAs($student)->get('/mahasiswa/perwalian-bimbingan');
+        $studentPage->assertStatus(200)
+            ->assertSee('2 Jadwal')
+            ->assertSee('Perwalian Hari Ke-1')
+            ->assertSee('Perwalian Hari Ke-2')
+            ->assertSee('id="formScheduleId"', false)
+            ->assertSee('data-method="offline"', false)
+            ->assertSee('data-method="online"', false);
+
+        // Jika Hari 2 diarsipkan, tersisa hanya Hari 1 (offline), maka mahasiswa hanya bisa offline
+        $day2 = $activeSchedules->firstWhere('title', 'Perwalian Hari Ke-2');
+        $this->actingAs($dosen)->postJson("/advisor/schedule/{$day2->id}/deactivate")->assertStatus(200);
+
+        $studentAfterArchive = $this->actingAs($student)->get('/mahasiswa/perwalian-bimbingan');
+        $studentAfterArchive->assertStatus(200)
+            ->assertSee('Perwalian Hari Ke-1')
+            ->assertDontSee('Perwalian Hari Ke-2')
+            ->assertSee('<option value="offline"', false)
+            ->assertDontSee('<option value="online"', false);
+    }
+
+    public function test_date_time_inputs_and_per_session_form_submission_recap(): void
+    {
+        $dosen = User::where('email', 'rika.yunitarini@trunojoyo.ac.id')->firstOrFail();
+        $student1 = User::where('email', '240411100157@student.trunojoyo.ac.id')->firstOrFail(); // Ahmad Maulana
+        $student2 = User::where('email', '240411100119@student.trunojoyo.ac.id')->firstOrFail(); // Ali Murtadho
+
+        AdvisingSchedule::where('advisor_id', $dosen->id)->delete();
+
+        // 0. Halaman dosen memakai input type="date" dan type="time"
+        $advisorFormPage = $this->actingAs($dosen)->get('/dosen-wali/jadwal-perwalian');
+        $advisorFormPage->assertStatus(200)
+            ->assertSee('type="date"', false)
+            ->assertSee('id="schedDate"', false)
+            ->assertSee('type="time"', false)
+            ->assertSee('id="schedTimeStart"', false)
+            ->assertSee('id="schedTimeEnd"', false)
+            ->assertSee('Daftar Mahasiswa Pengisi Form Perwalian per Sesi');
+
+        // Jam selesai <= jam mulai harus ditolak (422)
+        $this->actingAs($dosen)->postJson('/advisor/schedule', [
+            'title' => 'Sesi Invalid Waktu',
+            'schedule_date' => '2026-11-12',
+            'time_start' => '14:00',
+            'time_end' => '10:00',
+            'method' => 'offline',
+            'location_offline' => 'Ruang Dosen F-203',
+        ])->assertStatus(422);
+
+        // 1. Siarkan 2 sesi menggunakan format date (Y-m-d) & time (H:i)
+        $s1Res = $this->actingAs($dosen)->postJson('/advisor/schedule', [
+            'title' => 'Sesi Pagi Offline',
+            'schedule_date' => '2026-11-12',
+            'time_start' => '09:00',
+            'time_end' => '11:30',
+            'method' => 'offline',
+            'location_offline' => 'Ruang Dosen F-203',
+        ]);
+        $s1Res->assertStatus(200);
+        $session1Id = $s1Res->json('schedule.id');
+
+        $s2Res = $this->actingAs($dosen)->postJson('/advisor/schedule', [
+            'title' => 'Sesi Siang Online',
+            'schedule_date' => '2026-11-13',
+            'time_start' => '13:00',
+            'time_end' => '15:00',
+            'method' => 'online',
+            'link_online' => 'https://meet.google.com/utm-sesi-2',
+        ]);
+        $s2Res->assertStatus(200);
+        $session2Id = $s2Res->json('schedule.id');
+
+        $this->assertDatabaseHas('advising_schedules', [
+            'id' => $session1Id,
+            'schedule_date' => '2026-11-12',
+            'time_range' => '09.00 - 11.30 WIB',
+        ]);
+
+        // 2. Mahasiswa 1 mencoba memilih Sesi 1 (offline) dengan metode online -> ditolak 422
+        $this->actingAs($student1)->postJson('/student/form-bimbingan', [
+            'advising_schedule_id' => $session1Id,
+            'study_plan_notes' => 'Rencana mengambil 18 SKS semester 5.',
+            'method' => 'online',
+        ])->assertStatus(422);
+
+        // Mahasiswa 1 mengisi form untuk Sesi 1 (offline)
+        $this->actingAs($student1)->postJson('/student/form-bimbingan', [
+            'advising_schedule_id' => $session1Id,
+            'study_plan_notes' => 'Rencana mengambil 18 SKS semester 5 (Sesi 1).',
+            'method' => 'offline',
+        ])->assertStatus(200);
+
+        // Mahasiswa 2 mengisi form untuk Sesi 2 (online)
+        $this->actingAs($student2)->postJson('/student/form-bimbingan', [
+            'advising_schedule_id' => $session2Id,
+            'study_plan_notes' => 'Rencana mengambil 20 SKS semester 5 (Sesi 2).',
+            'method' => 'online',
+        ])->assertStatus(200);
+
+        $this->assertDatabaseHas('advising_progress', [
+            'user_id' => $student1->id,
+            'advising_schedule_id' => $session1Id,
+            'method' => 'offline',
+        ]);
+        $this->assertDatabaseHas('advising_progress', [
+            'user_id' => $student2->id,
+            'advising_schedule_id' => $session2Id,
+            'method' => 'online',
+        ]);
+
+        // 2b. Mahasiswa 1 melihat tanda "[Sudah Diisi]" pada sesi yang dipilihnya
+        $student1Perwalian = $this->actingAs($student1)->get('/mahasiswa/perwalian-bimbingan');
+        $student1Perwalian->assertStatus(200)
+            ->assertSee('[Sudah Diisi]')
+            ->assertSee('Anda sudah mengisi form perwalian pada sesi ini');
+
+        // 3. Dosen melihat siapa saja yang sudah mengisi form di tiap sesi
+        $recapPage = $this->actingAs($dosen)->get('/dosen-wali/jadwal-perwalian');
+        $recapPage->assertStatus(200)
+            ->assertSee("rekap-sesi-{$session1Id}")
+            ->assertSee("rekap-sesi-{$session2Id}")
+            ->assertSee($student1->name)
+            ->assertSee($student2->name)
+            ->assertSee('09.00 - 11.30 WIB')
+            ->assertSee('13.00 - 15.00 WIB');
+    }
+
+    public function test_student_dashboard_hides_revision_notification_banner(): void
+    {
+        $dosen = User::where('email', 'rika.yunitarini@trunojoyo.ac.id')->firstOrFail();
+        $student = User::where('email', '240411100209@student.trunojoyo.ac.id')->firstOrFail(); // M. Fatihul Umam
+
+        $this->actingAs($dosen)->postJson("/advisor/revision/{$student->id}", [
+            'note' => 'Silakan sesuaikan pilihan mata kuliah wajib.',
+        ])->assertStatus(200);
+
+        $dashboard = $this->actingAs($student)->get('/mahasiswa/beranda');
+        $dashboard->assertStatus(200)
+            ->assertDontSee('Catatan Revisi dari Dosen Wali')
+            ->assertDontSee('Dosen Pembimbing Akademik:');
+
+        // Pastikan pengesahan ACC tetap tampil saat status approved
+        $this->actingAs($dosen)->postJson("/advisor/approve/{$student->id}", [
+            'note' => 'KRS sudah sesuai dan disetujui.',
+        ])->assertStatus(200);
+
+        $approvedDashboard = $this->actingAs($student)->get('/mahasiswa/beranda');
+        $approvedDashboard->assertStatus(200)
+            ->assertSee('Pengesahan &amp; Wejangan Dosen Wali (ACC)', false)
+            ->assertSee('KRS sudah sesuai dan disetujui.');
+    }
+
+    public function test_fatihul_umam_starts_with_empty_krs_in_seeder(): void
+    {
+        $studentUmam = User::where('email', '240411100209@student.trunojoyo.ac.id')->firstOrFail();
+        $this->assertDatabaseMissing('student_krs', ['user_id' => $studentUmam->id]);
+
+        $res = $this->actingAs($studentUmam)->get('/mahasiswa/krs-reguler');
+        $res->assertStatus(200)
+            ->assertSee('0/24 SKS');
+    }
+
+    public function test_kaprodi_can_customize_quota_addition_amount(): void
+    {
+        $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->firstOrFail();
+        $req = QuotaRequest::where('kaprodi_decision', 'pending')->firstOrFail();
+        $course = $req->course;
+        $initialQuota = $course->quota;
+
+        // Halaman evaluasi menampilkan input custom jumlah kursi
+        $page = $this->actingAs($kaprodi)->get('/kaprodi/evaluasi-kuota');
+        $page->assertStatus(200)
+            ->assertSee("customAddQuota_{$req->id}")
+            ->assertSee('type="number"', false);
+
+        // Angka < 1 ditolak (422)
+        $this->actingAs($kaprodi)->postJson("/kaprodi/evaluate-quota/{$req->id}", [
+            'action' => 'tambah_kuota',
+            'add_quota' => 0,
+        ])->assertStatus(422);
+
+        // Angka custom misal +3 kursi berhasil ditambahkan (sebelumnya min:5)
+        $res = $this->actingAs($kaprodi)->postJson("/kaprodi/evaluate-quota/{$req->id}", [
+            'action' => 'tambah_kuota',
+            'add_quota' => 3,
+        ]);
+        $res->assertStatus(200)->assertJson(['success' => true]);
+
+        $course->refresh();
+        $this->assertEquals($initialQuota + 3, $course->quota);
+    }
+
+    public function test_waiting_list_students_are_auto_enrolled_in_fifo_order_and_prioritized(): void
+    {
+        $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->firstOrFail();
+        $student1 = User::where('email', '240411100157@student.trunojoyo.ac.id')->firstOrFail(); // Ahmad (1st)
+        $student2 = User::where('email', '240411100119@student.trunojoyo.ac.id')->firstOrFail(); // Ali (2nd)
+        $student3 = User::where('email', '240411100131@student.trunojoyo.ac.id')->firstOrFail(); // Zaenal (3rd)
+        $nonWaitingStudent = User::where('email', '240411100209@student.trunojoyo.ac.id')->firstOrFail(); // Umam
+
+        $course = Course::findOrFail('MK03'); // Keamanan Informasi (40/40 penuh, tanpa request pending awal)
+        $this->assertEquals(40, $course->enrolled);
+        $this->assertEquals(40, $course->quota);
+
+        // 1. Tiga mahasiswa mendaftar waiting list secara berurutan
+        $this->actingAs($student1)->postJson('/student/quota-request', [
+            'course_id' => $course->id,
+            'urgency' => 'Wajib Semester 5',
+            'notes' => 'Antrean pertama.',
+        ])->assertStatus(200);
+
+        $this->actingAs($student2)->postJson('/student/quota-request', [
+            'course_id' => $course->id,
+            'urgency' => 'Wajib Semester 5',
+            'notes' => 'Antrean kedua.',
+        ])->assertStatus(200);
+
+        $this->actingAs($student3)->postJson('/student/quota-request', [
+            'course_id' => $course->id,
+            'urgency' => 'Wajib Semester 5',
+            'notes' => 'Antrean ketiga.',
+        ])->assertStatus(200);
+
+        $req1 = QuotaRequest::where('user_id', $student1->id)->where('course_id', $course->id)->firstOrFail();
+        $req2 = QuotaRequest::where('user_id', $student2->id)->where('course_id', $course->id)->firstOrFail();
+        $req3 = QuotaRequest::where('user_id', $student3->id)->where('course_id', $course->id)->firstOrFail();
+
+        // 2. Kaprodi menambah +2 kursi -> 2 pengantre pertama otomatis masuk, pengantre ke-3 tetap pending
+        $this->actingAs($kaprodi)->postJson("/kaprodi/evaluate-quota/{$req1->id}", [
+            'action' => 'tambah_kuota',
+            'add_quota' => 2,
+        ])->assertStatus(200);
+
+        $course->refresh();
+        $this->assertEquals(42, $course->quota);
+        $this->assertEquals(42, $course->enrolled);
+
+        $req1->refresh();
+        $req2->refresh();
+        $req3->refresh();
+        $this->assertEquals('approved_quota', $req1->kaprodi_decision);
+        $this->assertEquals('approved_quota', $req2->kaprodi_decision);
+        $this->assertEquals('pending', $req3->kaprodi_decision);
+
+        $krs1 = StudentKrs::where('user_id', $student1->id)->firstOrFail();
+        $krs2 = StudentKrs::where('user_id', $student2->id)->firstOrFail();
+        $krs3 = StudentKrs::firstOrCreate(['user_id' => $student3->id], ['status' => 'draft']);
+        $this->assertDatabaseHas('krs_items', ['student_krs_id' => $krs1->id, 'course_id' => $course->id]);
+        $this->assertDatabaseHas('krs_items', ['student_krs_id' => $krs2->id, 'course_id' => $course->id]);
+        $this->assertDatabaseMissing('krs_items', ['student_krs_id' => $krs3->id, 'course_id' => $course->id]);
+
+        // 3. Jika ada 1 kursi kosong (mis. student1 membatalkan kelas) sementara student3 masih di waiting list,
+        // mahasiswa yang tidak masuk waiting list tidak boleh mendahului student3
+        $this->actingAs($student1)->postJson('/student/remove-course', [
+            'course_id' => $course->id,
+        ])->assertStatus(200);
+
+        $this->actingAs($nonWaitingStudent)->postJson('/student/add-course', [
+            'course_id' => $course->id,
+        ])->assertStatus(422)->assertJsonFragment(['error_type' => 'waiting_list_priority']);
+
+        // 4. Kaprodi menambah +1 kursi lagi -> student3 otomatis masuk kelas
+        $this->actingAs($kaprodi)->postJson("/kaprodi/evaluate-quota/{$req3->id}", [
+            'action' => 'tambah_kuota',
+            'add_quota' => 1,
+        ])->assertStatus(200);
+
+        $req3->refresh();
+        $this->assertEquals('approved_quota', $req3->kaprodi_decision);
+        $this->assertDatabaseHas('krs_items', ['student_krs_id' => $krs3->id, 'course_id' => $course->id]);
     }
 }
