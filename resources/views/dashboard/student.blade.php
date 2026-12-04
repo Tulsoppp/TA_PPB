@@ -316,6 +316,10 @@
             </nav>
         </div>
 
+        @php
+            $isMbkmBlocked = isset($mbkm) && in_array($mbkm->status, ['pending', 'advisor_approved', 'approved'], true);
+        @endphp
+
         @if(!$isKrsOpen)
             <div class="p-4 rounded-[5px] bg-[#fff3cd] border border-[#ffe69c] text-[#664d03] text-xs font-semibold">
                 Masa pengisian KRS saat ini sedang ditutup oleh Kaprodi. Penambahan, penggantian, dan pembatalan mata kuliah dinonaktifkan sementara.
@@ -323,6 +327,13 @@
         @elseif($krs->status === 'approved')
             <div class="p-4 rounded-[5px] bg-[#d1e7dd] border border-[#a3cfbb] text-[#0f5132] text-xs font-semibold">
                 KRS Anda sudah berstatus Disahkan (ACC Resmi), sehingga pilihan mata kuliah telah dikunci dan tidak dapat ditambah, diganti, atau dibatalkan.
+            </div>
+        @elseif($isMbkmBlocked)
+            <div class="p-4 rounded-[5px] bg-[#fff3cd] border border-[#ffe69c] text-[#664d03] text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
+                <span>
+                    Anda sudah mengajukan KRS Jalur MBKM (<strong>{{ $mbkm->program_name }}</strong>), sehingga Anda tidak dapat mengambil mata kuliah KRS Reguler.
+                </span>
+                <a href="{{ route('mahasiswa.mbkm') }}" class="text-[#012970] font-bold underline shrink-0">Lihat Status MBKM &rarr;</a>
             </div>
         @endif
 
@@ -350,20 +361,8 @@
             <div class="nice-card-body">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#ebeef4] pb-2 mb-3">
                     <h5 class="nice-card-title pb-1!">Daftar Mata Kuliah</h5>
-                    <div class="flex flex-wrap items-center gap-2 my-2 sm:my-0">
-                        <div class="flex items-center gap-1.5">
-                            <label for="coursePackageFilter" class="text-xs font-semibold text-[#012970] shrink-0">Paket Mata Kuliah:</label>
-                            <select id="coursePackageFilter" onchange="selectCoursePackage(this.value)" class="nice-select text-xs! font-semibold">
-                                @foreach($coursePackages as $pkgSem => $pkgCourses)
-                                    <option value="{{ $pkgSem }}" {{ (string) $selectedPackage === (string) $pkgSem ? 'selected' : '' }}>
-                                        Paket Semester {{ $pkgSem }} ({{ $pkgCourses->count() }} MK)
-                                    </option>
-                                @endforeach
-                                <option value="all" {{ (string) $selectedPackage === 'all' ? 'selected' : '' }}>
-                                    Semua Paket Tersedia ({{ $courses->count() }} MK)
-                                </option>
-                            </select>
-                        </div>
+                    <input type="hidden" id="activeCoursePackage" value="{{ $selectedPackage }}" />
+                    <div class="flex items-center gap-2 my-2 sm:my-0">
                         <label for="courseCategoryFilter" class="sr-only">Filter Kategori Mata Kuliah</label>
                         <select id="courseCategoryFilter" onchange="filterCourses()" class="nice-select text-xs! font-semibold">
                             <option value="all" {{ ($selectedCategory ?? 'all') === 'all' ? 'selected' : '' }}>Semua Mata Kuliah</option>
@@ -436,7 +435,12 @@
                                                 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded badge-soft-secondary">Pilihan</span>
                                             @endif
                                             @if($c->prerequisite_course_code)
-                                                <span class="text-[11px] text-[#51678f]">Prasyarat: {{ $c->prerequisite_course_name }}</span>
+                                                @php
+                                                    $prereqMet = in_array($c->prerequisite_course_code, $passedCourseCodes ?? [], true);
+                                                @endphp
+                                                <span class="text-[11px] px-1.5 py-0.5 rounded font-semibold {{ $prereqMet ? 'text-[#51678f]' : 'badge-soft-danger' }}">
+                                                    Prasyarat: {{ $c->prerequisite_course_code }} ({{ $c->prerequisite_course_name }}) {{ $prereqMet ? '' : '— Belum Lulus' }}
+                                                </span>
                                             @endif
                                         </div>
                                         @if($sameCodeEnrolled)
@@ -492,7 +496,7 @@
                                                 <span>Batal</span>
                                             </button>
                                         @elseif($isFull)
-                                            @if(!$sameCodeEnrolled && $isKrsOpen && $krs->status !== 'approved')
+                                            @if(!$sameCodeEnrolled && $isKrsOpen && $krs->status !== 'approved' && !$isMbkmBlocked)
                                                 <button
                                                     type="button"
                                                     onclick="quickWaitingList('{{ $c->id }}', '{{ addslashes($c->name) }}')"
@@ -512,7 +516,7 @@
                                                 type="button"
                                                 onclick="addCourse('{{ $c->id }}', '{{ addslashes($c->name) }}')"
                                                 class="px-3 py-1.5 {{ $sameCodeEnrolled ? 'btn-nice-navy' : 'btn-nice-primary' }} text-xs inline-flex items-center justify-center gap-1 disabled:opacity-50"
-                                                {{ $krs->status === 'approved' || !$isKrsOpen ? 'disabled' : '' }}
+                                                {{ $krs->status === 'approved' || !$isKrsOpen || $isMbkmBlocked ? 'disabled' : '' }}
                                             >
                                                 <x-icon name="{{ $sameCodeEnrolled ? 'arrow-path' : 'plus' }}" class="w-3.5 h-3.5" />
                                                 <span>{{ $sameCodeEnrolled ? 'Ganti ke ' . $c->kelas : 'Ambil' }}</span>
@@ -723,16 +727,13 @@
                     $step1Done = isset($mbkm);
                     $step2Done = in_array($mbkmStatus, ['advisor_approved', 'approved']);
                     $step3Done = ($mbkmStatus === 'approved');
-                    $mbkmCatalog = [
-                        ['code' => 'MBKM501', 'name' => 'Praktik Industri Telekomunikasi & Awan', 'sks' => 4],
-                        ['code' => 'MBKM502', 'name' => 'Proyek Rekayasa Perangkat Lunak Industri', 'sks' => 6],
-                        ['code' => 'MBKM503', 'name' => 'Analisis dan Arsitektur Sistem Terapan', 'sks' => 4],
-                        ['code' => 'MBKM504', 'name' => 'Komunikasi Profesional & Budaya Kerja TI', 'sks' => 3],
-                        ['code' => 'MBKM505', 'name' => 'Etika Profesi & Tata Kelola Digital', 'sks' => 3],
-                    ];
+                    $mbkmCatalog = \App\Models\MbkmApplication::conversionCatalog();
                     $chosenCodes = isset($mbkm) && is_array($mbkm->converted_courses)
                         ? collect($mbkm->converted_courses)->pluck('code')->all()
-                        : collect($mbkmCatalog)->pluck('code')->all();
+                        : collect(\App\Models\MbkmApplication::defaultConversions())->pluck('code')->all();
+                    $initialMbkmSks = collect($mbkmCatalog)
+                        ->filter(fn ($item) => in_array($item['code'], $chosenCodes, true))
+                        ->sum('sks');
                 @endphp
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#ebeef4] pb-2">
                     <h5 class="nice-card-title pb-1!">Status Validasi &amp; Konversi <span>| Auto-Sync KRS</span></h5>
@@ -788,21 +789,36 @@
                 @endif
 
                 <div class="space-y-2">
-                    <div class="text-xs font-bold text-[#012970]">Rencana Mata Kuliah Ekivalensi / Konversi MBKM (centang yang diajukan):</div>
-                    <div class="divide-y divide-[#ebeef4] border border-[#ebeef4] rounded-[5px] overflow-hidden text-xs">
-                        <div class="p-3 bg-[#f6f6fe] flex items-center justify-between font-bold text-[#012970]">
-                            <span>Pilih &amp; Mata Kuliah Konversi</span>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-xs font-bold text-[#012970]">Rencana Mata Kuliah Ekivalensi / Konversi MBKM ({{ count($mbkmCatalog) }} Opsi, Maksimal 20 SKS):</div>
+                        <span id="mbkmSksCounterBadge" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-[4px] badge-soft-success">
+                            Total Dipilih: <span id="mbkmSelectedSksText">{{ $initialMbkmSks }}</span> / 20 SKS
+                        </span>
+                    </div>
+                    <div class="border border-[#ebeef4] rounded-[5px] overflow-hidden text-xs">
+                        <div class="p-3 bg-[#f6f6fe] flex items-center justify-between font-bold text-[#012970] border-b border-[#ebeef4]">
+                            <span>Pilih Mata Kuliah Konversi (2–3 SKS / MK)</span>
                             <span>Bobot</span>
                         </div>
-                        @foreach($mbkmCatalog as $item)
-                            <label class="p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-[#f6f9ff]">
-                                <span class="flex items-center gap-2.5 font-bold text-[#012970]">
-                                    <input type="checkbox" name="mbkmConvertCheck" value="{{ $item['code'] }}" class="rounded border-[#ced4da] text-[#4154f1]" {{ in_array($item['code'], $chosenCodes) ? 'checked' : '' }}>
-                                    <span>{{ $item['code'] }} | {{ $item['name'] }}</span>
-                                </span>
-                                <span class="font-mono font-bold badge-soft-primary px-2.5 py-1 rounded shrink-0">{{ $item['sks'] }} SKS</span>
-                            </label>
-                        @endforeach
+                        <div class="divide-y divide-[#ebeef4] max-h-[380px] overflow-y-auto">
+                            @foreach($mbkmCatalog as $item)
+                                <label class="mbkm-convert-row p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-[#f6f9ff] transition">
+                                    <span class="flex items-center gap-2.5 font-bold text-[#012970]">
+                                        <input
+                                            type="checkbox"
+                                            name="mbkmConvertCheck"
+                                            value="{{ $item['code'] }}"
+                                            data-sks="{{ $item['sks'] }}"
+                                            onchange="handleMbkmCheckboxChange(this)"
+                                            class="rounded border-[#ced4da] text-[#4154f1]"
+                                            {{ in_array($item['code'], $chosenCodes) ? 'checked' : '' }}
+                                        >
+                                        <span>{{ $item['code'] }} | {{ $item['name'] }}</span>
+                                    </span>
+                                    <span class="font-mono font-bold badge-soft-primary px-2.5 py-1 rounded shrink-0">{{ $item['sks'] }} SKS</span>
+                                </label>
+                            @endforeach
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1479,9 +1495,9 @@
     }
 
     function selectCoursePackage(pkg, syncUrl = true) {
-        const pkgSelect = document.getElementById('coursePackageFilter');
-        if (pkgSelect && pkgSelect.value !== String(pkg)) {
-            pkgSelect.value = String(pkg);
+        const pkgInput = document.getElementById('activeCoursePackage');
+        if (pkgInput) {
+            pkgInput.value = String(pkg);
         }
 
         document.querySelectorAll('.course-package-link').forEach(btn => {
@@ -1502,10 +1518,10 @@
 
     function filterCourses(syncUrl = true) {
         const selectEl = document.getElementById('courseCategoryFilter');
-        const pkgSelect = document.getElementById('coursePackageFilter');
+        const pkgInput = document.getElementById('activeCoursePackage');
         if (!selectEl) return;
         const val = selectEl.value;
-        const activePkg = pkgSelect ? pkgSelect.value : 'all';
+        const activePkg = pkgInput ? pkgInput.value : 'all';
         if (syncUrl) {
             updateUrlParam('kategori', val, 'all');
         }
@@ -1764,6 +1780,48 @@
         document.getElementById('mbkmDuration').value = p.duration;
     }
 
+    function getMbkmSelectedSks() {
+        return Array.from(document.querySelectorAll('input[name="mbkmConvertCheck"]:checked'))
+            .reduce((sum, el) => sum + parseInt(el.getAttribute('data-sks') || '0', 10), 0);
+    }
+
+    function updateMbkmSksUI() {
+        const boxes = document.querySelectorAll('input[name="mbkmConvertCheck"]');
+        if (boxes.length === 0) return;
+
+        const totalSks = getMbkmSelectedSks();
+        const textEl = document.getElementById('mbkmSelectedSksText');
+        const badgeEl = document.getElementById('mbkmSksCounterBadge');
+        if (textEl) textEl.textContent = totalSks;
+        if (badgeEl) {
+            badgeEl.className = 'text-xs font-mono font-bold px-2.5 py-0.5 rounded-[4px] ' + (
+                totalSks === 0 ? 'badge-soft-warning' : (totalSks <= 20 ? 'badge-soft-success' : 'badge-soft-danger')
+            );
+        }
+
+        boxes.forEach(box => {
+            const sks = parseInt(box.getAttribute('data-sks') || '0', 10);
+            const wouldExceed = !box.checked && (totalSks + sks > 20);
+            box.disabled = wouldExceed;
+            const row = box.closest('.mbkm-convert-row');
+            if (row) {
+                row.classList.toggle('opacity-50', wouldExceed);
+                row.classList.toggle('cursor-not-allowed', wouldExceed);
+            }
+        });
+    }
+
+    function handleMbkmCheckboxChange(checkbox) {
+        const totalSks = getMbkmSelectedSks();
+        if (totalSks > 20) {
+            checkbox.checked = false;
+            Swal.fire('Batas 20 SKS Tercapai', 'Total maksimal mata kuliah konversi MBKM yang dapat diambil adalah 20 SKS.', 'warning');
+        }
+        updateMbkmSksUI();
+    }
+
+    document.addEventListener('DOMContentLoaded', updateMbkmSksUI);
+
     function submitMbkmForm(e) {
         e.preventDefault();
         const program_name = document.getElementById('mbkmProgramName').value;
@@ -1771,6 +1829,16 @@
         const role_position = document.getElementById('mbkmRole').value;
         const duration = document.getElementById('mbkmDuration').value;
         const converted_codes = Array.from(document.querySelectorAll('input[name="mbkmConvertCheck"]:checked')).map(el => el.value);
+        const totalSks = getMbkmSelectedSks();
+
+        if (converted_codes.length === 0) {
+            Swal.fire('Pilih Mata Kuliah', 'Silakan pilih minimal 1 mata kuliah konversi MBKM.', 'warning');
+            return;
+        }
+        if (totalSks > 20) {
+            Swal.fire('Batas SKS Terlampaui', `Total konversi MBKM (${totalSks} SKS) melebihi maksimal 20 SKS.`, 'warning');
+            return;
+        }
 
         Swal.fire({
             title: 'Ajukan Program & Konversi MBKM?',

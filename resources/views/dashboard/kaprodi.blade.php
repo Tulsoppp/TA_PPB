@@ -249,13 +249,9 @@
                                 : ($mb->status === 'rejected'
                                     ? 'Perlu Perbaikan'
                                     : ($isReadyKaprodi ? 'Disetujui Dosen Wali • Siap Validasi Kaprodi' : 'Menunggu Persetujuan Dosen Wali'));
-                            $convList = is_array($mb->converted_courses) && count($mb->converted_courses) > 0 ? $mb->converted_courses : [
-                                ['code' => 'MBKM501', 'name' => 'Praktik Industri Telekomunikasi & Awan', 'sks' => 4],
-                                ['code' => 'MBKM502', 'name' => 'Proyek Rekayasa Perangkat Lunak Industri', 'sks' => 6],
-                                ['code' => 'MBKM503', 'name' => 'Analisis dan Arsitektur Sistem Terapan', 'sks' => 4],
-                                ['code' => 'MBKM504', 'name' => 'Komunikasi Profesional & Budaya Kerja TI', 'sks' => 3],
-                                ['code' => 'MBKM505', 'name' => 'Etika Profesi & Tata Kelola Digital', 'sks' => 3],
-                            ];
+                            $convList = is_array($mb->converted_courses) && count($mb->converted_courses) > 0
+                                ? $mb->converted_courses
+                                : \App\Models\MbkmApplication::defaultConversions();
                         @endphp
                         <div class="p-5 rounded-[5px] border {{ $isReadyKaprodi ? 'border-[#dfe2fe] bg-[#f6f6fe]/60' : 'border-[#ebeef4] bg-[#f6f9ff]' }} space-y-3 text-[13px]">
                             <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -489,6 +485,7 @@
                                     data-name="{{ $fc->name }}"
                                     data-sks="{{ $fc->sks }}"
                                     data-semester="{{ $fc->semester }}"
+                                    data-prereq-code="{{ $fc->prerequisite_course_code ?? '' }}"
                                     data-lecturer-id="{{ $fc->lecturer_id }}"
                                     data-lecturer="{{ $fc->lecturer }}"
                                     data-mandatory="{{ $fc->is_mandatory ? '1' : '0' }}">
@@ -646,6 +643,18 @@
                         </div>
                     </div>
 
+                    <div>
+                        <label for="addMkPrerequisite" class="block font-semibold text-[#012970] mb-1">
+                            Mata Kuliah Prasyarat <span class="text-[#899bbd] font-normal">(Opsional &mdash; kosongkan jika tanpa prasyarat)</span>
+                        </label>
+                        <select id="addMkPrerequisite" class="nice-select">
+                            <option value="" data-name="">-- Tanpa Prasyarat (Kosong / Langsung Dapat Diambil) --</option>
+                            @foreach($prerequisiteOptions ?? [] as $prCode => $prName)
+                                <option value="{{ $prCode }}" data-name="{{ $prName }}">{{ $prCode }} &mdash; {{ $prName }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
                     <div id="addMkRoomStatus" class="p-3 rounded-[5px] text-xs border"></div>
 
                     <div class="pt-1">
@@ -712,7 +721,14 @@
                                     <td class="font-mono text-[12px] font-bold text-[#4154f1]">{{ $c->code }}</td>
                                     <td>
                                         <div class="font-bold text-[#012970]">{{ $c->name }}</div>
-                                        <div class="text-[10px] font-semibold text-[#51678f]">Paket Semester {{ $c->semester }}</div>
+                                        <div class="text-[10px] font-semibold text-[#51678f]">
+                                            Paket Semester {{ $c->semester }}
+                                            @if($c->prerequisite_course_code)
+                                                &middot; <span class="text-[#ff771d]">Prasyarat: {{ $c->prerequisite_course_code }} ({{ $c->prerequisite_course_name }})</span>
+                                            @else
+                                                &middot; <span class="text-[#198754]">Tanpa Prasyarat</span>
+                                            @endif
+                                        </div>
                                     </td>
                                     <td class="text-[#012970]">{{ $c->lecturer }}</td>
                                     <td>
@@ -930,6 +946,10 @@
         document.getElementById('addMkCode').value = opt.getAttribute('data-code') || '';
         document.getElementById('addMkName').value = opt.getAttribute('data-name') || '';
         document.getElementById('addMkSemester').value = opt.getAttribute('data-semester') || '5';
+        const prereqSelect = document.getElementById('addMkPrerequisite');
+        if (prereqSelect) {
+            prereqSelect.value = opt.getAttribute('data-prereq-code') || '';
+        }
         document.getElementById('addMkSks').value = opt.getAttribute('data-sks') || 3;
         document.getElementById('addMkKelas').value = 'IF 7C';
         document.getElementById('addMkMandatory').value = opt.getAttribute('data-mandatory') || '1';
@@ -1244,6 +1264,11 @@
         const time_end = document.getElementById('addMkEnd').value;
         const room = document.getElementById('addMkRoom').value;
         const lecturer_id = document.getElementById('addMkLecturerId').value;
+        const prereqEl = document.getElementById('addMkPrerequisite');
+        const prerequisite_course_code = prereqEl ? prereqEl.value : '';
+        const prerequisite_course_name = (prereqEl && prereqEl.value && prereqEl.selectedIndex >= 0)
+            ? (prereqEl.options[prereqEl.selectedIndex].getAttribute('data-name') || '')
+            : '';
 
         if (!lecturer_id) {
             Swal.fire('Perhatian', 'Silakan pilih Dosen Pengampu dari daftar dropdown.', 'warning');
@@ -1257,7 +1282,12 @@
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
                 'Accept': 'application/json'
             },
-            body: JSON.stringify({ id, code, name, semester, sks, kelas, quota, is_mandatory, day, time_start, time_end, room, lecturer_id })
+            body: JSON.stringify({
+                id, code, name, semester, sks, kelas, quota, is_mandatory,
+                day, time_start, time_end, room, lecturer_id,
+                prerequisite_course_code: prerequisite_course_code || null,
+                prerequisite_course_name: prerequisite_course_name || null
+            })
         })
         .then(res => res.json())
         .then(data => {

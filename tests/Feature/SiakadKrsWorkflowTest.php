@@ -1192,10 +1192,11 @@ class SiakadKrsWorkflowTest extends TestCase
             'semester' => 3,
         ]);
 
-        // 3. Halaman KRS mahasiswa menampilkan field Paket Mata Kuliah & daftar paket terbuka
+        // 3. Halaman KRS mahasiswa menampilkan daftar paket terbuka tanpa dropdown Paket Mata Kuliah
         $krsDefault = $this->actingAs($student)->get('/mahasiswa/krs-reguler');
         $krsDefault->assertStatus(200)
-            ->assertSee('id="coursePackageFilter"', false)
+            ->assertDontSee('id="coursePackageFilter"', false)
+            ->assertSee('id="activeCoursePackage"', false)
             ->assertSee('Paket Semester 1')
             ->assertSee('Paket Semester 3')
             ->assertSee('Paket Semester 5')
@@ -1211,5 +1212,192 @@ class SiakadKrsWorkflowTest extends TestCase
         $this->actingAs($student)->postJson('/student/add-course', [
             'course_id' => 'MK33',
         ])->assertStatus(200)->assertJson(['success' => true]);
+    }
+
+    public function test_prerequisite_field_and_passed_course_enforcement_scenarios(): void
+    {
+        $kaprodi = User::where('email', 'kaprodi.informatika@trunojoyo.ac.id')->firstOrFail();
+        $student = User::where('email', '240411100157@student.trunojoyo.ac.id')->firstOrFail(); // Ahmad (Sem 5)
+
+        // 1. Form tambah MK menampilkan field input Mata Kuliah Prasyarat (opsional)
+        $kpPage = $this->actingAs($kaprodi)->get('/kaprodi/jadwal-mata-kuliah');
+        $kpPage->assertStatus(200)
+            ->assertSee('id="addMkPrerequisite"', false)
+            ->assertSee('Tanpa Prasyarat');
+
+        // 2. Skenario bawaan: MK26 (Paket Sem 7) mensyaratkan IF24502 (belum lulus) -> ditolak, MK27 tanpa prasyarat -> lolos
+        $this->actingAs($student)->postJson('/student/add-course', [
+            'course_id' => 'MK26',
+        ])->assertStatus(422)->assertJsonFragment(['error_type' => 'prerequisite_not_met']);
+
+        $this->actingAs($student)->postJson('/student/add-course', [
+            'course_id' => 'MK27',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        // 3. Kaprodi menambah MK71 dengan prasyarat mata kuliah yang belum lulus (IF24509) -> mahasiswa ditolak
+        $this->actingAs($kaprodi)->postJson('/kaprodi/store-course', [
+            'id' => 'MK71',
+            'code' => 'IF24771',
+            'name' => 'Arsitektur Cloud Lanjut',
+            'semester' => 7,
+            'sks' => 3,
+            'kelas' => 'IF 7A',
+            'day' => 'Selasa',
+            'time_start' => '10:00',
+            'time_end' => '12:30',
+            'room' => 'R. Gedung F-302',
+            'lecturer' => 'Dr. Kautsar Sophan ST., MT.',
+            'quota' => 35,
+            'is_mandatory' => 0,
+            'prerequisite_course_code' => 'IF24509',
+            'prerequisite_course_name' => 'Cloud Computing & Arsitektur Terdistribusi',
+        ])->assertStatus(200);
+
+        $this->actingAs($student)->postJson('/student/add-course', [
+            'course_id' => 'MK71',
+        ])->assertStatus(422)->assertJsonFragment(['error_type' => 'prerequisite_not_met']);
+
+        // 4. Kaprodi menambah MK72 dengan prasyarat MK yang sudah lulus (IF24101) -> mahasiswa bisa mengambil
+        $this->actingAs($kaprodi)->postJson('/kaprodi/store-course', [
+            'id' => 'MK72',
+            'code' => 'IF24772',
+            'name' => 'Pemrograman Kompetitif',
+            'semester' => 7,
+            'sks' => 2,
+            'kelas' => 'IF 7A',
+            'day' => 'Rabu',
+            'time_start' => '08:00',
+            'time_end' => '09:40',
+            'room' => 'R. Gedung F-302',
+            'lecturer' => 'Achmad Jauhari ST., M.Kom.',
+            'quota' => 35,
+            'is_mandatory' => 0,
+            'prerequisite_course_code' => 'IF24101',
+        ])->assertStatus(200);
+
+        $this->actingAs($student)->postJson('/student/add-course', [
+            'course_id' => 'MK72',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        // 5. Kaprodi menambah MK73 dengan field prasyarat dikosongkan -> langsung bisa diambil
+        $this->actingAs($kaprodi)->postJson('/kaprodi/store-course', [
+            'id' => 'MK73',
+            'code' => 'IF24773',
+            'name' => 'Kewirausahaan Digital',
+            'semester' => 7,
+            'sks' => 2,
+            'kelas' => 'IF 7A',
+            'day' => 'Kamis',
+            'time_start' => '15:30',
+            'time_end' => '17:10',
+            'room' => 'R. Gedung F-302',
+            'lecturer' => 'Hermawan ST., M.Kom.',
+            'quota' => 35,
+            'is_mandatory' => 0,
+            'prerequisite_course_code' => '',
+            'prerequisite_course_name' => '',
+        ])->assertStatus(200);
+
+        $this->assertDatabaseHas('courses', [
+            'id' => 'MK73',
+            'prerequisite_course_code' => null,
+            'prerequisite_course_name' => null,
+        ]);
+
+        $this->actingAs($student)->postJson('/student/add-course', [
+            'course_id' => 'MK73',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+    }
+
+    public function test_student_with_mbkm_application_cannot_take_regular_krs(): void
+    {
+        $mbkmStudent = User::where('email', '240411100137@student.trunojoyo.ac.id')->firstOrFail(); // Deo Candra (pending MBKM)
+        $dosen = User::where('email', 'rika.yunitarini@trunojoyo.ac.id')->firstOrFail();
+
+        // 1. Mahasiswa yang sudah mengajukan MBKM tidak bisa mengambil MK KRS Reguler maupun Waiting List Reguler
+        $this->actingAs($mbkmStudent)->postJson('/student/add-course', [
+            'course_id' => 'MK09',
+        ])->assertStatus(422)->assertJsonFragment(['error_type' => 'mbkm_active']);
+
+        $this->actingAs($mbkmStudent)->postJson('/student/quota-request', [
+            'course_id' => 'MK03',
+            'urgency' => 'Wajib',
+            'notes' => 'Mencoba waiting list reguler padahal sudah ajukan MBKM.',
+        ])->assertStatus(422)->assertJsonFragment(['error_type' => 'mbkm_active']);
+
+        // Halaman KRS reguler menampilkan pesan penonaktifan
+        $krsPage = $this->actingAs($mbkmStudent)->get('/mahasiswa/krs-reguler');
+        $krsPage->assertStatus(200)
+            ->assertSee('Anda sudah mengajukan KRS Jalur MBKM');
+
+        // 2. Jika pengajuan MBKM ditolak, mahasiswa dapat mengambil KRS reguler kembali
+        $mbkm = MbkmApplication::where('user_id', $mbkmStudent->id)->firstOrFail();
+        $this->actingAs($dosen)->postJson("/advisor/mbkm/{$mbkm->id}", [
+            'action' => 'tolak',
+            'note' => 'LoA belum sesuai.',
+        ])->assertStatus(200);
+
+        $this->actingAs($mbkmStudent)->postJson('/student/add-course', [
+            'course_id' => 'MK09',
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        // 3. Jika mengajukan ulang MBKM, draf KRS reguler dibersihkan dan KRS reguler terkunci kembali
+        $this->actingAs($mbkmStudent)->postJson('/student/submit-mbkm', [
+            'program_name' => 'Magang Bersertifikat MSIB',
+            'mitra' => 'PT Telkom Indonesia',
+            'duration' => '1 Semester',
+        ])->assertStatus(200);
+
+        $this->actingAs($mbkmStudent)->postJson('/student/add-course', [
+            'course_id' => 'MK09',
+        ])->assertStatus(422)->assertJsonFragment(['error_type' => 'mbkm_active']);
+    }
+
+    public function test_mbkm_conversion_has_20_options_of_2_to_3_sks_and_enforces_max_20_sks(): void
+    {
+        $catalog = MbkmApplication::conversionCatalog();
+        $this->assertCount(20, $catalog);
+        foreach ($catalog as $item) {
+            $this->assertGreaterThanOrEqual(2, $item['sks']);
+            $this->assertLessThanOrEqual(3, $item['sks']);
+        }
+
+        $student = User::where('email', '240411100209@student.trunojoyo.ac.id')->firstOrFail();
+
+        // 1. Halaman jalur MBKM menampilkan ke-20 opsi mata kuliah konversi
+        $mbkmPage = $this->actingAs($student)->get('/mahasiswa/jalur-mbkm');
+        $mbkmPage->assertStatus(200)
+            ->assertSee('20 Opsi, Maksimal 20 SKS')
+            ->assertSee('MBKM501')
+            ->assertSee('MBKM520');
+
+        // 2. Pilihan kosong ditolak (422)
+        $this->actingAs($student)->postJson('/student/submit-mbkm', [
+            'program_name' => 'Magang MSIB',
+            'mitra' => 'PT Telkom',
+            'duration' => '1 Semester',
+            'converted_codes' => [],
+        ])->assertStatus(422);
+
+        // 3. Pilihan melebihi 20 SKS (7 x 3 SKS = 21 SKS) ditolak (422)
+        $this->actingAs($student)->postJson('/student/submit-mbkm', [
+            'program_name' => 'Magang MSIB',
+            'mitra' => 'PT Telkom',
+            'duration' => '1 Semester',
+            'converted_codes' => ['MBKM501', 'MBKM502', 'MBKM503', 'MBKM506', 'MBKM507', 'MBKM508', 'MBKM509'],
+        ])->assertStatus(422)->assertJsonFragment(['error_type' => 'mbkm_sks_limit_exceeded']);
+
+        // 4. Pilihan valid <= 20 SKS (3+3+3+3+3+3+2 = 20 SKS) berhasil disimpan
+        $validCodes = ['MBKM507', 'MBKM508', 'MBKM509', 'MBKM510', 'MBKM511', 'MBKM515', 'MBKM519'];
+        $this->actingAs($student)->postJson('/student/submit-mbkm', [
+            'program_name' => 'Bangkit Academy',
+            'mitra' => 'Google / GoTo',
+            'duration' => '1 Semester',
+            'converted_codes' => $validCodes,
+        ])->assertStatus(200);
+
+        $app = MbkmApplication::where('user_id', $student->id)->firstOrFail();
+        $this->assertEquals(20, collect($app->converted_courses)->sum('sks'));
+        $this->assertCount(7, $app->converted_courses);
     }
 }

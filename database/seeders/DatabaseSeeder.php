@@ -654,6 +654,45 @@ class DatabaseSeeder extends Seeder
                 'prerequisite_course_code' => null,
                 'prerequisite_course_name' => null,
             ],
+            // Paket Semester 7 (Skenario Prasyarat Lulus MK Sebelumnya vs Tanpa Prasyarat)
+            [
+                'id' => 'MK26',
+                'code' => 'IF24701',
+                'name' => 'Deep Learning & Computer Vision',
+                'sks' => 3,
+                'kelas' => 'IF 7A',
+                'semester' => 7,
+                'day' => 'Kamis',
+                'time_start' => '13:00',
+                'time_end' => '15:30',
+                'schedule' => 'Kamis, 13.00 - 15.30 WIB',
+                'room' => 'R. Gedung F-302',
+                'lecturer' => 'Dr. Budi Dwi Satoto ST., M.Kom.',
+                'enrolled' => 10,
+                'quota' => 40,
+                'is_mandatory' => false,
+                'prerequisite_course_code' => 'IF24502',
+                'prerequisite_course_name' => 'Kecerdasan Buatan (Artificial Intelligence)',
+            ],
+            [
+                'id' => 'MK27',
+                'code' => 'IF24702',
+                'name' => 'Etika Profesi & Tata Kelola TI',
+                'sks' => 2,
+                'kelas' => 'IF 7A',
+                'semester' => 7,
+                'day' => 'Rabu',
+                'time_start' => '15:30',
+                'time_end' => '17:10',
+                'schedule' => 'Rabu, 15.30 - 17.10 WIB',
+                'room' => 'R. Gedung F-302',
+                'lecturer' => 'Fika Hastarita Rachman ST., M.Eng.',
+                'enrolled' => 12,
+                'quota' => 40,
+                'is_mandatory' => false,
+                'prerequisite_course_code' => null,
+                'prerequisite_course_name' => null,
+            ],
         ];
 
         foreach ($coursesData as $c) {
@@ -753,13 +792,7 @@ class DatabaseSeeder extends Seeder
             'duration' => '1 Semester (Agustus 2026 - Januari 2027)',
             'acceptance_letter_path' => 'LOA-TELKOM-MSIB-240411100137.pdf',
             'status' => 'pending',
-            'converted_courses' => [
-                ['code' => 'MBKM501', 'name' => 'Praktik Industri Telekomunikasi & Awan', 'sks' => 4],
-                ['code' => 'MBKM502', 'name' => 'Proyek Rekayasa Perangkat Lunak Industri', 'sks' => 6],
-                ['code' => 'MBKM503', 'name' => 'Analisis dan Arsitektur Sistem Terapan', 'sks' => 4],
-                ['code' => 'MBKM504', 'name' => 'Komunikasi Profesional & Budaya Kerja TI', 'sks' => 3],
-                ['code' => 'MBKM505', 'name' => 'Etika Profesi & Tata Kelola Digital', 'sks' => 3],
-            ],
+            'converted_courses' => MbkmApplication::defaultConversions(),
         ]);
 
         // 11. Seed Quota Requests (Penanganan Kuota Penuh Otomatis SIAKAD - BPMN To-Be)

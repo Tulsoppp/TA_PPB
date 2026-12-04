@@ -95,6 +95,7 @@ class StudentController extends Controller
         );
 
         $semesterKrsMap = self::getSemesterKrsMap($user, $krs);
+        $passedCourseCodes = self::passedCourseCodesFor($user);
         $selectedSemester = (int) $request->query('semester', $user->semester ?? 5);
         if (!isset($semesterKrsMap[$selectedSemester])) {
             $selectedSemester = 5;
@@ -111,7 +112,7 @@ class StudentController extends Controller
         return view('dashboard.student', compact(
             'user', 'krs', 'courses', 'coursePackages', 'selectedPackage', 'selectedCourseIds', 'totalSks',
             'quotaRequests', 'mbkm', 'advisingSchedule', 'advisingSchedules', 'allowedAdvisingMethods',
-            'advisingProgress', 'broadcast', 'isKrsOpen', 'semesterKrsMap',
+            'advisingProgress', 'broadcast', 'isKrsOpen', 'semesterKrsMap', 'passedCourseCodes',
             'activePage', 'pageTitle', 'selectedSemester', 'selectedCategory', 'timetableView'
         ));
     }
@@ -152,6 +153,15 @@ class StudentController extends Controller
             ], 422);
         }
 
+        $activeMbkm = $this->activeMbkmFor($user);
+        if ($activeMbkm) {
+            return response()->json([
+                'success' => false,
+                'error_type' => 'mbkm_active',
+                'message' => "Anda sudah mengajukan KRS jalur MBKM ({$activeMbkm->program_name}), sehingga tidak dapat mengambil mata kuliah KRS Reguler."
+            ], 422);
+        }
+
         $course = Course::findOrFail($request->course_id);
 
         if ($krs->courses()->where('courses.id', $course->id)->exists()) {
@@ -178,20 +188,15 @@ class StudentController extends Controller
         }
 
         // 4. Pengecekan Prasyarat Mata Kuliah (BPMN: Belum Memenuhi Prasyarat)
-        if ($course->prerequisite_course_code) {
-            $unmet = $user->unmet_prerequisites ?? [];
-            if (is_string($unmet)) {
-                $unmet = json_decode($unmet, true) ?: [];
-            }
-            if (is_array($unmet) && in_array($course->prerequisite_course_code, $unmet)) {
-                return response()->json([
-                    'success' => false,
-                    'error_type' => 'prerequisite_not_met',
-                    'prerequisite_code' => $course->prerequisite_course_code,
-                    'prerequisite_name' => $course->prerequisite_course_name,
-                    'message' => "Belum Memenuhi Prasyarat! Mata kuliah {$course->name} mensyaratkan kelulusan mata kuliah {$course->prerequisite_course_code} ({$course->prerequisite_course_name}). Anda belum memenuhi kelulusan prasyarat minimum."
-                ], 422);
-            }
+        if ($course->prerequisite_course_code && !self::hasPassedPrerequisite($user, $course)) {
+            $prereqDisplayName = $course->prerequisite_course_name ?: $course->prerequisite_course_code;
+            return response()->json([
+                'success' => false,
+                'error_type' => 'prerequisite_not_met',
+                'prerequisite_code' => $course->prerequisite_course_code,
+                'prerequisite_name' => $prereqDisplayName,
+                'message' => "Belum Memenuhi Prasyarat! Mata kuliah {$course->name} mensyaratkan kelulusan mata kuliah {$course->prerequisite_course_code} ({$prereqDisplayName}). Anda belum memenuhi kelulusan prasyarat minimum."
+            ], 422);
         }
 
         // 5. Pengecekan Jadwal Bertabrakan (BPMN: Jadwal Bertabrakan dengan Mata Kuliah Lain)
@@ -340,6 +345,15 @@ class StudentController extends Controller
         ]);
 
         $user = Auth::user();
+        $activeMbkm = $this->activeMbkmFor($user);
+        if ($activeMbkm) {
+            return response()->json([
+                'success' => false,
+                'error_type' => 'mbkm_active',
+                'message' => "Anda sudah mengajukan KRS jalur MBKM ({$activeMbkm->program_name}), sehingga tidak dapat mengajukan waiting list kelas KRS Reguler."
+            ], 422);
+        }
+
         $course = Course::findOrFail($request->course_id);
 
         $existing = QuotaRequest::where('user_id', $user->id)
@@ -361,6 +375,15 @@ class StudentController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Hasil Validasi Sistem SIAKAD: Anda sudah mengambil mata kuliah ini pada KRS Anda. Permintaan Waiting List hanya untuk mahasiswa yang belum mengambil mata kuliah tersebut.'
+            ], 422);
+        }
+
+        if ($course->prerequisite_course_code && !self::hasPassedPrerequisite($user, $course)) {
+            $prereqDisplayName = $course->prerequisite_course_name ?: $course->prerequisite_course_code;
+            return response()->json([
+                'success' => false,
+                'error_type' => 'prerequisite_not_met',
+                'message' => "Hasil Validasi Sistem SIAKAD: Anda belum lulus mata kuliah prasyarat {$course->prerequisite_course_code} ({$prereqDisplayName}) untuk mengambil {$course->name}."
             ], 422);
         }
 
@@ -458,16 +481,12 @@ class StudentController extends Controller
     private function findAvailableAlternativeClasses(User $user, ?StudentKrs $krs, Course $targetCourse)
     {
         $enrolledCourses = $krs ? $krs->courses()->get() : collect();
-        $unmet = $user->unmet_prerequisites ?? [];
-        if (is_string($unmet)) {
-            $unmet = json_decode($unmet, true) ?: [];
-        }
 
         return Course::where('code', $targetCourse->code)
             ->where('id', '!=', $targetCourse->id)
             ->orderBy('kelas')
             ->get()
-            ->filter(function (Course $alt) use ($enrolledCourses, $unmet) {
+            ->filter(function (Course $alt) use ($user, $enrolledCourses) {
                 if ($alt->enrolled >= $alt->quota) {
                     return false;
                 }
@@ -480,7 +499,7 @@ class StudentController extends Controller
                     return false;
                 }
 
-                if ($alt->prerequisite_course_code && is_array($unmet) && in_array($alt->prerequisite_course_code, $unmet, true)) {
+                if ($alt->prerequisite_course_code && !self::hasPassedPrerequisite($user, $alt)) {
                     return false;
                 }
 
@@ -515,44 +534,72 @@ class StudentController extends Controller
 
         $user = Auth::user();
 
-        $catalogConversions = [
-            ['code' => 'MBKM501', 'name' => 'Praktik Industri Telekomunikasi & Awan', 'sks' => 4],
-            ['code' => 'MBKM502', 'name' => 'Proyek Rekayasa Perangkat Lunak Industri', 'sks' => 6],
-            ['code' => 'MBKM503', 'name' => 'Analisis dan Arsitektur Sistem Terapan', 'sks' => 4],
-            ['code' => 'MBKM504', 'name' => 'Komunikasi Profesional & Budaya Kerja TI', 'sks' => 3],
-            ['code' => 'MBKM505', 'name' => 'Etika Profesi & Tata Kelola Digital', 'sks' => 3],
-        ];
-
+        $catalogConversions = MbkmApplication::conversionCatalog();
         $selectedCodes = $request->input('converted_codes');
-        $chosenConversions = is_array($selectedCodes) && count($selectedCodes) > 0
-            ? array_values(array_filter($catalogConversions, fn ($c) => in_array($c['code'], $selectedCodes)))
-            : $catalogConversions;
 
-        if (empty($chosenConversions)) {
-            $chosenConversions = $catalogConversions;
+        if (is_array($selectedCodes)) {
+            $chosenConversions = array_values(array_filter(
+                $catalogConversions,
+                fn ($c) => in_array($c['code'], $selectedCodes, true)
+            ));
+
+            if (empty($chosenConversions)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pilih minimal 1 mata kuliah konversi MBKM (maksimal 20 SKS).'
+                ], 422);
+            }
+
+            $totalSelectedSks = collect($chosenConversions)->sum('sks');
+            if ($totalSelectedSks > MbkmApplication::MAX_CONVERSION_SKS) {
+                return response()->json([
+                    'success' => false,
+                    'error_type' => 'mbkm_sks_limit_exceeded',
+                    'message' => "Total SKS konversi MBKM yang dipilih ({$totalSelectedSks} SKS) melebihi batas maksimal " . MbkmApplication::MAX_CONVERSION_SKS . " SKS."
+                ], 422);
+            }
+        } else {
+            $chosenConversions = MbkmApplication::defaultConversions();
         }
 
         // Cari atau buat MBKM Application (Tahap 1 -> Menunggu Persetujuan Dosen Wali)
-        $mbkm = MbkmApplication::updateOrCreate(
-            ['user_id' => $user->id],
-            [
-                'program_name' => $request->program_name,
-                'mitra' => $request->mitra,
-                'role_position' => $request->role_position ?? 'Peserta Program',
-                'duration' => $request->duration,
-                'acceptance_letter_path' => 'SURAT-PENERIMAAN-' . strtoupper(str_replace(' ', '-', $request->mitra)) . '-' . $user->identifier . '.pdf',
-                'status' => 'pending',
-                'rejection_note' => null,
-                'converted_courses' => $chosenConversions,
-                'advisor_approved_by' => null,
-                'advisor_approved_at' => null,
-                'advisor_note' => null,
-            ]
-        );
-
-        // Update KRS path to mbkm
         $krs = StudentKrs::firstOrCreate(['user_id' => $user->id], ['advisor_id' => $user->advisor_id]);
-        $krs->update(['path' => 'mbkm']);
+        if ($krs->status === 'approved') {
+            return response()->json([
+                'success' => false,
+                'message' => 'KRS Anda telah disahkan (ACC) dan terkunci. Tidak dapat mengajukan jalur MBKM.'
+            ], 422);
+        }
+
+        $mbkm = DB::transaction(function () use ($request, $user, $krs, $chosenConversions) {
+            // Lepaskan draf mata kuliah reguler jika sebelumnya sempat memilih sebelum beralih ke MBKM
+            $draftCourses = $krs->courses()->where('courses.code', 'not like', 'MBKM%')->get();
+            foreach ($draftCourses as $dc) {
+                KrsItem::where('student_krs_id', $krs->id)->where('course_id', $dc->id)->delete();
+                if ($dc->enrolled > 0) {
+                    $dc->decrement('enrolled');
+                }
+            }
+
+            $krs->update(['path' => 'mbkm']);
+
+            return MbkmApplication::updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'program_name' => $request->program_name,
+                    'mitra' => $request->mitra,
+                    'role_position' => $request->role_position ?? 'Peserta Program',
+                    'duration' => $request->duration,
+                    'acceptance_letter_path' => 'SURAT-PENERIMAAN-' . strtoupper(str_replace(' ', '-', $request->mitra)) . '-' . $user->identifier . '.pdf',
+                    'status' => 'pending',
+                    'rejection_note' => null,
+                    'converted_courses' => $chosenConversions,
+                    'advisor_approved_by' => null,
+                    'advisor_approved_at' => null,
+                    'advisor_note' => null,
+                ]
+            );
+        });
 
         ActivityLog::create([
             'user_id' => $user->id,
@@ -774,6 +821,86 @@ class StudentController extends Controller
         }
 
         return $historical;
+    }
+
+    /**
+     * Catalog of completed curriculum courses (code => name) from semesters 1-4.
+     *
+     * @return array<string, string>
+     */
+    public static function historicalCourseCatalog(): array
+    {
+        $dummyUser = new User(['semester' => 5]);
+        $dummyKrs = new StudentKrs(['path' => 'reguler', 'status' => 'draft']);
+        $dummyKrs->setRelation('courses', collect());
+        $map = self::getSemesterKrsMap($dummyUser, $dummyKrs);
+
+        $catalog = [];
+        foreach ($map as $sem => $entry) {
+            if ($sem >= 5) {
+                continue;
+            }
+            foreach ($entry['courses'] as $c) {
+                $catalog[$c['code']] = $c['name'];
+            }
+        }
+
+        return $catalog;
+    }
+
+    /**
+     * Return course codes that the student has passed based on completed semesters minus unmet prerequisites.
+     *
+     * @return array<int, string>
+     */
+    public static function passedCourseCodesFor(User $user): array
+    {
+        $unmet = $user->unmet_prerequisites ?? [];
+        if (is_string($unmet)) {
+            $unmet = json_decode($unmet, true) ?: [];
+        }
+        $unmet = is_array($unmet) ? $unmet : [];
+
+        $dummyKrs = new StudentKrs(['path' => 'reguler', 'status' => 'draft']);
+        $dummyKrs->setRelation('courses', collect());
+        $map = self::getSemesterKrsMap($user, $dummyKrs);
+
+        $currentSem = (int) ($user->semester ?? 5);
+        $passed = [];
+        foreach ($map as $sem => $entry) {
+            if ($sem >= $currentSem || ($entry['status'] ?? '') !== 'approved') {
+                continue;
+            }
+            foreach ($entry['courses'] as $c) {
+                if (!in_array($c['code'], $unmet, true)) {
+                    $passed[] = $c['code'];
+                }
+            }
+        }
+
+        return array_values(array_unique($passed));
+    }
+
+    /**
+     * Determine whether a student meets a course's prerequisite requirement.
+     */
+    public static function hasPassedPrerequisite(User $user, Course $course): bool
+    {
+        if (!$course->prerequisite_course_code) {
+            return true;
+        }
+
+        return in_array($course->prerequisite_course_code, self::passedCourseCodesFor($user), true);
+    }
+
+    /**
+     * Return active (non-rejected) MBKM application if the student has already submitted MBKM KRS.
+     */
+    private function activeMbkmFor(User $user): ?MbkmApplication
+    {
+        return MbkmApplication::where('user_id', $user->id)
+            ->whereIn('status', ['pending', 'advisor_approved', 'approved'])
+            ->first();
     }
 
     public function printKrs(Request $request)

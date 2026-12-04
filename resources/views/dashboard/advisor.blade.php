@@ -684,13 +684,9 @@
                                 : ($mb->status === 'advisor_approved'
                                     ? 'Disetujui Dosen Wali (Menunggu Kaprodi)'
                                     : ($mb->status === 'rejected' ? 'Ditolak / Perlu Revisi' : 'Menunggu Persetujuan Dosen Wali'));
-                            $convCourses = is_array($mb->converted_courses) && count($mb->converted_courses) > 0 ? $mb->converted_courses : [
-                                ['code' => 'MBKM501', 'name' => 'Praktik Industri Telekomunikasi & Awan', 'sks' => 4],
-                                ['code' => 'MBKM502', 'name' => 'Proyek Rekayasa Perangkat Lunak Industri', 'sks' => 6],
-                                ['code' => 'MBKM503', 'name' => 'Analisis dan Arsitektur Sistem Terapan', 'sks' => 4],
-                                ['code' => 'MBKM504', 'name' => 'Komunikasi Profesional & Budaya Kerja TI', 'sks' => 3],
-                                ['code' => 'MBKM505', 'name' => 'Etika Profesi & Tata Kelola Digital', 'sks' => 3],
-                            ];
+                            $convCourses = is_array($mb->converted_courses) && count($mb->converted_courses) > 0
+                                ? $mb->converted_courses
+                                : \App\Models\MbkmApplication::defaultConversions();
                         @endphp
                         <div class="p-5 rounded-[5px] border {{ $isPendingAdvisor ? 'border-[#dfe2fe] bg-[#f6f6fe]/60' : 'border-[#ebeef4] bg-[#f6f9ff]' }} space-y-3 text-[13px]">
                             <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">

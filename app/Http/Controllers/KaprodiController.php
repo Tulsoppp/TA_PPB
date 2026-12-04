@@ -80,6 +80,9 @@ class KaprodiController extends Controller
         if ($selectedCoursePackage !== 'all' && !$coursePackages->has((int) $selectedCoursePackage)) {
             $selectedCoursePackage = (string) ($coursePackages->keys()->first() ?? '5');
         }
+        $prerequisiteOptions = collect(StudentController::historicalCourseCatalog())
+            ->merge($allCourses->pluck('name', 'code'))
+            ->sortKeys();
         $rooms = Room::all();
         $lecturers = Lecturer::orderBy('name')->get();
         $students = User::where('role', 'mahasiswa')->with('krs.courses')->get();
@@ -99,7 +102,7 @@ class KaprodiController extends Controller
 
         return view('dashboard.kaprodi', compact(
             'user', 'quotaRequests', 'mbkmApplications', 'fullCourses', 'allCourses',
-            'coursePackages', 'selectedCoursePackage',
+            'coursePackages', 'selectedCoursePackage', 'prerequisiteOptions',
             'rooms', 'lecturers', 'students', 'stats', 'broadcast', 'isKrsOpen',
             'activePage', 'pageTitle', 'routePrefix'
         ));
@@ -210,6 +213,8 @@ class KaprodiController extends Controller
             'lecturer' => 'required_without:lecturer_id|nullable|string|max:255',
             'quota' => 'required|integer|min:10|max:100',
             'is_mandatory' => 'required|boolean',
+            'prerequisite_course_code' => 'nullable|string|max:20',
+            'prerequisite_course_name' => 'nullable|string|max:255',
         ]);
 
         if ($request->time_end <= $request->time_start) {
@@ -258,6 +263,16 @@ class KaprodiController extends Controller
 
         $schedule = "{$request->day}, {$request->time_start} - {$request->time_end} WIB";
 
+        $prereqCode = trim((string) $request->input('prerequisite_course_code', ''));
+        $prereqName = trim((string) $request->input('prerequisite_course_name', ''));
+        if ($prereqCode === '') {
+            $prereqCode = null;
+            $prereqName = null;
+        } elseif ($prereqName === '') {
+            $prereqName = Course::where('code', $prereqCode)->value('name')
+                ?? (StudentController::historicalCourseCatalog()[$prereqCode] ?? $prereqCode);
+        }
+
         $course = Course::create([
             'id' => $request->id,
             'code' => $request->code,
@@ -275,6 +290,8 @@ class KaprodiController extends Controller
             'quota' => $request->quota,
             'enrolled' => 0,
             'is_mandatory' => $request->is_mandatory,
+            'prerequisite_course_code' => $prereqCode,
+            'prerequisite_course_name' => $prereqName,
         ]);
 
         $actorLabel = $user->role === 'admin' ? 'Admin Prodi' : 'Kaprodi';
@@ -533,6 +550,10 @@ class KaprodiController extends Controller
             return 'KRS sudah disahkan (ACC) dan terkunci.';
         }
 
+        if (MbkmApplication::where('user_id', $student->id)->whereIn('status', ['pending', 'advisor_approved', 'approved'])->exists()) {
+            return 'Mahasiswa telah mengajukan jalur MBKM.';
+        }
+
         if ($krs->courses->contains('code', $course->code)) {
             return 'Anda sudah mengambil kelas paralel lain untuk mata kuliah ini.';
         }
@@ -577,13 +598,7 @@ class KaprodiController extends Controller
             }
 
             DB::transaction(function () use ($mbkm, $student, $kaprodi) {
-                $defaultConversions = [
-                    ['code' => 'MBKM501', 'name' => 'Praktik Industri Telekomunikasi & Awan', 'sks' => 4],
-                    ['code' => 'MBKM502', 'name' => 'Proyek Rekayasa Perangkat Lunak Industri', 'sks' => 6],
-                    ['code' => 'MBKM503', 'name' => 'Analisis dan Arsitektur Sistem Terapan', 'sks' => 4],
-                    ['code' => 'MBKM504', 'name' => 'Komunikasi Profesional & Budaya Kerja TI', 'sks' => 3],
-                    ['code' => 'MBKM505', 'name' => 'Etika Profesi & Tata Kelola Digital', 'sks' => 3],
-                ];
+                $defaultConversions = MbkmApplication::defaultConversions();
                 $conversions = (is_array($mbkm->converted_courses) && count($mbkm->converted_courses) > 0)
                     ? $mbkm->converted_courses
                     : $defaultConversions;
