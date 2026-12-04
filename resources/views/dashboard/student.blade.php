@@ -790,14 +790,14 @@
 
                 <div class="space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="text-xs font-bold text-[#012970]">Rencana Mata Kuliah Ekivalensi / Konversi MBKM ({{ count($mbkmCatalog) }} Opsi, Maksimal 20 SKS):</div>
+                        <div class="text-xs font-bold text-[#012970]">Rencana Mata Kuliah Ekivalensi / Konversi MBKM (Maksimal 20 SKS):</div>
                         <span id="mbkmSksCounterBadge" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-[4px] badge-soft-success">
                             Total Dipilih: <span id="mbkmSelectedSksText">{{ $initialMbkmSks }}</span> / 20 SKS
                         </span>
                     </div>
                     <div class="border border-[#ebeef4] rounded-[5px] overflow-hidden text-xs">
                         <div class="p-3 bg-[#f6f6fe] flex items-center justify-between font-bold text-[#012970] border-b border-[#ebeef4]">
-                            <span>Pilih Mata Kuliah Konversi (2–3 SKS / MK)</span>
+                            <span>Pilih Mata Kuliah Konversi</span>
                             <span>Bobot</span>
                         </div>
                         <div class="divide-y divide-[#ebeef4] max-h-[380px] overflow-y-auto">
